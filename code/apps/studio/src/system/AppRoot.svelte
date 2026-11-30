@@ -115,6 +115,7 @@
   }
 
   onMount(() => {
+    window.addEventListener('keydown', handleRestartKeydown, true)
     void initializeRoot()
     const unsubscribeRoot = TreeStore.rootNode.subscribe((rootNode) => {
       ProjectSession.updateFromRoot(rootNode)
@@ -159,6 +160,7 @@
     }
 
     return () => {
+      window.removeEventListener('keydown', handleRestartKeydown, true)
       unsubscribeRoot()
       unsubscribeProjectSession()
       unsubscribeTitle()
@@ -175,6 +177,10 @@
 
   const handleKeydown = (event: KeyboardEvent) => {
     if (rootMode === 'studio' && !applicationRunning) AppKeyboardController.handleKeydown(event)
+  }
+
+  const handleRestartKeydown = (event: KeyboardEvent) => {
+    if (rootMode === 'studio' && !applicationRunning) AppKeyboardController.handleRestartKeydown(event)
   }
 </script>
 

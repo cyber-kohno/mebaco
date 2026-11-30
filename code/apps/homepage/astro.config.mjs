@@ -39,6 +39,7 @@ export default defineConfig({
         ] },
         { label: 'リファレンス', items: [
           { slug: 'reference', label: 'リファレンス概要' },
+          { slug: 'reference/http-server', label: 'ローカルHTTPサーバ' },
           { slug: 'reference/elements', label: '要素一覧と仕様台帳' },
           { label: '基本要素', collapsed: true, items: [
             { slug: 'reference/elements/project', label: 'Project' },

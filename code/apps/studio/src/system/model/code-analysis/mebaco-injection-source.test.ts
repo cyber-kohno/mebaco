@@ -4,6 +4,7 @@ import type TreeNode from '@system/model/tree/tree-node'
 import MebacoInjectionSource from './mebaco-injection-source'
 import TypeExpression from '@system/model/type-system/type-expression'
 import SignatureDefinition from '@system/model/type-system/signature/signature-definition'
+import ts from 'typescript'
 
 const node = (
   id: number,
@@ -29,6 +30,34 @@ const referFunction = (
   id,
   signature: { mode: 'refer', signatureTypeId },
   implementation: { mode: 'procedure' },
+})
+
+it('rejects invalid HTTP host label literals in script type checking', () => {
+  const action = node(2, { kind: 'action', comment: '', source: '' })
+  const project = node(1, { kind: 'project' }, [action])
+  const declarations = MebacoInjectionSource.createForNode(project, action.id, 'action')
+  const input = 'script.ts'
+  const script = [
+    declarations,
+    "const staticFiles = { resourceId: 'workspace', path: '.' }",
+    "$httpServer.start(4310, { hostLabel: 'inventory-v2', static: staticFiles })",
+    "const dynamicLabel = '' as string",
+    '$httpServer.start(4310, { hostLabel: dynamicLabel, static: staticFiles })',
+    "$httpServer.start(4310, { hostLabel: 'tools.localhost', static: staticFiles })",
+    "$httpServer.start(4310, { hostLabel: '-tools', static: staticFiles })",
+  ].join('\n')
+  const options = { target: ts.ScriptTarget.ESNext, noLib: true, strict: true }
+  const host = ts.createCompilerHost(options)
+  host.getSourceFile = (path) => path === input
+    ? ts.createSourceFile(input, script, options.target, true)
+    : undefined
+  const program = ts.createProgram([input], options, host)
+  const source = program.getSourceFile(input)!
+  const diagnostics = program.getSemanticDiagnostics(source).filter(({ start }) => start != null && start > declarations.length)
+  expect(diagnostics.map(({ start }) => source.getLineAndCharacterOfPosition(start!).line)).toEqual([
+    script.split('\n').length - 2,
+    script.split('\n').length - 1,
+  ])
 })
 
 describe('MebacoInjectionSource Loop variables', () => {

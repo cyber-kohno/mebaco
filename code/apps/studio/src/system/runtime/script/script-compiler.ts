@@ -40,6 +40,7 @@ namespace ScriptCompiler {
     '$fn',
     '$log',
     '$resource',
+    '$httpServer',
     '$storage',
     '$system',
     '$event',
@@ -86,7 +87,7 @@ namespace ScriptCompiler {
     }
     const contextNames = [
       ...getContextNames(mode).filter((name) => (
-        !expression || (name !== '$resource' && name !== '$storage' && name !== '$log')
+        !expression || (name !== '$resource' && name !== '$httpServer' && name !== '$storage' && name !== '$log')
       )),
       ...(expression ? [] : ['$transition']),
     ].join(', ')

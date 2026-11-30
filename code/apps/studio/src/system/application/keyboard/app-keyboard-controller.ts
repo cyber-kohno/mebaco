@@ -26,6 +26,7 @@ import { TreeContextMenuResolver } from '@system/workspace/tree/context-menu'
 import type { ShortcutCommand } from '@system/workspace/shortcut/command'
 import { ShortcutRegistry } from '@system/workspace/shortcut/registry'
 import DebugLaunchShortcutController from '@system/application/debug/debug-launch-shortcut-controller'
+import { restartApp } from '@system/application/lifecycle'
 import ProjectFile from '../../project/project-file'
 import ProjectSession from '../../project/project-session-store'
 import { EditHistoryController } from '@system/workspace/history/controller'
@@ -104,6 +105,17 @@ namespace AppKeyboardController {
         TreeContextMenuResolver.resolve(rootNode, node, parentNode)
       ),
     }
+  }
+
+  export const handleRestartKeydown = (event: KeyboardEvent) => {
+    if (get(appAreaStore) !== 'develop' || event.altKey || event.metaKey || event.shiftKey) return
+    const isRestartKey = event.ctrlKey ? event.key.toLowerCase() === 'r' : event.key === 'F5'
+    if (!isRestartKey) return
+
+    // Capture before embedded editors can consume the event.
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat && !event.isComposing && !hasBlockingLayer()) void restartApp()
   }
 
   export const handleKeydown = (event: KeyboardEvent) => {

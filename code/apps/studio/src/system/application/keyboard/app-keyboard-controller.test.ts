@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   developInteractionStore: { value: { type: 'normal' } as unknown },
   projectSessionStore: { value: { isDirty: true } as unknown },
   handleKeydown: vi.fn(),
+  restartApp: vi.fn(),
   saveWithAlert: vi.fn(),
   openElementSearch: vi.fn(),
   cancelInteraction: vi.fn(),
@@ -76,6 +77,7 @@ vi.mock('../../runtime/runtime-session-store', () => ({
 vi.mock('@system/application/navigation', () => ({
   appAreaStore: mocks.appAreaStore,
 }))
+vi.mock('@system/application/lifecycle', () => ({ restartApp: mocks.restartApp }))
 vi.mock('../../project/project-file', () => ({
   default: { saveWithAlert: mocks.saveWithAlert },
 }))
@@ -131,6 +133,7 @@ describe('AppKeyboardController blocking layers', () => {
   beforeEach(() => {
     McpEditSessionState.reset()
     mocks.handleKeydown.mockClear()
+    mocks.restartApp.mockClear()
     mocks.saveWithAlert.mockClear()
     mocks.openElementSearch.mockClear()
     mocks.cancelInteraction.mockClear()
@@ -157,6 +160,33 @@ describe('AppKeyboardController blocking layers', () => {
     } as KeyboardEvent)
 
     expect(mocks.handleKeydown).not.toHaveBeenCalled()
+  })
+
+  describe.each([
+    { key: 'F5', ctrlKey: false },
+    { key: 'r', ctrlKey: true },
+  ])('restart shortcut $key', (shortcut) => {
+    it.each(['create', 'update'])('consumes the key with no action in the %s dialog', (mode) => {
+      mocks.elementDialogStore.value = { mode }
+      const event = { ...shortcut, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+      AppKeyboardController.handleRestartKeydown(event as unknown as KeyboardEvent)
+
+      expect(event.preventDefault).toHaveBeenCalledOnce()
+      expect(event.stopPropagation).toHaveBeenCalledOnce()
+      expect(mocks.restartApp).not.toHaveBeenCalled()
+    })
+
+    it('uses the application restart action and ignores key repeats', () => {
+      mocks.elementDialogStore.value = null
+      const event = { ...shortcut, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+      AppKeyboardController.handleRestartKeydown(event as unknown as KeyboardEvent)
+      AppKeyboardController.handleRestartKeydown({ ...event, repeat: true } as unknown as KeyboardEvent)
+
+      expect(event.preventDefault).toHaveBeenCalledTimes(2)
+      expect(mocks.restartApp).toHaveBeenCalledOnce()
+    })
   })
 
   it('keeps shortcut navigation available but prevents Disable and reordering during checkout', () => {

@@ -6,7 +6,7 @@ use rusqlite::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::{self, OpenOptions},
     path::{Component, Path, PathBuf},
     sync::Mutex,
@@ -19,6 +19,7 @@ pub struct ResourceSessions(Mutex<ResourceRegistry>);
 #[derive(Default)]
 struct ResourceRegistry {
     sessions: HashMap<String, ResourceSession>,
+    closing: HashSet<String>,
     transactions: HashMap<String, SqliteTransaction>,
 }
 
@@ -258,6 +259,30 @@ fn get_resource(
         .get(resource_id)
         .cloned()
         .ok_or_else(|| format!("Resource '{resource_id}' is not available in this session."))
+}
+
+pub(crate) fn session_exists(sessions: &ResourceSessions, id: &str) -> Result<bool, String> {
+    let registry = lock_sessions(sessions)?;
+    Ok(registry.sessions.contains_key(id) && !registry.closing.contains(id))
+}
+
+pub(crate) fn http_static_root(
+    sessions: &ResourceSessions,
+    session_id: &str,
+    resource_id: &str,
+    path: &str,
+) -> Result<PathBuf, String> {
+    let ResourceDefinition::Directory { path: binding, .. } =
+        get_resource(sessions, session_id, resource_id)?
+    else {
+        return Err("HTTP static files require a Directory Resource.".into());
+    };
+    let root = canonical_directory(&bound_path(&binding)?)?;
+    if path == "." {
+        return Ok(root);
+    }
+    let target = ensure_inside(&root, &root.join(relative_path(path, false)?))?;
+    canonical_directory(&target)
 }
 
 fn bound_path(path: &str) -> Result<PathBuf, String> {
@@ -563,16 +588,22 @@ pub fn resource_create_session(
 }
 
 #[tauri::command]
-pub fn resource_dispose_session(
+pub async fn resource_dispose_session(
     request: SessionRequest,
     sessions: State<'_, ResourceSessions>,
+    http_servers: State<'_, crate::http_server::HttpServers>,
 ) -> Result<(), String> {
+    lock_sessions(&sessions)?
+        .closing
+        .insert(request.session_id.clone());
+    let stop_result = http_servers.stop_session(&request.session_id).await;
     let mut registry = lock_sessions(&sessions)?;
     registry.sessions.remove(&request.session_id);
+    registry.closing.remove(&request.session_id);
     registry
         .transactions
         .retain(|_, transaction| transaction.session_id != request.session_id);
-    Ok(())
+    stop_result
 }
 
 fn path_validation_result(status: ResourcePathValidationStatus) -> ResourcePathValidationResult {

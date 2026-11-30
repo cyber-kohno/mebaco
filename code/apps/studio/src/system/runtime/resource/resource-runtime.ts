@@ -32,6 +32,17 @@ namespace ResourceRuntime {
     dispose: () => void
   }
 
+  const httpAccess = new WeakMap<Session, {
+    ensureRegistered: () => Promise<void>
+    directoryId: (name: string, imports: readonly string[]) => string
+  }>()
+
+  export const getHttpAccess = (session: Session) => {
+    const access = httpAccess.get(session)
+    if (access == null) throw new Error('The HTTP server is unavailable in this runtime session.')
+    return access
+  }
+
   type ResourceElement =
     | DirectoryResource.Element
     | TextResource.Element
@@ -467,7 +478,7 @@ namespace ResourceRuntime {
       return Object.freeze(scoped)
     }
 
-    return {
+    const session: Session = {
       id,
       namespace,
       getNamespace,
@@ -490,6 +501,17 @@ namespace ResourceRuntime {
         }
       },
     }
+    httpAccess.set(session, {
+      ensureRegistered,
+      directoryId: (name, imports) => {
+        const directory = resources.find((resource) => (
+          resource.kind === 'directory-resource' && resource.id === name && imports.includes(resource.resourceId)
+        ))
+        if (directory == null) throw new Error(`Import the Directory Resource '${name}' before serving it.`)
+        return directory.resourceId
+      },
+    })
+    return session
   }
 
   export const create = (

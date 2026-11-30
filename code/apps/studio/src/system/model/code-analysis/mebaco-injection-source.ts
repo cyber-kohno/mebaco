@@ -747,6 +747,26 @@ namespace MebacoInjectionSource {
           ? createResourceDeclaration(rootNode, targetNodeId)
           : null,
         mode === 'action' || mode === 'code'
+          ? [
+              'type MebacoHttpRoute = { method: string; path: string; handler: string };',
+              'type MebacoHttpStatic = { resourceId: string; path: string };',
+              'type MebacoHttpOptions = ({ routes: readonly [MebacoHttpRoute, ...MebacoHttpRoute[]]; static?: MebacoHttpStatic } | { static: MebacoHttpStatic; routes?: readonly MebacoHttpRoute[] }) & { auth?: "required" | "none"; devProxyOrigin?: string; cors?: { allowedOrigins: readonly string[] } };',
+              'type MebacoHostEdge = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";',
+              'type MebacoHostTail<S extends string, N extends readonly unknown[] = [0]> = S extends "" ? true : N["length"] extends 63 ? false : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge | "-" ? Tail extends "" ? C extends MebacoHostEdge ? true : false : MebacoHostTail<Tail, [...N, 0]> : false : false;',
+              'type MebacoHostLabel<S extends string> = string extends S ? string : S extends `xn--${string}` ? never : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge ? MebacoHostTail<Tail> extends true ? S : never : never : never;',
+              'declare var $httpServer: {',
+              '  start<H extends string>(port: number, options: MebacoHttpOptions & { hostLabel?: H & MebacoHostLabel<H> }): Promise<{ baseUrl: string }>;',
+              '  status(port: number): Promise<{ state: "listening" | "stopping" | "stopped"; baseUrl: string | null }>;',
+              '  stop(port: number): Promise<void>;',
+              '  issueToken(port: number, options?: { expiresInSeconds?: number }): Promise<{ tokenId: string; token: string; expiresAt: string }>;',
+              '  tokenStatus(port: number, tokenId: string): Promise<{ state: "active" | "expired" | "revoked" | "unknown"; remainingSeconds: number }>;',
+              '  revokeToken(port: number, tokenId: string): Promise<void>;',
+              '  listPendingApprovals(port: number): Promise<{ requestId: string; remainingSeconds: number }[]>;',
+              '  approve(port: number, requestId: string): Promise<void>;',
+              '};',
+            ].join('\n')
+          : null,
+        mode === 'action' || mode === 'code'
           ? createStorageDeclaration(rootNode, targetNodeId)
           : null,
         mode === 'action' || mode === 'code'

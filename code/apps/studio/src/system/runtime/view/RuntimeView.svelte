@@ -22,6 +22,7 @@
   import RuntimeError from './runtime-error'
   import TransitionNamespace from '../transition/transition-namespace'
   import type ResourceRuntime from '../resource/resource-runtime'
+  import HttpServerRuntime from '../http/http-server-runtime'
   import type RuntimeLog from '../log/runtime-log'
   import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
   import type StorageRuntime from '../storage/storage-runtime'
@@ -91,6 +92,11 @@
   const runtimeResources = $derived(resourceSession.getNamespace(
     ResourceImportCatalog.getResourceIds(appNode),
   ))
+  const httpServer = $derived(HttpServerRuntime.create(
+    resourceSession,
+    ResourceImportCatalog.getResourceIds(appNode),
+    () => untrack(resolveHttpFunctions),
+  ))
   const runtimeStorage = $derived(storageSession.getNamespace(appNode))
 
   const runtime = $derived(RuntimeTree.createAppRuntime(appNode, projectNode))
@@ -120,6 +126,7 @@
     $state: runtimeState,
     $const: runtimeConstants.values,
     $resource: runtimeResources,
+    $httpServer: httpServer,
     $storage: runtimeStorage,
     logSession,
     $system: runtimeSystem,
@@ -188,6 +195,15 @@
     )
     return context
   })
+  const resolveHttpFunctions = () => {
+    const context = FormulaContext.create({
+      ...baseFormulaContext,
+      $launch: launchResult.values,
+      $state: effectiveRuntimeState,
+      executionPolicy: ExecutionPolicy.create('mutable', 'runtime', appNode.id),
+    })
+    return FunctionRunner.createAppNamespace(projectNode, appNode.id, context)
+  }
   const entryProps = $derived(
     entryComponentNode == null
       ? RuntimeProps.empty()

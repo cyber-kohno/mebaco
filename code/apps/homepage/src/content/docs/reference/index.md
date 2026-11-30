@@ -11,6 +11,7 @@ description: Mebacoの全要素、式、型、保存と配布の仕様を調べ�
 - [式・コード](/reference/expressions/) — 式の構文、参照名、検証、Action/Function
 - [型システム](/reference/types/) — 基本型、Object、Union、Signature
 - [保存形式とBundle](/reference/project-files/) — Projectファイル、Bundle、Client
+- [ローカルHTTPサーバ](/reference/http-server/) — Function、静的ファイル、ブラウザ承認とトークン
 - [Project構造](/reference/elements/project/) — Apps、Launchers、Commonと起動引数
 - [StyleとDebug](/reference/elements/style/)、[ReleaseとBundles](/reference/elements/release/) — 見た目の再利用、開発設定、配布
 

@@ -2,10 +2,13 @@ use tauri::{webview::PageLoadEvent, Manager};
 
 mod client_launch;
 mod edit_history;
+mod http_server;
 mod mcp;
 mod product_info;
 mod resource;
 mod storage;
+#[cfg(windows)]
+mod webview_shortcuts;
 
 fn app_window_title() -> String {
     format!("Mebaco v{}", env!("CARGO_PKG_VERSION"))
@@ -19,8 +22,18 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(edit_history::EditHistory::default())
         .manage(resource::ResourceSessions::default())
+        .manage(http_server::HttpServers::default())
         .manage(mcp::McpSessions::default())
         .invoke_handler(tauri::generate_handler![
+            http_server::http_server_start,
+            http_server::http_server_stop,
+            http_server::http_server_status,
+            http_server::http_server_respond,
+            http_server::http_server_issue_token,
+            http_server::http_server_token_status,
+            http_server::http_server_revoke_token,
+            http_server::http_server_pending_approvals,
+            http_server::http_server_approve,
             product_info::get_product_info,
             client_launch::client_get_startup_launch_request,
             client_launch::client_create_launcher_shortcut,
@@ -63,7 +76,19 @@ pub fn run() {
             storage::storage_get,
             storage::storage_set,
         ])
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                window
+                    .state::<http_server::HttpServers>()
+                    .stop_webview(window.label());
+            }
+        })
         .on_page_load(|webview, payload| {
+            if matches!(payload.event(), PageLoadEvent::Started) {
+                webview
+                    .state::<http_server::HttpServers>()
+                    .stop_webview(webview.label());
+            }
             if webview.label() == "main" && matches!(payload.event(), PageLoadEvent::Finished) {
                 let main_window = webview.window();
                 let _ = main_window.set_title(&app_window_title());
@@ -78,6 +103,17 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                window.with_webview(|webview| {
+                    if let Err(error) =
+                        webview_shortcuts::disable_browser_reload(webview.controller())
+                    {
+                        log::error!("Failed to disable WebView2 reload shortcuts: {error}");
+                    }
+                })?;
+            }
+
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
