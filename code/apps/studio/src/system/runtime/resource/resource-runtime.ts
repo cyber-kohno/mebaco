@@ -93,7 +93,7 @@ namespace ResourceRuntime {
       : null
   ))
 
-  const getFirstBindings = (
+  export const getDevelopmentBindings = (
     rootNode: TreeNode.Node,
   ): ReadonlyMap<string, string> => {
     const configurations = collect(rootNode, (node) => (
@@ -517,7 +517,7 @@ namespace ResourceRuntime {
   export const create = (
     rootNode: TreeNode.Node,
     backend: Backend = tauriBackend,
-  ): Session => createSession(rootNode, getFirstBindings(rootNode), backend)
+  ): Session => createSession(rootNode, getDevelopmentBindings(rootNode), backend)
 
   export const createWithPaths = (
     rootNode: TreeNode.Node,

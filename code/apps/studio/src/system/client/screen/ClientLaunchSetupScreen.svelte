@@ -13,7 +13,7 @@
   import NativeDialogController from '../../ui/native-dialog-controller'
   import ClientNavigation from '../client-navigation-store'
   import { ToastController } from '@system/ui/feedback/toast'
-  import ClientResourcePathValidator from '../client-resource-path-validator'
+  import ResourcePathValidator from '@system/runtime/resource/resource-path-validator'
   import ClientLauncher from '../client-launcher'
   import ClientLaunchShortcutController from '../client-launch-shortcut-controller'
 
@@ -23,11 +23,11 @@
     $packageStore.packages.find((item) => item.installationId === installationId) ?? null,
   )
   let selectedLauncherId = $state<string | null>(null)
-  let validationStates = $state<Record<string, ClientResourcePathValidator.State>>({})
+  let validationStates = $state<Record<string, ResourcePathValidator.State>>({})
   let validatedLauncherKey = ''
   let launchChecking = $state(false)
   let creatingShortcut = $state(false)
-  const pathValidator = ClientResourcePathValidator.create((resourceId, state) => {
+  const pathValidator = ResourcePathValidator.create((resourceId, state) => {
     validationStates = { ...validationStates, [resourceId]: state }
   })
 
@@ -52,7 +52,7 @@
     analysis?.resources.every((resource) => {
       const path = installedPackage?.resourcePaths[resource.element.resourceId] ?? ''
       const state = validationStates[resource.element.resourceId]
-      return state?.path === path && ClientResourcePathValidator.isAccepted(state)
+      return state?.path === path && ResourcePathValidator.isAccepted(state)
     }) ?? false,
   )
   const checkingResources = $derived(
@@ -92,7 +92,7 @@
   const getValidation = (
     resource: NonNullable<typeof analysis>['resources'][number],
     path: string,
-  ): ClientResourcePathValidator.State => {
+  ): ResourcePathValidator.State => {
     const state = validationStates[resource.element.resourceId]
     if (state?.path === path) return state
     return { path, status: path.trim().length === 0 ? 'not-specified' : 'checking' }
@@ -127,7 +127,7 @@
       const result = await ClientLauncher.open(installedPackage, selectedLauncher.launcherId, {
         validateResource: async (resource, path) => {
           const state = await pathValidator.checkNow(resource, path)
-          return state != null && ClientResourcePathValidator.isAccepted(state)
+          return state != null && ResourcePathValidator.isAccepted(state)
         },
       })
       if (
@@ -291,12 +291,12 @@
                         >
                           {#if validation.status === 'checking'}
                             <LoaderCircle class="spinner" size={13} />
-                          {:else if ClientResourcePathValidator.isAccepted(validation)}
+                          {:else if ResourcePathValidator.isAccepted(validation)}
                             <CircleCheck size={13} />
                           {:else}
                             <TriangleAlert size={13} />
                           {/if}
-                          {ClientResourcePathValidator.getMessage(validation, resource.element)}
+                          {ResourcePathValidator.getMessage(validation, resource.element)}
                         </span>
                       </div>
                       <label for={`resource-${resource.element.resourceId}`}>Path</label>

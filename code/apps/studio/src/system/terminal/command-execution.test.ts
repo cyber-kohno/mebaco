@@ -5,7 +5,7 @@ import type { CommandContext, CommandDefinition } from './command-types'
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
   getSuggestions: vi.fn(() => []),
-  openPreview: vi.fn(() => true),
+  openPreview: vi.fn(async () => 'opened'),
 }))
 
 vi.mock('@system/workspace/tree/state', () => {

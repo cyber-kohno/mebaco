@@ -1,7 +1,6 @@
 import ClientPackage from './client-package'
-import ClientResourcePathValidator from './client-resource-path-validator'
+import ResourcePathValidator from '@system/runtime/resource/resource-path-validator'
 import PreviewController from '../runtime/preview/preview-controller'
-import TauriResourcePathValidation from '../infra/tauri/resource-path-validation'
 import type ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 
 namespace ClientLauncher {
@@ -14,17 +13,9 @@ namespace ClientLauncher {
     | { status: 'opened' }
     | { status: 'invalid'; message: string }
 
-  const validateResource: ResourceValidation = async (resource, path) => {
-    if (path.trim().length === 0) return false
-    try {
-      const result = await TauriResourcePathValidation.validate(
-        ClientResourcePathValidator.createRequest(resource, path),
-      )
-      return result.status === 'valid' || result.status === 'creatable'
-    } catch {
-      return false
-    }
-  }
+  const validateResource: ResourceValidation = async (resource, path) => (
+    ResourcePathValidator.isAccepted(await ResourcePathValidator.validate(resource, path))
+  )
 
   export const open = async (
     installedPackage: ClientPackage.Installed,

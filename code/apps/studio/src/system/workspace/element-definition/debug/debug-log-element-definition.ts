@@ -6,19 +6,6 @@ import DebugLogTreeLabel from '@system/workspace/tree/label/debug/DebugLogTreeLa
 import DebugLog from '@system/model/debug/debug-log'
 
 namespace DebugLogElementDefinition {
-  const parseLevel = (value: string): DebugLog.Level => {
-    switch (value) {
-      case 'debug':
-      case 'info':
-      case 'warn':
-      case 'error':
-      case 'off':
-        return value
-      default:
-        return 'info'
-    }
-  }
-
   export const createSchema = (): ElementEditSchema.Schema<DebugLog.Element> => ({
     createTitle: 'Create Log',
     updateTitle: 'Update Log',
@@ -52,7 +39,7 @@ namespace DebugLogElementDefinition {
     create: DebugLog.create,
     update: (element, values) => ({
       ...element,
-      level: parseLevel(values.level),
+      level: DebugLog.parseLevel(values.level),
       showLevel: values.showLevel === 'true',
       showDate: values.showDate === 'true',
       showTime: values.showTime === 'true',

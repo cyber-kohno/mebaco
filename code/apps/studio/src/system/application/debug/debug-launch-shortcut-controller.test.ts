@@ -5,7 +5,7 @@ import { ToastController } from '@system/ui/feedback/toast'
 import DebugLaunchShortcutController from './debug-launch-shortcut-controller'
 
 vi.mock('@system/runtime/preview/preview-controller', () => ({
-  default: { openForSelectedNode: vi.fn(() => true) },
+  default: { openForSelectedNode: vi.fn(async () => 'opened') },
 }))
 vi.mock('@system/ui/feedback/toast', () => ({
   ToastController: { show: vi.fn() },
@@ -41,21 +41,21 @@ const createRoot = (withArgument: boolean, configured: boolean): TreeNode.Node =
 describe('DebugLaunchShortcutController', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('starts an App without arguments directly', () => {
+  it('starts an App without arguments directly', async () => {
     const root = createRoot(false, false)
-    expect(DebugLaunchShortcutController.launch(root, 2)).toBe(true)
+    expect(await DebugLaunchShortcutController.launch(root, 2)).toBe(true)
     expect(PreviewController.openForSelectedNode).toHaveBeenCalledWith(root, 2, undefined)
   })
 
-  it('starts an App with its explicitly configured Launcher', () => {
+  it('starts an App with its explicitly configured Launcher', async () => {
     const root = createRoot(true, true)
-    expect(DebugLaunchShortcutController.launch(root, 2)).toBe(true)
+    expect(await DebugLaunchShortcutController.launch(root, 2)).toBe(true)
     expect(PreviewController.openForSelectedNode).toHaveBeenCalledWith(root, 2, 'launcher-uuid')
   })
 
-  it('warns instead of starting when an App with arguments has no shortcut', () => {
+  it('warns instead of starting when an App with arguments has no shortcut', async () => {
     const root = createRoot(true, false)
-    expect(DebugLaunchShortcutController.launch(root, 2)).toBe(false)
+    expect(await DebugLaunchShortcutController.launch(root, 2)).toBe(false)
     expect(PreviewController.openForSelectedNode).not.toHaveBeenCalled()
     expect(ToastController.show).toHaveBeenCalledWith(
       expect.stringContaining('Debug > Launch Shortcuts'),

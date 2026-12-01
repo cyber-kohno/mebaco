@@ -74,6 +74,22 @@ namespace RuntimeLog {
     pad(value.getSeconds()),
   ].join(':') + `.${pad(value.getMilliseconds(), 3)}`
 
+  export const isEnabled = (level: MessageLevel, threshold: DebugLogElement.Level): boolean => (
+    levelRanks[level] >= levelRanks[threshold]
+  )
+
+  export const formatPrefix = (
+    level: MessageLevel,
+    nodeId: number,
+    settings: Settings,
+    date: Date | null,
+  ): string => [
+    ...(settings.showDate && date != null ? [formatDate(date)] : []),
+    ...(settings.showTime && date != null ? [formatTime(date)] : []),
+    ...(settings.showLevel ? [`[${level.toUpperCase()}]`] : []),
+    ...(settings.showNodeId ? [`<node-${nodeId}>`] : []),
+  ].join(' ')
+
   const findSettings = (
     rootNode: TreeNode.Node,
   ): Settings => {
@@ -103,17 +119,10 @@ namespace RuntimeLog {
     now: () => Date,
   ): Value => {
     const write = (level: MessageLevel, values: readonly unknown[]) => {
-      if (levelRanks[level] < levelRanks[settings.level]) return
+      if (!isEnabled(level, settings.level)) return
       const date = settings.showDate || settings.showTime ? now() : null
-      const parts = [
-        ...(settings.showDate && date != null ? [`[${formatDate(date)}]`] : []),
-        ...(settings.showTime && date != null ? [`[${formatTime(date)}]`] : []),
-        ...(settings.showLevel ? [`[${level.toUpperCase()}]`] : []),
-        ...(settings.showNodeId ? [`[node-${nodeId}]`] : []),
-      ]
-      sink[level](parts.length === 0
-        ? values
-        : [parts.join(' '), ...values])
+      const prefix = formatPrefix(level, nodeId, settings, date)
+      sink[level](prefix === '' ? values : [prefix, ...values])
     }
 
     return Object.freeze({

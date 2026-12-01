@@ -6,6 +6,7 @@
   import TransitionImportsEditor from '@system/workspace/element-editor/app/import/TransitionImportsEditor.svelte'
   import DebugResourceBindingsEditor from '@system/workspace/element-editor/debug/DebugResourceBindingsEditor.svelte'
   import DebugLaunchShortcutsEditor from '@system/workspace/element-editor/debug/DebugLaunchShortcutsEditor.svelte'
+  import DebugLogPreview from '@system/workspace/element-editor/debug/DebugLogPreview.svelte'
   import StyleMonitorEditor from '@system/runtime/style/StyleMonitorEditor.svelte'
   import TagStyleMonitorEditor from '@system/runtime/style/TagStyleMonitorEditor.svelte'
   import TagAttributesEditor from '@system/workspace/element-editor/view/TagAttributesEditor.svelte'
@@ -411,6 +412,7 @@
 {#if $elementDialogStore != null}
   <div class="scrim" role="presentation"></div>
   {@const title = $elementDialogStore.mode === 'create' ? $elementDialogStore.schema.createTitle : $elementDialogStore.schema.updateTitle}
+  {@const isLogDialog = $elementDialogStore.mode === 'update' && $elementDialogStore.element.kind === 'debug-log'}
   <section
     class="dialog"
     class:wide-dialog={$elementDialogStore.schema.fields.some((field) => (
@@ -439,6 +441,7 @@
 
     <div
       class="dialog-body"
+      class:log-dialog-body={isLogDialog}
       class:contained-scroll={visibleFields().some((field) => (
         field.type === 'styleProps'
         || field.type === 'styleAnimations'
@@ -1159,6 +1162,9 @@
           {/if}
         </div>
       {/each}
+      {#if isLogDialog}
+        <DebugLogPreview {values} />
+      {/if}
     </div>
   </section>
 {/if}
@@ -1246,6 +1252,13 @@
     flex: 1 1 auto;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .dialog-body.log-dialog-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding-bottom: 20px;
   }
 
   .dialog-body.contained-scroll .contained-editor-field {

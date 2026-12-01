@@ -32,6 +32,9 @@ const createRunCatalog = (options: {
       context.appendOutput('danger', `App configuration error: ${options.configurationError}`)
       return
     }
+    const startPreview = async (...previewArgs: Parameters<CommandContext['openPreview']>) => {
+      if (await context.openPreview(...previewArgs)) context.close()
+    }
     const launcherDisplayId = args[0]?.trim()
     if (launcherDisplayId != null && launcherDisplayId.length > 0) {
       const launcher = options.launchers.find((candidate) => candidate.id === launcherDisplayId)
@@ -39,10 +42,7 @@ const createRunCatalog = (options: {
         context.appendOutput('danger', `Launcher not found: ${launcherDisplayId}`)
         return
       }
-      if (context.openPreview(launcher.launcherId)) {
-        context.close()
-      }
-      return
+      return startPreview(launcher.launcherId)
     }
     if (options.hasLaunchArguments) {
       const openLauncherChoice = () => context.requestChoice(
@@ -52,9 +52,7 @@ const createRunCatalog = (options: {
           label: launcher.id,
           detail: launcher.name,
         })),
-        (selectedLauncherId) => {
-          if (context.openPreview(selectedLauncherId)) context.close()
-        },
+        (selectedLauncherId) => startPreview(selectedLauncherId),
       )
 
       if (options.hasStructuredArguments) {
@@ -66,16 +64,14 @@ const createRunCatalog = (options: {
         return
       }
 
-      const requestDirectArguments = (index: number, values: Record<string, unknown>) => {
+      const requestDirectArguments = (index: number, values: Record<string, unknown>): void | Promise<void> => {
         const argument = options.arguments[index]
         if (argument == null) {
-          if (context.openPreview(undefined, values)) context.close()
-          return
+          return startPreview(undefined, values)
         }
         if (argument.defaultValue != null || argument.defaultIsTypeDefault === true) {
           if (argument.defaultIsTypeDefault === true && argument.structured) {
-            requestDirectArguments(index + 1, values)
-            return
+            return requestDirectArguments(index + 1, values)
           }
           const parsedDefault = argument.defaultIsTypeDefault === true
             ? parseTypeDefaultValue(argument)
@@ -84,8 +80,7 @@ const createRunCatalog = (options: {
             context.appendOutput('danger', parsedDefault.message)
             return
           }
-          requestDirectArguments(index + 1, { ...values, [argument.id]: parsedDefault.value })
-          return
+          return requestDirectArguments(index + 1, { ...values, [argument.id]: parsedDefault.value })
         }
         context.requestInput(
           `Enter ${argument.id} (${argument.kind})${argument.nullable ? ' (optional)' : ''}:`,
@@ -97,7 +92,7 @@ const createRunCatalog = (options: {
               requestDirectArguments(index, values)
               return
             }
-            requestDirectArguments(index + 1, { ...values, [argument.id]: parsed.value })
+            return requestDirectArguments(index + 1, { ...values, [argument.id]: parsed.value })
           },
         )
       }
@@ -116,17 +111,15 @@ const createRunCatalog = (options: {
               return
             }
             context.appendOutput('normal', 'Selected: Enter arguments directly')
-            requestDirectArguments(0, {})
+            return requestDirectArguments(0, {})
           },
         )
       } else {
-        requestDirectArguments(0, {})
+        return requestDirectArguments(0, {})
       }
       return
     }
-    if (context.openPreview()) {
-      context.close()
-    }
+    return startPreview()
   },
 })
 

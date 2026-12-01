@@ -8,6 +8,8 @@ import { get } from 'svelte/store'
 import RuntimeLog from '../log/runtime-log'
 import StorageRuntime from '../storage/storage-runtime'
 import type RuntimePreviewProbe from './runtime-preview-probe'
+import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
+import DevelopmentResourceCheck from '../resource/development-resource-check'
 
 namespace PreviewController {
   export type OpenOptions = {
@@ -26,30 +28,19 @@ namespace PreviewController {
     retainExisting?: boolean
   }
 
-  const findOwnerApp = (
-    node: TreeNode.Node,
-    targetNodeId: number,
-    ownerAppNode: TreeNode.Node | null = null,
-  ): TreeNode.Node | null => {
-    const currentOwnerAppNode = node.element.kind === 'app'
-      ? node
-      : ownerAppNode
+  type DevelopmentOptions = Pick<OpenOptions,
+    'projectNode' | 'appDefinitionId' | 'launcherId' | 'launchValues' | 'presentation'>
 
-    if (node.id === targetNodeId) return currentOwnerAppNode
-
-    for (const child of node.children) {
-      const found = findOwnerApp(child, targetNodeId, currentOwnerAppNode)
-      if (found != null) return found
-    }
-
-    return null
-  }
+  type DevelopmentResult = 'opened' | 'invalid' | 'cancelled'
+  let openingDevelopment = false
 
   const findApp = (
     node: TreeNode.Node,
     appDefinitionId: string,
-  ): TreeNode.Node | null => {
-    if (node.element.kind === 'app' && node.element.appId === appDefinitionId) return node
+  ): TransitionImportCatalog.AppNode | null => {
+    if (node.element.kind === 'app' && node.element.appId === appDefinitionId) {
+      return node as TransitionImportCatalog.AppNode
+    }
     for (const child of node.children) {
       const found = findApp(child, appDefinitionId)
       if (found != null) return found
@@ -127,15 +118,33 @@ namespace PreviewController {
     return opened
   }
 
-  export const openForSelectedNode = (
+  export const openDevelopment = async (options: DevelopmentOptions): Promise<DevelopmentResult> => {
+    if (openingDevelopment) return 'cancelled'
+    const appNode = findApp(options.projectNode, options.appDefinitionId)
+    if (appNode == null || RuntimeTree.getEntryConfigurationError(
+      RuntimeTree.createAppRuntime(appNode, options.projectNode),
+    ) != null) return 'invalid'
+
+    const previousSession = get(RuntimeSessionStore.store)
+    openingDevelopment = true
+    try {
+      const canLaunch = await DevelopmentResourceCheck.canLaunch(options.projectNode, appNode)
+      if (!canLaunch || get(RuntimeSessionStore.store) !== previousSession) return 'cancelled'
+      return open(options) ? 'opened' : 'invalid'
+    } finally {
+      openingDevelopment = false
+    }
+  }
+
+  export const openForSelectedNode = async (
     rootNode: TreeNode.Node,
     selectedNodeId: number,
     launcherId?: string,
     launchValues?: Readonly<Record<string, unknown>>,
-  ): boolean => {
-    const appNode = findOwnerApp(rootNode, selectedNodeId)
-    if (appNode?.element.kind !== 'app') return false
-    return openApp(rootNode, appNode, launcherId, launchValues)
+  ): Promise<DevelopmentResult> => {
+    const appNode = TransitionImportCatalog.findOwnerApp(rootNode, selectedNodeId)
+    if (appNode == null) return 'invalid'
+    return openDevelopment({ projectNode: rootNode, appDefinitionId: appNode.element.appId, launcherId, launchValues })
   }
 
   export const transition = (

@@ -11,6 +11,19 @@ namespace DebugLog {
     showNodeId: boolean
   }
 
+  export const parseLevel = (value: string): Level => {
+    switch (value) {
+      case 'debug':
+      case 'info':
+      case 'warn':
+      case 'error':
+      case 'off':
+        return value
+      default:
+        return 'info'
+    }
+  }
+
   export const create = (): Element => ({
     kind: 'debug-log',
     level: 'info',

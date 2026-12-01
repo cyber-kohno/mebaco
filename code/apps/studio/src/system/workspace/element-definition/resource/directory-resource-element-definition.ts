@@ -14,7 +14,7 @@ namespace DirectoryResourceElementDefinition {
     updateTitle: 'Update Directory Resource',
     fields: [
       { type: 'text', key: 'id', label: 'Id', width: 'id', required: true, charset: 'jsIdentifier', minLength: 1, maxLength: 32, reservedNames: options.reservedNames },
-      { type: 'text', key: 'name', label: 'Name', width: 'id', maxLength: 64 },
+      { type: 'text', key: 'name', label: 'Display Name', width: 'id', maxLength: 64 },
       { type: 'heading', key: 'directoryPermissions', label: 'Directory permissions' },
       { type: 'select', key: 'access', label: 'Access', defaultValue: 'read', required: true, options: [{ value: 'read', label: 'Read' }, { value: 'read-write', label: 'Read / Write' }] },
       { type: 'heading', key: 'dangerousOperations', label: 'Dangerous operations', visibleWhen: { key: 'access', value: 'read-write' } },

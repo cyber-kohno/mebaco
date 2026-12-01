@@ -133,7 +133,7 @@ describe('FunctionRunner', () => {
 
     expect(FunctionRunner.run(writeLog, [], context, root))
       .toEqual({ ok: true, value: undefined })
-    expect(String(info.mock.calls[0][0][0])).toContain(`[node-${writeLog.id}]`)
+    expect(String(info.mock.calls[0][0][0])).toContain(`<node-${writeLog.id}>`)
   })
 
   it('executes a Refer Function with its Signature arguments and return type', () => {

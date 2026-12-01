@@ -24,7 +24,7 @@ namespace DebugLaunchShortcutController {
     return null
   }
 
-  export const launch = (rootNode: TreeNode.Node, appNodeId: number): boolean => {
+  export const launch = async (rootNode: TreeNode.Node, appNodeId: number): Promise<boolean> => {
     const appNode = findNode(rootNode, appNodeId)
     if (appNode?.element.kind !== 'app') return false
     const appElement = appNode.element
@@ -46,14 +46,14 @@ namespace DebugLaunchShortcutController {
       launcherId = binding.launcherId
     }
 
-    const opened = PreviewController.openForSelectedNode(rootNode, appNode.id, launcherId)
-    if (!opened) {
+    const result = await PreviewController.openForSelectedNode(rootNode, appNode.id, launcherId)
+    if (result === 'invalid') {
       ToastController.show(
         `'${appElement.id}' could not be started. Check its Entry and Launcher configuration.`,
         { tone: 'danger' },
       )
     }
-    return opened
+    return result === 'opened'
   }
 }
 

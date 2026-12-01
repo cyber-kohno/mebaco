@@ -47,11 +47,11 @@ namespace DevelopLauncherController {
     })
   }
 
-  export const open = (rootNode: TreeNode.Node, nodeId: number): boolean => {
+  export const open = async (rootNode: TreeNode.Node, nodeId: number): Promise<boolean> => {
     const item = collect(rootNode).find((candidate) => candidate.nodeId === nodeId)
     if (item?.app == null || item.problem != null || get(RuntimeSessionStore.store) != null) return false
 
-    const opened = PreviewController.open({
+    const result = await PreviewController.openDevelopment({
       // Run the current editing state while retaining its development Storage scope.
       projectNode: structuredClone(rootNode),
       appDefinitionId: item.app.appId,
@@ -61,10 +61,10 @@ namespace DevelopLauncherController {
         title: item.launcher.name?.trim() || item.launcher.id,
       },
     })
-    if (!opened) {
+    if (result === 'invalid') {
       ToastController.show(translate('workspace.launchers.launchFailed'), { tone: 'danger' })
     }
-    return opened
+    return result === 'opened'
   }
 }
 

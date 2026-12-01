@@ -14,7 +14,7 @@ namespace SqliteResourceElementDefinition {
     updateTitle: 'Update SQLite Resource',
     fields: [
       { type: 'text', key: 'id', label: 'Id', width: 'id', required: true, charset: 'jsIdentifier', minLength: 1, maxLength: 32, reservedNames: options.reservedNames },
-      { type: 'text', key: 'name', label: 'Name', width: 'id', maxLength: 64 },
+      { type: 'text', key: 'name', label: 'Display Name', width: 'id', maxLength: 64 },
       { type: 'select', key: 'access', label: 'Access', defaultValue: 'read', required: true, options: [{ value: 'read', label: 'Read' }, { value: 'read-write', label: 'Read / Write' }] },
       { type: 'checkbox', key: 'create', label: 'Create if missing', defaultValue: 'false', visibleWhen: { key: 'access', value: 'read-write' } },
     ],

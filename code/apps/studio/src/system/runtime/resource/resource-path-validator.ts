@@ -1,7 +1,8 @@
 import type ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
-import TauriResourcePathValidation from '../infra/tauri/resource-path-validation'
+import TauriResourcePathValidation from '@system/infra/tauri/resource-path-validation'
+import { translateFor, type Translator } from '@system/application/localization'
 
-namespace ClientResourcePathValidator {
+namespace ResourcePathValidator {
   export const DEBOUNCE_MS = 400
 
   export type Status =
@@ -44,25 +45,28 @@ namespace ClientResourcePathValidator {
     state?.status === 'valid' || state?.status === 'creatable'
   )
 
+  export const validate = async (
+    resource: ResourceImportCatalog.ResourceElement,
+    path: string,
+    backend: Backend = TauriResourcePathValidation.validate,
+  ): Promise<State> => {
+    if (path.trim().length === 0) return { path, status: 'not-specified' }
+    try {
+      return { path, ...await backend(createRequest(resource, path)) }
+    } catch (error) {
+      return { path, status: 'unavailable', detail: error instanceof Error ? error.message : String(error) }
+    }
+  }
+
   export const getMessage = (
     state: State,
     resource: ResourceImportCatalog.ResourceElement,
+    translate: Translator = (key) => translateFor('en', key),
   ): string => {
-    switch (state.status) {
-      case 'not-specified': return 'Not specified'
-      case 'checking': return 'Checking…'
-      case 'valid': return resource.kind === 'directory-resource'
-        ? 'Valid folder path'
-        : 'Valid file path'
-      case 'creatable': return 'File will be created when launched'
-      case 'not-absolute': return 'An absolute path is required.'
-      case 'not-found': return 'Path does not exist.'
-      case 'expected-file': return 'A file is required; this path is a folder.'
-      case 'expected-directory': return 'A folder is required; this path is a file.'
-      case 'parent-not-directory': return 'The parent path is not a folder.'
-      case 'unsupported-kind': return 'This path is not a regular file or folder.'
-      case 'unavailable': return 'The path cannot be accessed.'
-    }
+    if (state.status === 'valid') return translate(resource.kind === 'directory-resource'
+      ? 'resource.path.valid-directory'
+      : 'resource.path.valid-file')
+    return translate(`resource.path.${state.status}`)
   }
 
   export const create = (
@@ -91,17 +95,7 @@ namespace ClientResourcePathValidator {
       path: string,
       generation: number,
     ): Promise<State | null> => {
-      let state: State
-      try {
-        const result = await backend(createRequest(resource, path))
-        state = { path, status: result.status, ...(result.detail == null ? {} : { detail: result.detail }) }
-      } catch (error) {
-        state = {
-          path,
-          status: 'unavailable',
-          detail: error instanceof Error ? error.message : String(error),
-        }
-      }
+      const state = await validate(resource, path, backend)
       if (disposed || generations.get(resource.resourceId) !== generation) return null
       publish(resource.resourceId, state)
       return state
@@ -163,4 +157,4 @@ namespace ClientResourcePathValidator {
   }
 }
 
-export default ClientResourcePathValidator
+export default ResourcePathValidator

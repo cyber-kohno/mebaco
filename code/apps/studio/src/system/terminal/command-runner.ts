@@ -60,12 +60,12 @@ namespace CommandRunner {
         sessionId == null || session?.id === sessionId ? null : session
       ))
     },
-    openPreview: (launcherId?: string, launchValues?: Readonly<Record<string, unknown>>) => PreviewController.openForSelectedNode(
+    openPreview: async (launcherId, launchValues) => (await PreviewController.openForSelectedNode(
       get(TreeStore.rootNode),
       get(TreeStore.selectedNodeId),
       launcherId,
       launchValues,
-    ),
+    )) === 'opened',
     requestChoice: (
       message: string,
       choices: readonly CommandChoice[],

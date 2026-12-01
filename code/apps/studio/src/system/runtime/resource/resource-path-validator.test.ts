@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
-import ClientResourcePathValidator from './client-resource-path-validator'
+import ResourcePathValidator from './resource-path-validator'
 
 const directoryResource: ResourceImportCatalog.ResourceElement = {
   kind: 'directory-resource',
@@ -21,12 +21,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('ClientResourcePathValidator', () => {
+describe('ResourcePathValidator', () => {
   it('waits 400ms after the last input before checking', async () => {
     vi.useFakeTimers()
-    const updates: ClientResourcePathValidator.State[] = []
+    const updates: ResourcePathValidator.State[] = []
     const backend = vi.fn().mockResolvedValue({ status: 'valid' })
-    const controller = ClientResourcePathValidator.create(
+    const controller = ResourcePathValidator.create(
       (_resourceId, state) => updates.push(state),
       backend,
     )
@@ -52,8 +52,8 @@ describe('ClientResourcePathValidator', () => {
     const backend = vi.fn()
       .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve }))
       .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve }))
-    const updates: ClientResourcePathValidator.State[] = []
-    const controller = ClientResourcePathValidator.create(
+    const updates: ResourcePathValidator.State[] = []
+    const controller = ResourcePathValidator.create(
       (_resourceId, state) => updates.push(state),
       backend,
     )
@@ -70,9 +70,9 @@ describe('ClientResourcePathValidator', () => {
   })
 
   it('allows a missing writable SQLite file to be created', () => {
-    expect(ClientResourcePathValidator.createRequest(sqliteResource, 'C:\\data\\app.db'))
+    expect(ResourcePathValidator.createRequest(sqliteResource, 'C:\\data\\app.db'))
       .toEqual({ path: 'C:\\data\\app.db', expectedKind: 'file', allowMissingFile: true })
-    expect(ClientResourcePathValidator.isAccepted({
+    expect(ResourcePathValidator.isAccepted({
       path: 'C:\\data\\app.db',
       status: 'creatable',
     })).toBe(true)

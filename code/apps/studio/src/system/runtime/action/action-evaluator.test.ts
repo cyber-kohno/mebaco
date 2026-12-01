@@ -135,7 +135,7 @@ describe('ActionEvaluator transition scope', () => {
 
     expect(actionResult.ok).toBe(true)
     expect(info).toHaveBeenCalledOnce()
-    expect(String(info.mock.calls[0][0][0])).toContain('[node-27]')
+    expect(String(info.mock.calls[0][0][0])).toContain('<node-27>')
     expect(expressionResult.ok).toBe(false)
     if (!expressionResult.ok) expect(expressionResult.message).toContain('$log is not defined')
   })

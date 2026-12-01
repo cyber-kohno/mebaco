@@ -16,7 +16,7 @@ export type CommandContext = {
   appendOutput: (tone: CommandTone, message: string) => void
   clearOutputs: () => void
   close: () => void
-  openPreview: (launcherId?: string, launchValues?: Readonly<Record<string, unknown>>) => boolean
+  openPreview: (launcherId?: string, launchValues?: Readonly<Record<string, unknown>>) => Promise<boolean>
   requestChoice: (
     message: string,
     choices: readonly CommandChoice[],

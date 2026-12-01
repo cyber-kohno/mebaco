@@ -36,12 +36,12 @@ describe('RuntimeLog', () => {
 
     expect(sink.debug).not.toHaveBeenCalled()
     expect(sink.info).toHaveBeenCalledWith([
-      '[2026-09-04] [07:08:09.012] [INFO] [node-42]',
+      '2026-09-04 07:08:09.012 [INFO] <node-42>',
       'loaded',
       detail,
     ])
     expect(sink.warn).toHaveBeenCalledWith([
-      '[2026-09-04] [07:08:09.012] [WARN] [node-42]',
+      '2026-09-04 07:08:09.012 [WARN] <node-42>',
       'careful',
     ])
   })

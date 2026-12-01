@@ -22,7 +22,7 @@
   })
 
   const launch = () => {
-    if (selected != null) DevelopLauncherController.open($rootNodeStore, selected.nodeId)
+    if (selected != null) void DevelopLauncherController.open($rootNodeStore, selected.nodeId)
   }
 </script>
 

@@ -13,13 +13,13 @@ const createContext = (): CommandContext => ({
   appendOutput: vi.fn(),
   clearOutputs: vi.fn(),
   close: vi.fn(),
-  openPreview: vi.fn(() => true),
+  openPreview: vi.fn(async () => true),
   requestChoice: vi.fn(),
   requestInput: vi.fn(),
 })
 
 describe('run catalog Launcher identity', () => {
-  it('completes the display Id but starts preview with the stable UUID', () => {
+  it('completes the display Id but starts preview with the stable UUID', async () => {
     const definition = createRunCatalog({
       hasLaunchArguments: true,
       hasStructuredArguments: false,
@@ -37,7 +37,7 @@ describe('run catalog Launcher identity', () => {
       detail: 'Production',
       insertText: 'run hoge_honban',
     })
-    definition.execute(context, ['hoge_honban'])
+    await definition.execute(context, ['hoge_honban'])
 
     expect(context.openPreview).toHaveBeenCalledWith('production-launcher-uuid')
     expect(context.close).toHaveBeenCalledOnce()

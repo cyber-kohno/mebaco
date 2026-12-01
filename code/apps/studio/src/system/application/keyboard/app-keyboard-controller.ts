@@ -97,7 +97,7 @@ namespace AppKeyboardController {
         )
       },
       launchAppShortcut: (appNodeId) => {
-        DebugLaunchShortcutController.launch(rootNode, appNodeId)
+        void DebugLaunchShortcutController.launch(rootNode, appNodeId)
       },
       goBack: TreeNavigationController.goBack,
       goForward: TreeNavigationController.goForward,
