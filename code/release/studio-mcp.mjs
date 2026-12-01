@@ -116,6 +116,11 @@ export const studioMcpIdentityPlugin = () => {
         ? `export default ${JSON.stringify(loadStudioMcpIdentity())}`
         : null
     },
+    transformIndexHtml(html, { filename }) {
+      if (path.basename(filename) === 'splashscreen.html') {
+        return html.replace('<!-- mebaco-release-version -->', loadStudioMcpIdentity().releaseVersion)
+      }
+    },
     generateBundle() {
       this.emitFile({
         type: 'asset',

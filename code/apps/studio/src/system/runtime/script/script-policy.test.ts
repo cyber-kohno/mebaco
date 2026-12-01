@@ -7,6 +7,10 @@ describe('ScriptPolicy', () => {
       .toContain('await is only available in an async Function.')
     expect(ScriptPolicy.validate('await $fn.load()', { allowAwait: true }))
       .toEqual([])
+    expect(ScriptPolicy.validate('const handler = async () => await $fn.load()'))
+      .toEqual([])
+    expect(ScriptPolicy.validate('const handler = () => await $fn.load()', { allowAwait: true }))
+      .toContain('await is only available in an async Function.')
   })
 
   it('allows void early returns but rejects value returns in Action source', () => {

@@ -19,7 +19,7 @@ namespace ScriptPolicy {
       true,
       TypeScript.ScriptKind.TS,
     )
-    let hasAwait = false
+    let hasDisallowedAwait = false
     let hasReturn = false
     let hasValueReturn = false
     const restrictedGlobalMessages = new Set<string>()
@@ -47,8 +47,8 @@ namespace ScriptPolicy {
       || TypeScript.isSetAccessorDeclaration(node)
       || TypeScript.isConstructorDeclaration(node)
     )
-    const visit = (node: TypeScript.Node, insideNestedFunction = false) => {
-      hasAwait ||= TypeScript.isAwaitExpression(node)
+    const visit = (node: TypeScript.Node, allowAwait: boolean, insideNestedFunction = false) => {
+      hasDisallowedAwait ||= !allowAwait && TypeScript.isAwaitExpression(node)
       if (!insideNestedFunction && TypeScript.isReturnStatement(node)) {
         hasReturn = true
         hasValueReturn ||= node.expression != null
@@ -62,15 +62,17 @@ namespace ScriptPolicy {
         const message = restrictedGlobalNames.get(node.text)
         if (message != null) restrictedGlobalMessages.add(message)
       }
-      const childInsideNestedFunction = insideNestedFunction || isFunctionLike(node)
-      TypeScript.forEachChild(node, (child) => visit(child, childInsideNestedFunction))
+      const nestedFunction = isFunctionLike(node)
+      const childAllowsAwait = nestedFunction
+        ? TypeScript.canHaveModifiers(node)
+          && TypeScript.getModifiers(node)?.some((modifier) => modifier.kind === TypeScript.SyntaxKind.AsyncKeyword) === true
+        : allowAwait
+      TypeScript.forEachChild(node, (child) => visit(child, childAllowsAwait, insideNestedFunction || nestedFunction))
     }
-    visit(file)
+    visit(file, options.allowAwait === true)
 
     return [
-      ...(options.allowAwait === true || !hasAwait
-        ? []
-        : ['await is only available in an async Function.']),
+      ...(hasDisallowedAwait ? ['await is only available in an async Function.'] : []),
       ...(options.forbidReturn === true
         && (hasValueReturn || (hasReturn && options.allowVoidReturn !== true))
         ? [hasValueReturn

@@ -1,6 +1,6 @@
 use super::*;
 use axum::{
-    body::{to_bytes, Body},
+    body::Body,
     extract::{Request, State as AxumState},
     http::{header, StatusCode},
 };
@@ -26,19 +26,18 @@ fn validates_host_labels_and_route_patterns() {
         assert!(!valid_host_label(label));
     }
     assert_eq!(route_pattern("/items/:id").unwrap(), "/items/{id}");
-    assert!(route_pattern("/_mebaco/approval").is_err());
     assert!(route_pattern("/items/:id/:id").is_err());
+    assert_eq!(local_host(None).unwrap(), "127.0.0.1");
+    assert_eq!(local_host(Some("tools")).unwrap(), "tools.localhost");
+    assert!(local_host(Some("tools.localhost")).is_err());
 }
 
-fn state(browser_auth: bool, channel: Channel<RouteRequest>) -> Arc<HttpState> {
+fn state(channel: Channel<RouteRequest>) -> Arc<HttpState> {
     Arc::new(HttpState {
-        base_url: "https://tools.localhost:4310/".into(),
-        origin: "https://tools.localhost:4310".into(),
+        base_url: "http://tools.localhost:4310/".into(),
         authority: "tools.localhost:4310".into(),
         default_authority: None,
-        dev_proxy_origin: None,
         protected: true,
-        browser_auth,
         static_root: None,
         routes: prepare_routes(vec![Route {
             method: "GET".into(),
@@ -51,7 +50,6 @@ fn state(browser_auth: bool, channel: Channel<RouteRequest>) -> Arc<HttpState> {
         }))
         .unwrap(),
         channel,
-        cookie: "__Host-mebaco-session-4310".into(),
         auth: Mutex::new(Auth::default()),
         pending: Mutex::new(HashMap::new()),
         concurrency: Semaphore::new(1),
@@ -66,18 +64,33 @@ fn request(method: Method, path: &str) -> axum::http::request::Builder {
 }
 
 #[test]
+fn authentication_requires_an_explicit_option_even_with_routes() {
+    let mut options = json!({
+        "routes": [{ "method": "GET", "path": "/items", "handler": "0" }],
+        "static": { "resourceId": "workspace", "path": "." },
+    });
+    let parsed: Options = serde_json::from_value(options.clone()).unwrap();
+    assert!(!parsed.requires_auth());
+
+    options["auth"] = json!("none");
+    let parsed: Options = serde_json::from_value(options.clone()).unwrap();
+    assert!(!parsed.requires_auth());
+
+    options["auth"] = json!("required");
+    let parsed: Options = serde_json::from_value(options).unwrap();
+    assert!(parsed.requires_auth());
+}
+
+#[test]
 fn validates_cors_and_dispatches_only_with_a_valid_token() {
     tauri::async_runtime::block_on(async {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-        let state = state(
-            false,
-            Channel::new(move |message| {
-                if let InvokeResponseBody::Json(value) = message {
-                    let _ = tx.send(serde_json::from_str::<Value>(&value).unwrap());
-                }
-                Ok(())
-            }),
-        );
+        let state = state(Channel::new(move |message| {
+            if let InvokeResponseBody::Json(value) = message {
+                let _ = tx.send(serde_json::from_str::<Value>(&value).unwrap());
+            }
+            Ok(())
+        }));
         let call = |request| dispatch::handle(AxumState(state.clone()), request);
         let path = "/items/A001?tag=pen&tag=paper";
         let origin = "http://127.0.0.1:5173";
@@ -141,44 +154,26 @@ fn validates_cors_and_dispatches_only_with_a_valid_token() {
 }
 
 #[test]
-fn browser_approval_issues_cookie_only_to_the_requesting_client() {
+fn protected_static_files_require_a_bearer_token() {
     tauri::async_runtime::block_on(async {
-        let state = state(true, Channel::new(|_| Ok(())));
+        let mut state = state(Channel::new(|_| Ok(())));
+        Arc::get_mut(&mut state).unwrap().static_root =
+            Some(std::fs::canonicalize(env!("CARGO_MANIFEST_DIR")).unwrap());
         let call = |request| dispatch::handle(AxumState(state.clone()), request);
-        let start = |origin: &str| {
-            request(Method::POST, "/_mebaco/approval")
-                .header(header::ORIGIN, origin)
+        let build = || request(Method::GET, "/Cargo.toml");
+        let anonymous = call(build().body(Body::empty()).unwrap()).await;
+        assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(anonymous.headers()[header::WWW_AUTHENTICATE], "Bearer");
+        let issued = serde_json::to_value(state.auth.lock().unwrap().issue(900).unwrap()).unwrap();
+        let token = issued["token"].as_str().unwrap();
+        let authorized = call(
+            build()
+                .header(header::AUTHORIZATION, format!("Bearer {token}"))
                 .body(Body::empty())
-                .unwrap()
-        };
-        assert_eq!(
-            call(start("https://elsewhere.test")).await.status(),
-            StatusCode::NOT_FOUND
-        );
-        let response = call(start(&state.origin)).await;
-        let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-        let approval: Value = serde_json::from_slice(&bytes).unwrap();
-        let id = approval["requestId"].as_str().unwrap();
-        let secret = approval["secret"].as_str().unwrap();
-        let poll = |secret: &str| {
-            request(Method::GET, "/_mebaco/approval")
-                .header(header::AUTHORIZATION, format!("Bearer {id}.{secret}"))
-                .body(Body::empty())
-                .unwrap()
-        };
-        assert_eq!(call(poll(secret)).await.status(), StatusCode::ACCEPTED);
-        state
-            .auth
-            .lock()
-            .unwrap()
-            .approve(Uuid::parse_str(id).unwrap())
-            .unwrap();
-        assert_eq!(call(poll("invalid")).await.status(), StatusCode::GONE);
-        let response = call(poll(secret)).await;
-        assert_eq!(response.status(), StatusCode::NO_CONTENT);
-        let cookie = response.headers()[header::SET_COOKIE].to_str().unwrap();
-        assert!(cookie.contains("; Secure; HttpOnly; SameSite=Strict"));
-        assert_eq!(call(poll(secret)).await.status(), StatusCode::GONE);
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(authorized.status(), StatusCode::OK);
     });
 }
 
@@ -194,8 +189,8 @@ fn serves_multiple_directories_on_one_loopback_port_and_releases_the_listener() 
         }
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let address = listener.local_addr().unwrap();
-        let authority = address.to_string();
-        let mut state = Arc::into_inner(state(false, Channel::new(|_| Ok(())))).unwrap();
+        let authority = format!("{}:{}", local_host(Some("tools")).unwrap(), address.port());
+        let mut state = Arc::into_inner(state(Channel::new(|_| Ok(())))).unwrap();
         state.protected = false;
         state.authority = authority.clone();
         state.static_root = Some(std::fs::canonicalize(&root).unwrap());
@@ -208,25 +203,22 @@ fn serves_multiple_directories_on_one_loopback_port_and_releases_the_listener() 
             .handle(handle.clone());
         let task = tauri::async_runtime::spawn(server.serve(router.into_make_service()));
         assert_eq!(handle.listening().await, Some(address));
-        let call = |path: &'static str| {
-            let authority = authority.clone();
-            async move {
-                let mut socket = tokio::net::TcpStream::connect(address).await.unwrap();
-                let request = format!(
-                    "GET {path} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\n\r\n"
-                );
-                socket.write_all(request.as_bytes()).await.unwrap();
-                let mut body = String::new();
-                tokio::time::timeout(Duration::from_secs(2), socket.read_to_string(&mut body))
-                    .await
-                    .unwrap()
-                    .unwrap();
-                body
-            }
+        let call = |path: &'static str, authority: String| async move {
+            let mut socket = tokio::net::TcpStream::connect(address).await.unwrap();
+            let request =
+                format!("GET {path} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\n\r\n");
+            socket.write_all(request.as_bytes()).await.unwrap();
+            let mut body = String::new();
+            tokio::time::timeout(Duration::from_secs(2), socket.read_to_string(&mut body))
+                .await
+                .unwrap()
+                .unwrap();
+            body
         };
-        let inventory_redirect = call("/inventory").await;
-        let inventory = call("/inventory/").await;
-        let report = call("/report/").await;
+        let inventory_redirect = call("/inventory", authority.clone()).await;
+        let inventory = call("/inventory/", authority.clone()).await;
+        let report = call("/report/", authority).await;
+        let unexpected_host = call("/inventory/", address.to_string()).await;
         handle.graceful_shutdown(Some(Duration::from_secs(1)));
         task.await.unwrap().unwrap();
         for directory in ["inventory", "report"] {
@@ -239,6 +231,7 @@ fn serves_multiple_directories_on_one_loopback_port_and_releases_the_listener() 
         assert!(inventory_redirect.contains("location: /inventory/"));
         assert!(inventory.ends_with("Inventory"));
         assert!(report.ends_with("Report"));
+        assert!(unexpected_host.starts_with("HTTP/1.1 421"));
         assert!(TcpListener::bind(address).is_ok());
     });
 }

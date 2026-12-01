@@ -50,9 +50,11 @@ test('all manifest mirrors and generation changes are checked without import cac
       })
     const file = path.join(base, 'apps/studio/package.json')
     const original = readFileSync(file, 'utf8')
+    const mismatched = JSON.parse(original)
+    mismatched.version += '-mismatch'
     writeFileSync(
       file,
-      original.replace('"version": "0.1.1"', '"version": "0.9.9"'),
+      JSON.stringify(mismatched),
     )
     assert.throws(() => loadStudioMcpIdentity(base))
     writeFileSync(file, original)
@@ -81,6 +83,9 @@ test('Vite emits exactly the runtime identity and watches source changes', () =>
       .load(plugin.resolveId('virtual:mebaco-product-info'))
       .includes(JSON.stringify(loadStudioMcpIdentity())),
   )
+  const splashPath = path.join(root, 'apps/studio/splashscreen.html')
+  const splash = plugin.transformIndexHtml(readFileSync(splashPath, 'utf8'), { filename: splashPath })
+  assert.ok(splash.includes(`version ${loadStudioMcpIdentity().releaseVersion}</p>`))
   let restarts = 0
   plugin.handleHotUpdate({
     file: identityInputs[0],

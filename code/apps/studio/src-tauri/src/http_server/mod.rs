@@ -3,19 +3,18 @@ mod dispatch;
 #[cfg(test)]
 mod tests;
 
-use auth::{Auth, IssuedToken, PendingApproval, TokenStatus};
+use auth::{Auth, IssuedToken, TokenStatus};
 use axum::{
     http::{HeaderValue, Method},
     Router,
 };
-use axum_server::{tls_rustls::RustlsConfig, Handle};
+use axum_server::Handle;
 use dispatch::{HttpState, RouteRequest, RouteResponse};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
     io::ErrorKind,
     net::{Ipv4Addr, SocketAddr, TcpListener},
-    path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
@@ -110,7 +109,12 @@ pub struct Options {
     static_files: Option<StaticFiles>,
     cors: Option<Cors>,
     auth: Option<Access>,
-    dev_proxy_origin: Option<String>,
+}
+
+impl Options {
+    fn requires_auth(&self) -> bool {
+        self.auth == Some(Access::Required)
+    }
 }
 
 #[derive(Deserialize)]
@@ -196,9 +200,6 @@ fn route_pattern(path: &str) -> Result<String, String> {
             pattern.push_str(part);
         }
     }
-    if pattern == "/_mebaco" || pattern.starts_with("/_mebaco/") {
-        return Err("The /_mebaco path is reserved for server authentication.".into());
-    }
     Ok(pattern)
 }
 
@@ -210,7 +211,7 @@ fn prepare_routes(routes: Vec<Route>) -> Result<dispatch::Routes, String> {
             || matches!(route.method.as_str(), "CONNECT" | "TRACE")
             || route.handler.is_empty()
         {
-            return Err("A route requires an uppercase HTTP method and a Function ID.".into());
+            return Err("A route requires an uppercase HTTP method and a handler.".into());
         }
         let method =
             Method::from_bytes(route.method.as_bytes()).map_err(|error| error.to_string())?;
@@ -250,26 +251,12 @@ fn prepare_origins(cors: Option<Cors>) -> Result<HashSet<HeaderValue>, String> {
         .collect()
 }
 
-async fn load_tls(directory: PathBuf, hostname: &str) -> Result<RustlsConfig, String> {
-    let directory = directory.join("http-server-tls").join(hostname);
-    let pem = tokio::fs::read(directory.join("cert.pem"))
-        .await
-        .map_err(|error| format!("TLS certificate for {hostname} is unavailable: {error}"))?;
-    let cert = rustls_pemfile::certs(&mut pem.as_slice())
-        .next()
-        .transpose()
-        .map_err(|error| error.to_string())?
-        .ok_or("A PEM certificate is required.")?;
-    let cert = webpki::EndEntityCert::try_from(&cert).map_err(|error| error.to_string())?;
-    let name = hostname.try_into().map_err(|_| "Invalid TLS hostname.")?;
-    cert.verify_is_valid_for_subject_name(&name)
-        .map_err(|error| format!("The TLS certificate does not match {hostname}: {error}"))?;
-    let key = tokio::fs::read(directory.join("key.pem"))
-        .await
-        .map_err(|error| format!("TLS private key for {hostname} is unavailable: {error}"))?;
-    RustlsConfig::from_pem(pem, key)
-        .await
-        .map_err(|error| format!("Invalid TLS configuration for {hostname}: {error}"))
+fn local_host(label: Option<&str>) -> Result<String, String> {
+    match label {
+        Some(label) if valid_host_label(label) => Ok(format!("{label}.localhost")),
+        Some(_) => Err("hostLabel must be a single DNS label of 1–63 lowercase ASCII letters, digits or hyphens, starting and ending with a letter or digit. IDN labels are unsupported.".into()),
+        None => Ok(Ipv4Addr::LOCALHOST.to_string()),
+    }
 }
 
 #[tauri::command]
@@ -287,40 +274,10 @@ pub async fn http_server_start(
             "A fixed port and at least one route or a static directory are required.".into(),
         );
     }
-    let protected = options.auth.unwrap_or(if options.routes.is_empty() {
-        Access::None
-    } else {
-        Access::Required
-    }) == Access::Required;
-    let host = match &options.host_label {
-        Some(label) if valid_host_label(label) => format!("{label}.localhost"),
-        Some(_) => return Err("hostLabel must be a single DNS label of 1–63 lowercase ASCII letters, digits or hyphens, starting and ending with a letter or digit. IDN labels are unsupported.".into()),
-        None => "127.0.0.1".into(),
-    };
-    let tls = if options.host_label.is_some() {
-        Some(
-            load_tls(
-                app.path()
-                    .app_config_dir()
-                    .map_err(|error| error.to_string())?,
-                &host,
-            )
-            .await?,
-        )
-    } else {
-        None
-    };
+    let protected = options.requires_auth();
+    let host = local_host(options.host_label.as_deref())?;
     let authority = format!("{host}:{}", target.port);
-    let scheme = if tls.is_some() { "https" } else { "http" };
-    let base_url = format!("{scheme}://{authority}/");
-    let origin = url::Url::parse(&base_url)
-        .map_err(|error| error.to_string())?
-        .origin()
-        .ascii_serialization();
-    let browser_auth = protected && options.static_files.is_some();
-    if browser_auth && tls.is_none() {
-        return Err("Protected static files require HTTPS. Specify hostLabel and configure a certificate for it.".into());
-    }
+    let base_url = format!("http://{authority}/");
     let static_root = options
         .static_files
         .map(|files| {
@@ -334,29 +291,15 @@ pub async fn http_server_start(
         .transpose()?;
     let routes = prepare_routes(options.routes)?;
     let cors = prepare_origins(options.cors)?;
-    let dev_proxy_origin = options.dev_proxy_origin.map(|origin| {
-        let parsed = url::Url::parse(&origin).map_err(|_| "Invalid devProxyOrigin.")?;
-        if !browser_auth || parsed.scheme() != "https" || parsed.host_str() != Some(host.as_str())
-            || parsed.origin().ascii_serialization() != origin || parsed.port() == Some(target.port) {
-            return Err("devProxyOrigin must be an HTTPS origin using the same hostLabel and a different port.");
-        }
-        Ok(origin)
-    }).transpose()?;
     let state = Arc::new(HttpState {
         base_url: base_url.clone(),
-        origin,
         authority,
-        default_authority: ((scheme == "https" && target.port == 443)
-            || (scheme == "http" && target.port == 80))
-            .then_some(host),
-        dev_proxy_origin,
-        browser_auth,
+        default_authority: (target.port == 80).then_some(host),
         protected,
         static_root,
         routes,
         cors,
         channel,
-        cookie: format!("__Host-mebaco-session-{}", target.port),
         auth: Mutex::new(Auth::default()),
         pending: Mutex::new(HashMap::new()),
         concurrency: Semaphore::new(32),
@@ -387,14 +330,8 @@ pub async fn http_server_start(
         let port = target.port;
         let app = app.clone();
         let make_service = router.into_make_service();
-        let serve = if let Some(tls) = tls {
-            let server =
-                axum_server::from_tcp_rustls(listener, tls).map_err(|error| error.to_string())?;
-            tauri::async_runtime::spawn(server.handle(handle_for_task).serve(make_service))
-        } else {
-            let server = axum_server::from_tcp(listener).map_err(|error| error.to_string())?;
-            tauri::async_runtime::spawn(server.handle(handle_for_task).serve(make_service))
-        };
+        let server = axum_server::from_tcp(listener).map_err(|error| error.to_string())?;
+        let serve = tauri::async_runtime::spawn(server.handle(handle_for_task).serve(make_service));
         registry.insert(
             port,
             Server {
@@ -548,34 +485,4 @@ pub fn http_server_token_status(
         .map_err(|_| "HTTP authentication unavailable.")?
         .token_status(token_id);
     Ok(status)
-}
-
-#[tauri::command]
-pub fn http_server_pending_approvals(
-    target: Target,
-    webview: Webview,
-    servers: State<'_, HttpServers>,
-) -> Result<Vec<PendingApproval>, String> {
-    let state = servers.owned_state(&target, &webview)?;
-    let approvals = state
-        .auth
-        .lock()
-        .map_err(|_| "HTTP authentication unavailable.")?
-        .pending();
-    Ok(approvals)
-}
-
-#[tauri::command]
-pub fn http_server_approve(
-    target: Target,
-    request_id: Uuid,
-    webview: Webview,
-    servers: State<'_, HttpServers>,
-) -> Result<(), String> {
-    servers
-        .owned_state(&target, &webview)?
-        .auth
-        .lock()
-        .map_err(|_| "HTTP authentication unavailable.")?
-        .approve(request_id)
 }

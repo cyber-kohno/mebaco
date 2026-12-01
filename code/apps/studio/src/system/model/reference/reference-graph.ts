@@ -15,6 +15,7 @@ import StyleLocalScope from '@system/model/view/style/style-local-scope'
 import StateScope from '@system/model/variable/state-scope'
 import ScopedVariableResolver from './scoped-variable-resolver'
 import ConstantScope from '@system/model/declaration/constant-scope'
+import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 
 namespace ReferenceGraph {
   export type ReferenceSourceType = 'structural' | 'expression'
@@ -421,6 +422,17 @@ namespace ReferenceGraph {
       if (kinds == null) return
       let candidates: readonly Target[]
       switch (root) {
+        case '$resource':
+        case ReferenceLanguage.httpStaticResourceRoot: {
+          const resource = ResourceImportCatalog.resolveVisibleResource(
+            rootNode,
+            sourceNode.id,
+            property,
+            kinds,
+          )
+          candidates = resource == null ? [] : targets.filter((target) => target.nodeId === resource.id)
+          break
+        }
         case '$const': {
           const resolved = ConstantScope.resolve(rootNode, sourceNode.id, property)
           candidates = resolved == null

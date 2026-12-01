@@ -14,6 +14,57 @@ const node = (
 })
 
 describe('ReferenceGraph', () => {
+  it('tracks App resource imports and resolves script references in the App scope', () => {
+    const work = node(2, { kind: 'directory-resource', id: 'work', resourceId: 'work-id' })
+    const settings = node(3, { kind: 'text-resource', id: 'settings', resourceId: 'settings-id' })
+    const database = node(4, { kind: 'sqlite-resource', id: 'database', resourceId: 'database-id' })
+    const imports = node(6, { kind: 'resource-imports', resourceIds: ['work-id', 'settings-id', 'database-id'] })
+    const action = node(8, {
+      kind: 'action', comment: '', source: "await $resource.work.exists('/'); await $resource['settings'].read()",
+    })
+    const code = node(9, {
+      kind: 'function', id: 'serve',
+      signature: { mode: 'inline', definition: { parameters: [], async: true } },
+      implementation: {
+        mode: 'code',
+        source: `
+          await $resource.database.open()
+          return $httpServer['start'](2159, { ...options, static: { resourceId: 'work', path: '.' } } as const)
+        `,
+      },
+    })
+    const ignored = node(10, {
+      kind: 'action', comment: '',
+      source: `
+        $resource[name].exists('/')
+        server.start(2159, { static: { resourceId: 'work' } })
+        $httpServer.start(2159, { static: { resourceId: 'work' }, ...options })
+        $httpServer.start(2159, { static: { resourceId: 'settings' } })
+      `,
+    })
+    const unimportedUse = node(12, {
+      kind: 'action', comment: '',
+      source: `$resource.work.exists('/'); $httpServer.start(2159, { static: { resourceId: 'work' } })`,
+    })
+    const root = node(1, { kind: 'project' }, [
+      node(13, { kind: 'common' }, [node(14, { kind: 'resources' }, [work, settings, database])]),
+      node(15, { kind: 'apps' }, [
+        node(5, { kind: 'app', id: 'first-app', appId: 'first-id' }, [
+          node(7, { kind: 'imports' }, [imports]), action, code, ignored,
+        ]),
+        node(11, { kind: 'app', id: 'second-app', appId: 'second-id' }, [unimportedUse]),
+      ]),
+    ])
+
+    const graph = ReferenceGraph.createSnapshot(root)
+    const references = (target: TreeNode.Node) => graph.select(target.id).references
+      .map(({ sourceNodeId, sourceType }) => [sourceNodeId, sourceType])
+    expect(references(work)).toEqual([[imports.id, 'structural'], [action.id, 'expression'], [code.id, 'expression']])
+    expect(references(settings)).toEqual([[imports.id, 'structural'], [action.id, 'expression']])
+    expect(references(database)).toEqual([[imports.id, 'structural'], [code.id, 'expression']])
+    expect(graph.select(imports.id).dependencies.map(({ targetNodeId }) => targetNodeId)).toEqual([2, 3, 4])
+  })
+
   it('tracks scoped $const references', () => {
     const constant = node(5, {
       kind: 'constant', id: 'divisions', typeSetting: { type: 'inferred' }, source: '4',

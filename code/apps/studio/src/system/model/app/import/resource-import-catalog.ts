@@ -55,6 +55,22 @@ namespace ResourceImportCatalog {
   )
 
   export const findOwnerApp = TransitionImportCatalog.findOwnerApp
+
+  export const getVisibleResources = (
+    rootNode: TreeNode.Node,
+    targetNodeId: number,
+  ): ResourceNode[] => {
+    const app = findOwnerApp(rootNode, targetNodeId)
+    return app == null ? collectResources(rootNode) : getImportedResources(rootNode, app)
+  }
+
+  export const resolveVisibleResource = (
+    rootNode: TreeNode.Node,
+    targetNodeId: number,
+    id: string,
+    kinds: readonly string[],
+  ): ResourceNode | undefined => getVisibleResources(rootNode, targetNodeId)
+    .find(({ element }) => element.id === id && kinds.includes(element.kind))
 }
 
 export default ResourceImportCatalog

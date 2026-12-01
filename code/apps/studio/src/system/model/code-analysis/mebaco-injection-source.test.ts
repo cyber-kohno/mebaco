@@ -32,32 +32,103 @@ const referFunction = (
   implementation: { mode: 'procedure' },
 })
 
-it('rejects invalid HTTP host label literals in script type checking', () => {
+it('types HTTP route callbacks and checks host label literals', () => {
   const action = node(2, { kind: 'action', comment: '', source: '' })
   const project = node(1, { kind: 'project' }, [action])
   const declarations = MebacoInjectionSource.createForNode(project, action.id, 'action')
   const input = 'script.ts'
   const script = [
     declarations,
-    "const staticFiles = { resourceId: 'workspace', path: '.' }",
-    "$httpServer.start(4310, { hostLabel: 'inventory-v2', static: staticFiles })",
+    "const routes = [{ method: 'GET', path: '/', handler: () => ({ status: 200 }) }] as const",
+    "$httpServer.start(4310, { hostLabel: 'inventory-v2', routes })",
     "const dynamicLabel = '' as string",
-    '$httpServer.start(4310, { hostLabel: dynamicLabel, static: staticFiles })',
-    "$httpServer.start(4310, { hostLabel: 'tools.localhost', static: staticFiles })",
-    "$httpServer.start(4310, { hostLabel: '-tools', static: staticFiles })",
+    '$httpServer.start(4310, { hostLabel: dynamicLabel, routes })',
+    "$httpServer.start(4310, { hostLabel: 'tools.localhost', routes })",
+    "$httpServer.start(4310, { hostLabel: '-tools', routes })",
+    "$httpServer.start(4310, { routes: [{ method: 'GET', path: '/', handler: ({ query }) => ({ status: 200, body: query.tag?.[0] }) }] })",
+    "$httpServer.start(4310, { routes: [{ method: 'GET', path: '/', handler: async ({ query }) => ({ status: 200, body: query.tag?.[0]?.toUpperCase() }) }] })",
+    "$httpServer.start(4310, { routes: [{ method: 'GET', path: '/', handler: 'listItems' }] })",
+    "$httpServer.start(4310, { routes: [{ method: 'GET', path: '/', handler: ({ query }) => ({ status: query.tag?.[0] }) }] })",
   ].join('\n')
-  const options = { target: ts.ScriptTarget.ESNext, noLib: true, strict: true }
+  const options = { target: ts.ScriptTarget.ESNext, types: [], strict: true }
   const host = ts.createCompilerHost(options)
-  host.getSourceFile = (path) => path === input
+  const getSourceFile = host.getSourceFile.bind(host)
+  host.getSourceFile = (path, ...args) => path === input
     ? ts.createSourceFile(input, script, options.target, true)
-    : undefined
+    : getSourceFile(path, ...args)
   const program = ts.createProgram([input], options, host)
   const source = program.getSourceFile(input)!
   const diagnostics = program.getSemanticDiagnostics(source).filter(({ start }) => start != null && start > declarations.length)
   expect(diagnostics.map(({ start }) => source.getLineAndCharacterOfPosition(start!).line)).toEqual([
+    script.split('\n').length - 6,
+    script.split('\n').length - 5,
     script.split('\n').length - 2,
     script.split('\n').length - 1,
   ])
+})
+
+it('completes and type-checks only imported Directory Resource IDs for HTTP static files', () => {
+  const directory = (nodeId: number, id: string) => node(nodeId, {
+    kind: 'directory-resource',
+    id,
+    resourceId: `${id}-resource-id`,
+    permissions: { access: 'read', deleteFile: false, text: null, sqlite: null },
+  })
+  const action = node(9, { kind: 'action', comment: '', source: '' })
+  const functionNode = node(10, inlineFunction('start'))
+  const project = node(1, { kind: 'project' }, [
+    node(2, { kind: 'common' }, [node(3, { kind: 'resources' }, [
+      directory(4, 'work'),
+      directory(5, 'reports'),
+      directory(6, 'privateFiles'),
+      node(7, { kind: 'text-resource', id: 'settings', resourceId: 'settings-resource-id', access: 'read' }),
+    ])]),
+    node(11, { kind: 'apps' }, [
+      node(8, { kind: 'app', appId: 'app-id', id: 'app' }, [
+        node(12, { kind: 'imports' }, [node(13, {
+          kind: 'resource-imports', resourceIds: ['work-resource-id', 'reports-resource-id', 'settings-resource-id'],
+        })]),
+        action,
+        functionNode,
+      ]),
+      node(14, { kind: 'app', appId: 'empty-app-id', id: 'emptyApp' }, [
+        node(15, { kind: 'action', comment: '', source: '' }),
+      ]),
+    ]),
+  ])
+
+  const actionSource = MebacoInjectionSource.createForNode(project, action.id, 'action')
+  const codeSource = MebacoInjectionSource.createForNode(project, functionNode.id, 'code')
+  const emptyAppSource = MebacoInjectionSource.createForNode(project, 15, 'action')
+  expect(codeSource).toContain('type MebacoHttpDirectoryResourceId = "work" | "reports";')
+  expect(emptyAppSource).toContain('type MebacoHttpDirectoryResourceId = never;')
+
+  const input = 'script.ts'
+  const ids = ['work', 'reports', 'privateFiles', 'settings', 'missing', 'work-resource-id', '']
+  const script = [actionSource, ...ids.map((id) => (
+    `$httpServer.start(4310, { static: { resourceId: '${id}', path: '.' } })`
+  ))].join('\n')
+  const languageService = ts.createLanguageService({
+    ...ts.sys,
+    useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
+    getCompilationSettings: () => ({ target: ts.ScriptTarget.ESNext, types: [], strict: true }),
+    getScriptFileNames: () => [input],
+    getScriptVersion: () => '0',
+    getScriptSnapshot: (path) => {
+      const source = path === input ? script : ts.sys.readFile(path)
+      return source == null ? undefined : ts.ScriptSnapshot.fromString(source)
+    },
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+  })
+  const completionPosition = script.lastIndexOf("resourceId: ''") + "resourceId: '".length
+  const completions = languageService.getCompletionsAtPosition(input, completionPosition, {})
+  const diagnostics = languageService.getSemanticDiagnostics(input)
+  languageService.dispose()
+
+  expect(completions?.entries.map(({ name }) => name).sort()).toEqual(['reports', 'work'])
+  expect(diagnostics.map(({ file, start }) => (
+    file!.getLineAndCharacterOfPosition(start!).line - actionSource.split('\n').length
+  ))).toEqual([2, 3, 4, 5, 6])
 })
 
 describe('MebacoInjectionSource Loop variables', () => {

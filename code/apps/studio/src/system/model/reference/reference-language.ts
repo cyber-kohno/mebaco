@@ -22,6 +22,9 @@ namespace ReferenceLanguage {
     | 'sqlite-resource'
     | 'key-value'
 
+  const resourceKinds = ['directory-resource', 'text-resource', 'sqlite-resource'] as const
+  export const httpStaticResourceRoot = '$httpServer.start.static.resourceId'
+
   export const structuralFields: Readonly<Record<string, readonly Kind[]>> = {
     appId: ['app'],
     appIds: ['app'],
@@ -39,7 +42,8 @@ namespace ReferenceLanguage {
     signatureTypeId: ['signature-type'],
     baseObjectId: ['object-type'],
     baseObjectIds: ['object-type'],
-    resourceId: ['directory-resource', 'text-resource', 'sqlite-resource'],
+    resourceId: resourceKinds,
+    resourceIds: resourceKinds,
     storageIds: ['key-value'],
     objectTypeId: ['object-type'],
     objectTypeIds: ['object-type'],
@@ -53,6 +57,8 @@ namespace ReferenceLanguage {
     $local: ['variable'],
     $param: ['style-param'],
     $props: ['value-prop'],
+    $resource: resourceKinds,
+    [httpStaticResourceRoot]: ['directory-resource'],
     $state: ['state'],
     '$storage.keyValue': ['key-value'],
     $transition: ['app'],

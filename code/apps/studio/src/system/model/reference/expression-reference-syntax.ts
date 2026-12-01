@@ -1,16 +1,67 @@
 import TypeScript from 'typescript'
+import ReferenceLanguage from './reference-language'
 
 namespace ExpressionReferenceSyntax {
   export type Member = {
     root: string
     id: string
     nameNode: TypeScript.Node
-    quote: '' | "'" | '"'
+    quote: '' | "'" | '"' | '`'
+  }
+
+  const getStringQuote = (literal: TypeScript.StringLiteralLike): "'" | '"' | '`' => {
+    if (TypeScript.isNoSubstitutionTemplateLiteral(literal)) return '`'
+    return literal.getText().startsWith("'") ? "'" : '"'
+  }
+
+  const unwrapExpression = (expression: TypeScript.Expression): TypeScript.Expression => {
+    while (
+      TypeScript.isParenthesizedExpression(expression)
+      || TypeScript.isAsExpression(expression)
+      || TypeScript.isSatisfiesExpression(expression)
+    ) expression = expression.expression
+    return expression
+  }
+
+  const getObjectProperty = (
+    expression: TypeScript.Expression | undefined,
+    key: string,
+  ): TypeScript.Expression | undefined => {
+    if (expression == null) return undefined
+    const object = unwrapExpression(expression)
+    if (!TypeScript.isObjectLiteralExpression(object)) return undefined
+    for (const property of [...object.properties].reverse()) {
+      if (TypeScript.isSpreadAssignment(property)) return undefined
+      const name = property.name
+      if (TypeScript.isComputedPropertyName(name)) {
+        if (!TypeScript.isStringLiteralLike(name.expression)) return undefined
+        if (name.expression.text !== key) continue
+      } else if (!(TypeScript.isIdentifier(name) || TypeScript.isStringLiteral(name)) || name.text !== key) {
+        continue
+      }
+      return TypeScript.isPropertyAssignment(property) ? property.initializer : undefined
+    }
+    return undefined
   }
 
   export const getMember = (
     node: TypeScript.Node,
   ): Member | null => {
+    if (TypeScript.isCallExpression(node)) {
+      const method = getMember(unwrapExpression(node.expression))
+      if (method?.root !== '$httpServer' || method.id !== 'start') return null
+      const staticOptions = getObjectProperty(node.arguments[1], 'static')
+      const resourceId = getObjectProperty(staticOptions, 'resourceId')
+      if (resourceId == null) return null
+      const literal = unwrapExpression(resourceId)
+      if (!TypeScript.isStringLiteralLike(literal)) return null
+      return {
+        root: ReferenceLanguage.httpStaticResourceRoot,
+        id: literal.text,
+        nameNode: literal,
+        quote: getStringQuote(literal),
+      }
+    }
     if (
       TypeScript.isPropertyAccessExpression(node)
       && TypeScript.isPropertyAccessExpression(node.expression)
@@ -39,7 +90,7 @@ namespace ExpressionReferenceSyntax {
         root: '$storage.keyValue',
         id: literal.text,
         nameNode: literal,
-        quote: literal.getText().startsWith("'") ? "'" : '"',
+        quote: getStringQuote(literal),
       }
     }
     if (
@@ -75,7 +126,7 @@ namespace ExpressionReferenceSyntax {
         root: node.expression.text,
         id: literal.text,
         nameNode: literal,
-        quote: literal.getText().startsWith("'") ? "'" : '"',
+        quote: getStringQuote(literal),
       }
     }
     return null

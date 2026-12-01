@@ -12,6 +12,14 @@ export default defineConfig({
     },
   },
   clearScreen: false,
+  build: {
+    rolldownOptions: {
+      input: [
+        fileURLToPath(new URL('./index.html', import.meta.url)),
+        fileURLToPath(new URL('./splashscreen.html', import.meta.url)),
+      ],
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 1420,

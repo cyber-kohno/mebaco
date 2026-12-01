@@ -2,7 +2,9 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import ResourceRuntime from '../resource/resource-runtime'
 
 namespace HttpServerRuntime {
-  type Route = { method: string; path: string; handler: string }
+  type Response = { status: number; headers?: Record<string, string>; body?: unknown }
+  type Handler = (request: Request) => Response | Promise<Response>
+  type Route = { method: string; path: string; handler: Handler }
   type StaticFiles = { resourceId: string; path: string }
   export type Options = (
     | { routes: readonly [Route, ...Route[]]; static?: StaticFiles }
@@ -10,16 +12,15 @@ namespace HttpServerRuntime {
   ) & {
     hostLabel?: string
     auth?: 'required' | 'none'
-    devProxyOrigin?: string
     cors?: { allowedOrigins: readonly string[] }
   }
 
   export type Request = {
     method: string
     path: string
-    params: Record<string, string>
-    query: Record<string, string[]>
-    headers: Record<string, string[]>
+    params: Partial<Record<string, string>>
+    query: Partial<Record<string, string[]>>
+    headers: Partial<Record<string, string[]>>
     body: unknown
   }
 
@@ -27,8 +28,6 @@ namespace HttpServerRuntime {
   type ServerStatus = { state: 'listening' | 'stopping' | 'stopped'; baseUrl: string | null }
   type IssuedToken = { tokenId: string; token: string; expiresAt: string }
   type TokenStatus = { state: 'active' | 'expired' | 'revoked' | 'unknown'; remainingSeconds: number }
-  type PendingApproval = { requestId: string; remainingSeconds: number }
-  type ResolveFunctions = () => Record<string, (...args: unknown[]) => unknown>
 
   const validatePort = (port: number) => {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -39,7 +38,6 @@ namespace HttpServerRuntime {
   export const create = (
     session: ResourceRuntime.Session,
     imports: readonly string[],
-    resolveFunctions: ResolveFunctions,
   ) => {
     const target = (port: number) => {
       validatePort(port)
@@ -51,8 +49,18 @@ namespace HttpServerRuntime {
         const owner = target(port)
         const access = ResourceRuntime.getHttpAccess(session)
         const configuredStatic = options.static
+        const handlers = new Map<string, Handler>()
+        const routes = options.routes?.map(({ method, path, handler }, index) => {
+          if (typeof handler !== 'function') {
+            throw new Error(`HTTP route ${method} ${path} requires a handler function.`)
+          }
+          const handlerId = String(index)
+          handlers.set(handlerId, handler)
+          return { method, path, handler: handlerId }
+        })
         const nativeOptions = {
           ...options,
+          routes,
           ...(configuredStatic == null ? {} : {
             static: {
               ...configuredStatic,
@@ -60,18 +68,11 @@ namespace HttpServerRuntime {
             },
           }),
         }
-        const functions = resolveFunctions()
-        for (const route of options.routes ?? []) {
-          if (!Object.hasOwn(functions, route.handler) || typeof functions[route.handler] !== 'function') {
-            throw new Error(`HTTP route handler '${route.handler}' is unavailable in the App.`)
-          }
-        }
-
         await access.ensureRegistered()
         const channel = new Channel<RequestMessage>(async ({ handler, requestId, request }) => {
           let response: unknown = null
           try {
-            response = await functions[handler]?.(request) ?? null
+            response = await handlers.get(handler)?.(request) ?? null
             await invoke('http_server_respond', { target: owner, requestId, response })
           } catch {
             await invoke('http_server_respond', { target: owner, requestId, response: null }).catch(() => undefined)
@@ -89,12 +90,6 @@ namespace HttpServerRuntime {
       ),
       revokeToken: (port: number, tokenId: string) => invoke<void>(
         'http_server_revoke_token', { target: target(port), tokenId },
-      ),
-      listPendingApprovals: (port: number) => invoke<PendingApproval[]>(
-        'http_server_pending_approvals', { target: target(port) },
-      ),
-      approve: (port: number, requestId: string) => invoke<void>(
-        'http_server_approve', { target: target(port), requestId },
       ),
     })
   }

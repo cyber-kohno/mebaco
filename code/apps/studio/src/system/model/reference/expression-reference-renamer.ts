@@ -2,6 +2,7 @@ import TypeScript from 'typescript'
 import type MebacoElement from '@system/model/element/element'
 import DefinitionCatalog from '@system/model/element/definition-catalog'
 import FunctionScope from '@system/model/function/function-scope'
+import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 import StyleParameterCatalog from '@system/model/view/style/style-parameter-catalog'
 import type TreeNode from '@system/model/tree/tree-node'
 import ReferenceGraph from './reference-graph'
@@ -130,6 +131,14 @@ namespace ExpressionReferenceRenamer {
   ): TreeNode.Node | null => {
     const path = findPath(rootNode, sourceNode.id) ?? []
     switch (expressionRoot) {
+      case '$resource':
+      case ReferenceLanguage.httpStaticResourceRoot:
+        return ResourceImportCatalog.resolveVisibleResource(
+          rootNode,
+          sourceNode.id,
+          id,
+          ReferenceLanguage.expressionRoots[expressionRoot],
+        ) ?? null
       case '$const':
         return ConstantScope.resolve(rootNode, sourceNode.id, id)?.node ?? null
       case '$state':

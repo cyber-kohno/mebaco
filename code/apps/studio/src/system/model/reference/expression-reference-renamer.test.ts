@@ -14,6 +14,39 @@ const node = (
 })
 
 describe('ExpressionReferenceRenamer', () => {
+  it('renames Resource script references while preserving stable App import IDs', () => {
+    const resource = node(2, { kind: 'directory-resource', id: 'work', resourceId: 'work-id' })
+    const imports = node(5, { kind: 'resource-imports', resourceIds: ['work-id'] })
+    const source = [
+      "await $resource.work.exists('/')",
+      'await $resource["work"].exists("/")',
+      '$httpServer.start(2159, { static: { resourceId: `work`, path: "." } })',
+      'const metadata = { resourceId: "work" }',
+    ].join('\n')
+    const action = node(6, { kind: 'action', comment: '', source })
+    const unimported = node(8, { kind: 'action', comment: '', source })
+    const root = node(1, { kind: 'project' }, [
+      node(9, { kind: 'resources' }, [resource]),
+      node(3, { kind: 'app', id: 'first-app', appId: 'first-id' }, [
+        node(4, { kind: 'imports' }, [imports]), action,
+      ]),
+      node(7, { kind: 'app', id: 'second-app', appId: 'second-id' }, [unimported]),
+    ])
+
+    const result = ExpressionReferenceRenamer.rename(root, resource.id, 'publicFiles')
+    expect(result.targetElement).toMatchObject({ id: 'publicFiles', resourceId: 'work-id' })
+    expect(result.rootNode.children[1].children[0].children[0].element).toEqual(imports.element)
+    expect(result.rootNode.children[1].children[1].element).toMatchObject({ source: [
+      "await $resource.publicFiles.exists('/')",
+      'await $resource["publicFiles"].exists("/")',
+      '$httpServer.start(2159, { static: { resourceId: `publicFiles`, path: "." } })',
+      'const metadata = { resourceId: "work" }',
+    ].join('\n') })
+    expect(result.rootNode.children[2].children[0].element).toEqual(unimported.element)
+    expect(result.changedNodeIds).toEqual([action.id])
+    expect(result.occurrenceCount).toBe(3)
+  })
+
   it('renames scoped $const references', () => {
     const constant = node(5, {
       kind: 'constant', id: 'divisions', typeSetting: { type: 'inferred' }, source: '4',

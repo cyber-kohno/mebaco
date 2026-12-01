@@ -95,7 +95,6 @@
   const httpServer = $derived(HttpServerRuntime.create(
     resourceSession,
     ResourceImportCatalog.getResourceIds(appNode),
-    () => untrack(resolveHttpFunctions),
   ))
   const runtimeStorage = $derived(storageSession.getNamespace(appNode))
 
@@ -195,15 +194,6 @@
     )
     return context
   })
-  const resolveHttpFunctions = () => {
-    const context = FormulaContext.create({
-      ...baseFormulaContext,
-      $launch: launchResult.values,
-      $state: effectiveRuntimeState,
-      executionPolicy: ExecutionPolicy.create('mutable', 'runtime', appNode.id),
-    })
-    return FunctionRunner.createAppNamespace(projectNode, appNode.id, context)
-  }
   const entryProps = $derived(
     entryComponentNode == null
       ? RuntimeProps.empty()

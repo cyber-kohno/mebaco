@@ -32,8 +32,6 @@ pub fn run() {
             http_server::http_server_issue_token,
             http_server::http_server_token_status,
             http_server::http_server_revoke_token,
-            http_server::http_server_pending_approvals,
-            http_server::http_server_approve,
             product_info::get_product_info,
             client_launch::client_get_startup_launch_request,
             client_launch::client_create_launcher_shortcut,

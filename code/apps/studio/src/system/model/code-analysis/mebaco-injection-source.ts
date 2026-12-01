@@ -280,17 +280,6 @@ namespace MebacoInjectionSource {
     | TextResource.Element
     | SqliteResource.Element
 
-  const collectResources = (
-    rootNode: TreeNode.Node,
-    targetNodeId: number,
-  ): ResourceElement[] => {
-    const ownerApp = ResourceImportCatalog.findOwnerApp(rootNode, targetNodeId)
-    const resources = ownerApp == null
-      ? ResourceImportCatalog.collectResources(rootNode)
-      : ResourceImportCatalog.getImportedResources(rootNode, ownerApp)
-    return resources.map((resource) => resource.element)
-  }
-
   const getTextResourceType = (
     access: 'read' | 'read-write',
   ): string => access === 'read-write'
@@ -337,10 +326,8 @@ namespace MebacoInjectionSource {
   }
 
   const createResourceDeclaration = (
-    rootNode: TreeNode.Node,
-    targetNodeId: number,
+    resources: readonly ResourceElement[],
   ): string | null => {
-    const resources = collectResources(rootNode, targetNodeId)
     if (resources.length === 0) return null
 
     const fields = resources.map((resource) => {
@@ -733,6 +720,13 @@ namespace MebacoInjectionSource {
     const styleParameterDeclaration = createStyleParameterDeclaration(
       collectStyleParameters(rootNode, targetNode),
     )
+    const supportsScriptApis = mode === 'action' || mode === 'code'
+    const resources = supportsScriptApis
+      ? ResourceImportCatalog.getVisibleResources(rootNode, targetNodeId).map(({ element }) => element)
+      : []
+    const directoryResourceIds = resources
+      .filter((resource) => resource.kind === 'directory-resource')
+      .map((resource) => JSON.stringify(resource.id))
     const declarations: Array<string | null> = [
       typeDeclarations,
       constantDeclaration,
@@ -743,14 +737,15 @@ namespace MebacoInjectionSource {
         createPropsDeclaration(collectValueProps(ownerComponentNode), rootNode),
         mode === 'code' ? null : createArgumentsDeclaration(rootNode, targetNodeId),
         createFunctionsDeclaration(rootNode, targetNodeId),
-        mode === 'action' || mode === 'code'
-          ? createResourceDeclaration(rootNode, targetNodeId)
-          : null,
-        mode === 'action' || mode === 'code'
+        createResourceDeclaration(resources),
+        supportsScriptApis
           ? [
-              'type MebacoHttpRoute = { method: string; path: string; handler: string };',
-              'type MebacoHttpStatic = { resourceId: string; path: string };',
-              'type MebacoHttpOptions = ({ routes: readonly [MebacoHttpRoute, ...MebacoHttpRoute[]]; static?: MebacoHttpStatic } | { static: MebacoHttpStatic; routes?: readonly MebacoHttpRoute[] }) & { auth?: "required" | "none"; devProxyOrigin?: string; cors?: { allowedOrigins: readonly string[] } };',
+              'type MebacoHttpRequest = { method: string; path: string; params: Partial<Record<string, string>>; query: Partial<Record<string, string[]>>; headers: Partial<Record<string, string[]>>; body: unknown };',
+              'type MebacoHttpResponse = { status: number; headers?: Record<string, string>; body?: unknown };',
+              'type MebacoHttpRoute = { method: string; path: string; handler: (request: MebacoHttpRequest) => MebacoHttpResponse | Promise<MebacoHttpResponse> };',
+              `type MebacoHttpDirectoryResourceId = ${directoryResourceIds.join(' | ') || 'never'};`,
+              'type MebacoHttpStatic = { resourceId: MebacoHttpDirectoryResourceId; path: string };',
+              'type MebacoHttpOptions = ({ routes: readonly [MebacoHttpRoute, ...MebacoHttpRoute[]]; static?: MebacoHttpStatic } | { static: MebacoHttpStatic; routes?: readonly MebacoHttpRoute[] }) & { auth?: "required" | "none"; cors?: { allowedOrigins: readonly string[] } };',
               'type MebacoHostEdge = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";',
               'type MebacoHostTail<S extends string, N extends readonly unknown[] = [0]> = S extends "" ? true : N["length"] extends 63 ? false : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge | "-" ? Tail extends "" ? C extends MebacoHostEdge ? true : false : MebacoHostTail<Tail, [...N, 0]> : false : false;',
               'type MebacoHostLabel<S extends string> = string extends S ? string : S extends `xn--${string}` ? never : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge ? MebacoHostTail<Tail> extends true ? S : never : never : never;',
@@ -761,8 +756,6 @@ namespace MebacoInjectionSource {
               '  issueToken(port: number, options?: { expiresInSeconds?: number }): Promise<{ tokenId: string; token: string; expiresAt: string }>;',
               '  tokenStatus(port: number, tokenId: string): Promise<{ state: "active" | "expired" | "revoked" | "unknown"; remainingSeconds: number }>;',
               '  revokeToken(port: number, tokenId: string): Promise<void>;',
-              '  listPendingApprovals(port: number): Promise<{ requestId: string; remainingSeconds: number }[]>;',
-              '  approve(port: number, requestId: string): Promise<void>;',
               '};',
             ].join('\n')
           : null,

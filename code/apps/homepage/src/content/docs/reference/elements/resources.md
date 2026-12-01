@@ -29,6 +29,8 @@ Resources自身に設定項目はありません。アクセス権限、名前�
 
 RuntimeはResource定義と選択Configurationのパスをセッションに登録し、ファイル操作をネイティブ側へ委譲します。AppのResource Importに含まれないResourceは、そのAppの `$resource` Namespaceに公開されません。
 
+Resource定義の参照グラフでは、Resource Importsと、コードでIDを直接指定した利用箇所を確認できます。対象には `$resource.workspace`、`$resource['workspace']`、`$httpServer.start()` に直接書いた `static.resourceId` が含まれます。
+
 ## 最小例
 
 ProjectにDirectory Resource `workspace` を定義し、AppのResource Importsへ追加します。Actionでは `$resource.workspace.list()` でルート内を列挙できます。

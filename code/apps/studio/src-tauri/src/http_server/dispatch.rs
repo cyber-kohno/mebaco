@@ -1,4 +1,4 @@
-use super::auth::{self, Auth};
+use super::auth::Auth;
 use axum::{
     body::{to_bytes, Body},
     extract::{Request, State},
@@ -24,17 +24,13 @@ type MultiMap = HashMap<String, Vec<String>>;
 
 pub(super) struct HttpState {
     pub base_url: String,
-    pub origin: String,
     pub authority: String,
     pub default_authority: Option<String>,
-    pub dev_proxy_origin: Option<String>,
     pub protected: bool,
-    pub browser_auth: bool,
     pub static_root: Option<PathBuf>,
     pub routes: Routes,
     pub cors: HashSet<HeaderValue>,
     pub channel: Channel<RouteRequest>,
-    pub cookie: String,
     pub auth: Mutex<Auth>,
     pub pending: Mutex<HashMap<Uuid, oneshot::Sender<Option<RouteResponse>>>>,
     pub concurrency: Semaphore,
@@ -95,15 +91,11 @@ pub(super) async fn handle(State(state): State<Arc<HttpState>>, req: Request) ->
     }) {
         return StatusCode::MISDIRECTED_REQUEST.into_response();
     }
-    let supplied_origin = req.headers().get(header::ORIGIN);
-    let cors_origin = supplied_origin
+    let cors_origin = req
+        .headers()
+        .get(header::ORIGIN)
         .filter(|value| state.cors.contains(*value))
         .cloned();
-    let origin_matches = supplied_origin
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| {
-            value == state.origin || Some(value) == state.dev_proxy_origin.as_deref()
-        });
     let mut response = if req.method() == Method::OPTIONS
         && req
             .headers()
@@ -111,7 +103,7 @@ pub(super) async fn handle(State(state): State<Arc<HttpState>>, req: Request) ->
     {
         preflight(&state, &req, cors_origin.is_some())
     } else {
-        respond(&state, req, origin_matches).await
+        respond(&state, req).await
     };
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -190,27 +182,15 @@ fn preflight(state: &HttpState, request: &Request, allowed: bool) -> Response {
         .into_response()
 }
 
-async fn respond(state: &HttpState, req: Request, origin_matches: bool) -> Response {
+async fn respond(state: &HttpState, req: Request) -> Response {
     let path = req.uri().path();
-    if path == "/_mebaco" || path.starts_with("/_mebaco/") {
-        if !state.browser_auth {
-            return StatusCode::NOT_FOUND.into_response();
-        }
-        let Ok(mut auth) = state.auth.lock() else {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        };
-        return auth::browser_route(&mut auth, &req, &state.cookie, origin_matches);
-    }
-    let (bearer, session) = if state.protected {
+    let authorized = if state.protected {
         let Ok(auth) = state.auth.lock() else {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         };
-        (
-            auth.bearer(req.headers()),
-            state.browser_auth && auth.session(req.headers(), &state.cookie),
-        )
+        auth.bearer(req.headers())
     } else {
-        (false, false)
+        true
     };
     if let Ok(matched) = state.routes.at(path) {
         let Some(handler) = matched.value.get(req.method()) else {
@@ -222,14 +202,7 @@ async fn respond(state: &HttpState, req: Request, origin_matches: bool) -> Respo
             )
                 .into_response();
         };
-        let same_origin_request = origin_matches
-            || (!req.headers().contains_key(header::ORIGIN)
-                && matches!(*req.method(), Method::GET | Method::HEAD)
-                && req
-                    .headers()
-                    .get("sec-fetch-site")
-                    .is_some_and(|site| site == "same-origin" || site == "none"));
-        if state.protected && !(bearer || (session && same_origin_request)) {
+        if !authorized {
             return unauthorized();
         }
         let Some(params) = matched
@@ -252,21 +225,8 @@ async fn respond(state: &HttpState, req: Request, origin_matches: bool) -> Respo
         if !matches!(*req.method(), Method::GET | Method::HEAD) {
             return StatusCode::NOT_FOUND.into_response();
         }
-        if state.protected && !session && !bearer {
-            return if req
-                .headers()
-                .get("sec-fetch-mode")
-                .is_some_and(|mode| mode == "navigate")
-                || req
-                    .headers()
-                    .get(header::ACCEPT)
-                    .and_then(|value| value.to_str().ok())
-                    .is_some_and(|value| value.contains("text/html"))
-            {
-                auth::login_redirect(req.uri())
-            } else {
-                unauthorized()
-            };
+        if !authorized {
+            return unauthorized();
         }
         return static_file(root, req).await;
     }
