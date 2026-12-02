@@ -62,25 +62,36 @@ namespace ElementSearchQuery {
 
     const normalizedText = text.toLowerCase()
     const normalizedSearchText = searchText.toLowerCase()
+    // Some uppercase characters expand when lowercased, so their normalized
+    // offsets no longer point to the same positions in the displayed text.
+    const characterRanges: { start: number; end: number }[] = []
+    if (normalizedText.length !== text.length) {
+      let start = 0
+      for (const character of text) {
+        const end = start + character.length
+        for (let i = 0; i < character.toLowerCase().length; i++) {
+          characterRanges.push({ start, end })
+        }
+        start = end
+      }
+    }
     const segments: ElementSearchTypes.HighlightSegment[] = []
     let offset = 0
+    let normalizedOffset = 0
 
     while (offset < text.length) {
-      const matchIndex = normalizedText.indexOf(normalizedSearchText, offset)
-      if (matchIndex < 0) {
-        segments.push({ text: text.slice(offset), highlighted: false })
-        break
+      const matchIndex = normalizedText.indexOf(normalizedSearchText, normalizedOffset)
+      if (matchIndex < 0) break
+      normalizedOffset = matchIndex + normalizedSearchText.length
+      const start = Math.max(offset, characterRanges[matchIndex]?.start ?? matchIndex)
+      const end = characterRanges[normalizedOffset - 1]?.end ?? normalizedOffset
+      if (start > offset) {
+        segments.push({ text: text.slice(offset, start), highlighted: false })
       }
-      if (matchIndex > offset) {
-        segments.push({ text: text.slice(offset, matchIndex), highlighted: false })
-      }
-      const matchEnd = matchIndex + searchText.length
-      segments.push({
-        text: text.slice(matchIndex, matchEnd),
-        highlighted: true,
-      })
-      offset = matchEnd
+      if (end > start) segments.push({ text: text.slice(start, end), highlighted: true })
+      offset = end
     }
+    if (offset < text.length) segments.push({ text: text.slice(offset), highlighted: false })
 
     return segments.length > 0 ? segments : [{ text, highlighted: false }]
   }

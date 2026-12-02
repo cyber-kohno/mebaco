@@ -4,8 +4,15 @@ import ActionMenuState from '@system/ui/action-menu/action-menu-state'
 import ElementDialog from '@system/workspace/element-editor/element-dialog-controller'
 import DebugLogTreeLabel from '@system/workspace/tree/label/debug/DebugLogTreeLabel.svelte'
 import DebugLog from '@system/model/debug/debug-log'
+import { readOverrides } from '@system/workspace/element-editor/debug/debug-log-overrides'
 
 namespace DebugLogElementDefinition {
+  const fromValues = (values: Record<string, string>): DebugLog.Element => ({
+    kind: 'debug-log',
+    level: DebugLog.parseLevel(values.level),
+    overrides: readOverrides(values.overrides),
+  })
+
   export const createSchema = (): ElementEditSchema.Schema<DebugLog.Element> => ({
     createTitle: 'Create Log',
     updateTitle: 'Update Log',
@@ -16,35 +23,16 @@ namespace DebugLogElementDefinition {
         label: 'Log level',
         defaultValue: 'info',
         required: true,
-        options: [
-          { value: 'debug', label: 'Debug' },
-          { value: 'info', label: 'Info' },
-          { value: 'warn', label: 'Warn' },
-          { value: 'error', label: 'Error' },
-          { value: 'off', label: 'Off' },
-        ],
+        options: DebugLog.levels.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
       },
-      { type: 'checkbox', key: 'showLevel', label: 'Show log level', defaultValue: 'true' },
-      { type: 'checkbox', key: 'showDate', label: 'Show date', defaultValue: 'true' },
-      { type: 'checkbox', key: 'showTime', label: 'Show time', defaultValue: 'true' },
-      { type: 'checkbox', key: 'showNodeId', label: 'Show node ID', defaultValue: 'true' },
+      { type: 'debugLogOverrides', key: 'overrides', label: 'Local log levels', defaultValue: '[]' },
     ],
     getInitialValues: (element) => ({
       level: element.level,
-      showLevel: String(element.showLevel),
-      showDate: String(element.showDate),
-      showTime: String(element.showTime),
-      showNodeId: String(element.showNodeId),
+      overrides: JSON.stringify((element.overrides ?? []).map((rule) => ({ ...rule, nodeId: String(rule.nodeId) }))),
     }),
-    create: DebugLog.create,
-    update: (element, values) => ({
-      ...element,
-      level: DebugLog.parseLevel(values.level),
-      showLevel: values.showLevel === 'true',
-      showDate: values.showDate === 'true',
-      showTime: values.showTime === 'true',
-      showNodeId: values.showNodeId === 'true',
-    }),
+    create: fromValues,
+    update: (_, values) => fromValues(values),
   })
 
   export const definition = {

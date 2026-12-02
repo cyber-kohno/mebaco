@@ -118,9 +118,7 @@ namespace ComponentElementDefinition {
               propsIndex < 0 ? undefined : propsIndex + 1,
             )
           })
-        : action('Remove slots', () => {
-            TreeStore.removeNode(slotsNode.id)
-          })
+        : action('Remove slots', () => TreeStore.removeNode(slotsNode.id))
 
       return [
         action('Modify', () => {

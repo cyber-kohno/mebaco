@@ -3,21 +3,16 @@
 
   let { element }: { element: DebugLogElement.Element } = $props()
 
-  const visibleParts = $derived([
-    ...(element.showLevel ? ['level'] : []),
-    ...(element.showDate ? ['date'] : []),
-    ...(element.showTime ? ['time'] : []),
-    ...(element.showNodeId ? ['node ID'] : []),
-  ])
+  const ruleCount = $derived(element.overrides?.length ?? 0)
 </script>
 
 <span class="log-label">
   <span class="log-kind">Log</span>
   <span class="log-details">
     <span class="log-level">{element.level}</span>
-    {#each visibleParts as part}
-      <span class="display-token">{part}</span>
-    {/each}
+    {#if ruleCount > 0}
+      <span class="display-token">{ruleCount} {ruleCount === 1 ? 'rule' : 'rules'}</span>
+    {/if}
   </span>
 </span>
 

@@ -1,11 +1,46 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 import { ProjectTreeFactory } from '@system/project/tree-factory'
+import DebugLog from '@system/model/debug/debug-log'
+import TreeNode from '@system/model/tree/tree-node'
+import { ConfirmDialogController, confirmDialogStore } from '@system/ui/feedback/confirm'
 import TreeStore from './tree-store'
 
 describe('TreeStore transactions', () => {
   beforeEach(() => {
     TreeStore.replaceRoot(ProjectTreeFactory.createRootNode())
+  })
+
+  it('cancels or deletes a subtree with all matching log rules in the same transaction', async () => {
+    const root = get(TreeStore.rootNode)
+    const target = { id: 100, element: { kind: 'debug' }, isOpen: true, children: [
+      { id: 101, element: { kind: 'debug' }, isOpen: true, children: [] },
+    ] } satisfies TreeNode.Node
+    const log = DebugLog.findNode(root)!
+    log.element = { ...log.element, overrides: [
+      { nodeId: 100, level: 'debug', scope: 'subtree' },
+      { nodeId: 101, level: 'warn', scope: 'self' },
+      { nodeId: 101, level: 'off', scope: 'self' },
+      { nodeId: 111, level: 'info', scope: 'self' },
+    ] }
+    root.children.push(target)
+
+    const cancelled = TreeStore.removeNode(target.id)
+    expect(get(confirmDialogStore)).not.toBeNull()
+    ConfirmDialogController.clear()
+    expect(await cancelled).toBe(false)
+    expect(get(TreeStore.rootNode)).toBe(root)
+    expect(get(TreeStore.revision)).toBe(0)
+
+    const removed = TreeStore.removeNode(target.id)
+    ConfirmDialogController.move(1)
+    await ConfirmDialogController.apply()
+    await removed
+    const next = get(TreeStore.rootNode)
+    expect(TreeNode.findNode(next, target.id)).toBeNull()
+    expect(DebugLog.findNode(next)?.element.overrides.map(({ nodeId }) => nodeId)).toEqual([111])
+    expect(DebugLog.findNode(root)?.element.overrides).toHaveLength(4)
+    expect(get(TreeStore.revision)).toBe(1)
   })
 
   it('publishes one root update after an explicit transaction commits', () => {

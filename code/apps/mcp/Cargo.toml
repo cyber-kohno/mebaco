@@ -1,6 +1,6 @@
 [package]
 name = "mebaco-mcp"
-version = "0.1.2"
+version = "0.2.0"
 description = "MCP adapter for Mebaco Studio"
 edition = "2021"
 rust-version = "1.88"

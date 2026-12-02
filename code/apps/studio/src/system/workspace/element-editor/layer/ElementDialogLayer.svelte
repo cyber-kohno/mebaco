@@ -6,7 +6,8 @@
   import TransitionImportsEditor from '@system/workspace/element-editor/app/import/TransitionImportsEditor.svelte'
   import DebugResourceBindingsEditor from '@system/workspace/element-editor/debug/DebugResourceBindingsEditor.svelte'
   import DebugLaunchShortcutsEditor from '@system/workspace/element-editor/debug/DebugLaunchShortcutsEditor.svelte'
-  import DebugLogPreview from '@system/workspace/element-editor/debug/DebugLogPreview.svelte'
+  import DebugLogOverridesEditor from '@system/workspace/element-editor/debug/DebugLogOverridesEditor.svelte'
+  import { parseNodeId, readDrafts } from '@system/workspace/element-editor/debug/debug-log-overrides'
   import StyleMonitorEditor from '@system/runtime/style/StyleMonitorEditor.svelte'
   import TagStyleMonitorEditor from '@system/runtime/style/TagStyleMonitorEditor.svelte'
   import TagAttributesEditor from '@system/workspace/element-editor/view/TagAttributesEditor.svelte'
@@ -181,6 +182,9 @@
       case 'resourceBindings':
       case 'debugLaunchShortcuts':
         return null
+      case 'debugLogOverrides':
+        return readDrafts(value).some((rule) => parseNodeId(rule.nodeId) == null)
+          ? 'Enter a positive whole number for each node ID.' : null
       case 'bundleDefinition':
         return ElementEditSchema.validateBundleDefinition(field, value)
       case 'tagAttributes':
@@ -412,7 +416,6 @@
 {#if $elementDialogStore != null}
   <div class="scrim" role="presentation"></div>
   {@const title = $elementDialogStore.mode === 'create' ? $elementDialogStore.schema.createTitle : $elementDialogStore.schema.updateTitle}
-  {@const isLogDialog = $elementDialogStore.mode === 'update' && $elementDialogStore.element.kind === 'debug-log'}
   <section
     class="dialog"
     class:wide-dialog={$elementDialogStore.schema.fields.some((field) => (
@@ -425,6 +428,7 @@
       || field.type === 'resourceBindings'
       || field.type === 'bundleDefinition'
       || field.type === 'effectDependencies'
+      || field.type === 'debugLogOverrides'
     ))}
     aria-label={title}
   >
@@ -441,7 +445,6 @@
 
     <div
       class="dialog-body"
-      class:log-dialog-body={isLogDialog}
       class:contained-scroll={visibleFields().some((field) => (
         field.type === 'styleProps'
         || field.type === 'styleAnimations'
@@ -459,6 +462,7 @@
         || field.type === 'resourceBindings'
         || field.type === 'bundleDefinition'
         || field.type === 'effectDependencies'
+        || field.type === 'debugLogOverrides'
         || field.type === 'code'
         || (field.type === 'script' && field.fillAvailable === true)
       ))}
@@ -893,6 +897,17 @@
               }}
             />
           </div>
+        {:else if field.type === 'debugLogOverrides'}
+          <div class="field contained-editor-field log-overrides-field">
+            <DebugLogOverridesEditor
+              value={values[field.key] ?? '[]'}
+              rootNode={$rootNodeStore}
+              onValueChange={(nextValue) => {
+                values[field.key] = nextValue
+                touched[field.key] = true
+              }}
+            />
+          </div>
         {:else if field.type === 'debugLaunchShortcuts'}
           <div class="field contained-editor-field">
             <span class="field-label">{field.label}</span>
@@ -1162,9 +1177,6 @@
           {/if}
         </div>
       {/each}
-      {#if isLogDialog}
-        <DebugLogPreview {values} />
-      {/if}
     </div>
   </section>
 {/if}
@@ -1254,13 +1266,6 @@
     overflow: hidden;
   }
 
-  .dialog-body.log-dialog-body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    padding-bottom: 20px;
-  }
-
   .dialog-body.contained-scroll .contained-editor-field {
     flex: 1 1 0;
     grid-template-rows: min-content minmax(0, 1fr);
@@ -1270,6 +1275,10 @@
 
   .object-shape-field {
     min-height: 0;
+  }
+
+  .dialog-body.contained-scroll .log-overrides-field {
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .dialog-body.contained-scroll .signature-definition-field {

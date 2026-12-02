@@ -11,6 +11,10 @@ import { ExpressionVerificationImpact } from '@system/model/validation/expressio
 import { ProjectTreeFactory } from '@system/project/tree-factory'
 import McpEditSessionState from '@system/mcp/mcp-edit-session-state'
 import McpUserEditGuard from '@system/mcp/mcp-user-edit-guard'
+import DebugLog from '@system/model/debug/debug-log'
+import { ReferenceImpact } from '@system/model/reference/impact'
+import { ConfirmDialogController } from '@system/ui/feedback/confirm'
+import { translate } from '@system/application/localization'
 
 namespace TreeStore {
   export type LifecycleEvent =
@@ -464,7 +468,7 @@ namespace TreeStore {
     notifyLifecycle({ type: 'change' })
   })
 
-  export const removeNode = (
+  const removeNodeImmediately = (
     nodeId: number,
   ) => mutate('Remove tree node', () => {
     let parentNodeId: number | null = null
@@ -486,6 +490,31 @@ namespace TreeStore {
       notifyLifecycle({ type: 'remove', parentNodeId })
     }
   })
+
+  export const removeNode = (nodeId: number): void | Promise<void | false> => {
+    // Transactional callers (including MCP) handle authorization before mutation.
+    if (activeTransaction != null) return removeNodeImmediately(nodeId)
+
+    const root = get(rootNode)
+    const target = TreeNode.findNode(root, nodeId)
+    const overrides = DebugLog.findNode(root)?.element.overrides
+    if (target == null || target === root || !overrides?.length) return removeNodeImmediately(nodeId)
+
+    const subtreeIds = new Set(ReferenceImpact.collectSubtreeNodeIds(target))
+    const count = overrides.filter((rule) => subtreeIds.has(rule.nodeId)).length
+    if (count === 0) return removeNodeImmediately(nodeId)
+
+    McpUserEditGuard.assertAllowed()
+    return ConfirmDialogController.open({
+      tone: 'danger',
+      title: translate('workspace.elementDeletion.confirm.title', { label: `node-${nodeId}` }),
+      message: translate('workspace.elementDeletion.confirm.logRules', { count }),
+      choices: [{ label: translate('common.action.deleteAnyway'), role: 'proceed' }],
+    }).then((confirmed) => {
+      if (!confirmed || get(rootNode) !== root) return false
+      removeNodeImmediately(nodeId)
+    })
+  }
 
   export const toggleDisabled = (nodeId: number) => mutate('Toggle tree node', () => {
     updateRoot((root) => {

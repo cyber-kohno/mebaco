@@ -11,6 +11,10 @@ export namespace RuntimeError {
     scriptError?: ScriptError.Value
   }
 
+  export const title = (failure: Failure): string => (
+    failure.category === 'assert' ? 'Implementation assertion failed' : 'Unexpected runtime error'
+  )
+
   export const unexpected = (
     message: string,
     options: Omit<Failure, 'category' | 'message'> = {},

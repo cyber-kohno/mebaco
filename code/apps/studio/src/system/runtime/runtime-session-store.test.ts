@@ -4,6 +4,7 @@ import type TreeNode from '@system/model/tree/tree-node'
 import PreviewController from './preview/preview-controller'
 import RuntimeSessionStore from './runtime-session-store'
 import ResourceRuntime from './resource/resource-runtime'
+import DevelopmentResourceCheck from './resource/development-resource-check'
 
 const node = (id: number, element: TreeNode.Node['element'], children: TreeNode.Node[] = []): TreeNode.Node => ({
   id, element, children, isOpen: true,
@@ -27,6 +28,31 @@ afterEach(() => {
 })
 
 describe('Runtime session lifecycle', () => {
+  it.each([undefined, { type: 'application', title: 'App' } as const])(
+    'keeps the development log through transitions and disposes it on exit (%j)',
+    async (presentation) => {
+      expect(launch().developmentLog).toBeUndefined()
+      const allowed = vi.spyOn(DevelopmentResourceCheck, 'canLaunch').mockResolvedValueOnce(true)
+      const root = project()
+      try {
+        expect(await PreviewController.openDevelopment({
+          projectNode: root, appDefinitionId: 'app', presentation,
+        })).toBe('opened')
+      } finally {
+        allowed.mockRestore()
+      }
+      const session = get(RuntimeSessionStore.store)!
+      const log = session.developmentLog!
+      const dispose = vi.spyOn(log, 'dispose')
+
+      expect(PreviewController.transition(root, 'app', {}, session.id)).toBe(true)
+      expect(RuntimeSessionStore.find(session.id)?.developmentLog).toBe(log)
+      expect(RuntimeSessionStore.find(session.id)?.logSession.history).toBe(session.logSession.history)
+      expect(dispose).not.toHaveBeenCalled()
+      PreviewController.close(session.id)
+      expect(dispose).toHaveBeenCalledOnce()
+    },
+  )
   it('can register a session separately from selecting its operation screen', () => {
     const first = launch()
     const id = RuntimeSessionStore.create({

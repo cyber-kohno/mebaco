@@ -17,6 +17,7 @@ export default defineConfig({
       input: [
         fileURLToPath(new URL('./index.html', import.meta.url)),
         fileURLToPath(new URL('./splashscreen.html', import.meta.url)),
+        fileURLToPath(new URL('./development-log.html', import.meta.url)),
       ],
     },
   },

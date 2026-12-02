@@ -25,9 +25,7 @@ namespace DefaultElementDefinition {
               FunctionActions.createAddBlockItem(context.node.id),
             ]
           : ContentActions.createOptionalRetentionItems(context.node, context.rootNode)),
-        action('Remove', () => {
-          TreeStore.removeNode(context.node.id)
-        }, 'danger'),
+        action('Remove', () => TreeStore.removeNode(context.node.id), 'danger'),
       ]
     },
     contentHost: {

@@ -1,6 +1,7 @@
 use tauri::{webview::PageLoadEvent, Manager};
 
 mod client_launch;
+mod development_log;
 mod edit_history;
 mod http_server;
 mod mcp;
@@ -24,7 +25,9 @@ pub fn run() {
         .manage(resource::ResourceSessions::default())
         .manage(http_server::HttpServers::default())
         .manage(mcp::McpSessions::default())
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(development_log::restrict_commands(tauri::generate_handler![
+            development_log::show_development_log,
+            development_log::close_development_log,
             http_server::http_server_start,
             http_server::http_server_stop,
             http_server::http_server_status,
@@ -73,9 +76,12 @@ pub fn run() {
             resource::resource_rollback_sqlite_transaction,
             storage::storage_get,
             storage::storage_set,
-        ])
+        ]))
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                if window.label() == "main" {
+                    development_log::close_all(window.app_handle());
+                }
                 window
                     .state::<http_server::HttpServers>()
                     .stop_webview(window.label());
@@ -83,6 +89,9 @@ pub fn run() {
         })
         .on_page_load(|webview, payload| {
             if matches!(payload.event(), PageLoadEvent::Started) {
+                if webview.label() == "main" {
+                    development_log::close_all(webview.app_handle());
+                }
                 webview
                     .state::<http_server::HttpServers>()
                     .stop_webview(webview.label());

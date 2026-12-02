@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { isTauri } from '@tauri-apps/api/core'
   import ActionMenuLayer from '@system/ui/action-menu/ActionMenuLayer.svelte'
   import { ClientArea } from '@system/client/area'
   import { DevelopArea } from '@system/workspace/area'
@@ -115,7 +116,7 @@
   }
 
   onMount(() => {
-    window.addEventListener('keydown', handleRestartKeydown, true)
+    window.addEventListener('keydown', handleStudioKeydown, true)
     void initializeRoot()
     const unsubscribeRoot = TreeStore.rootNode.subscribe((rootNode) => {
       ProjectSession.updateFromRoot(rootNode)
@@ -160,7 +161,7 @@
     }
 
     return () => {
-      window.removeEventListener('keydown', handleRestartKeydown, true)
+      window.removeEventListener('keydown', handleStudioKeydown, true)
       unsubscribeRoot()
       unsubscribeProjectSession()
       unsubscribeTitle()
@@ -179,8 +180,19 @@
     if (rootMode === 'studio' && !applicationRunning) AppKeyboardController.handleKeydown(event)
   }
 
-  const handleRestartKeydown = (event: KeyboardEvent) => {
-    if (rootMode === 'studio' && !applicationRunning) AppKeyboardController.handleRestartKeydown(event)
+  const handleStudioKeydown = (event: KeyboardEvent) => {
+    if (rootMode !== 'studio') return
+    const log = $runtimeSessionStore?.developmentLog
+    if (event.key === 'F12' && $appAreaStore === 'develop' && log != null && isTauri()
+      && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat && !event.isComposing) void log.show().catch(() => {
+        ToastController.show('Could not open the development log window.', { tone: 'danger' })
+      })
+      return
+    }
+    if (!applicationRunning) AppKeyboardController.handleRestartKeydown(event)
   }
 </script>
 

@@ -64,8 +64,7 @@ namespace ValuePropElementDefinition {
         }),
         action('Delete', () => {
           if (!isComponentProp(context.rootNode, context.node.id)) {
-            TreeStore.removeNode(context.node.id)
-            return
+            return TreeStore.removeNode(context.node.id)
           }
           void ElementDeletionController.requestDelete({
             rootNode: context.rootNode,

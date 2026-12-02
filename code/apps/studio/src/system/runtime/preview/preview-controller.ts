@@ -6,6 +6,7 @@ import { ToastController } from '@system/ui/feedback/toast'
 import ResourceRuntime from '../resource/resource-runtime'
 import { get } from 'svelte/store'
 import RuntimeLog from '../log/runtime-log'
+import DevelopmentLog from '../log/development-log'
 import StorageRuntime from '../storage/storage-runtime'
 import type RuntimePreviewProbe from './runtime-preview-probe'
 import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
@@ -60,6 +61,7 @@ namespace PreviewController {
     presentation?: RuntimeSessionStore.Presentation,
     sessionId?: string,
     retainExisting = false,
+    developmentLog?: DevelopmentLog,
   ): boolean => {
     if (appNode.element.kind !== 'app') return false
 
@@ -78,6 +80,7 @@ namespace PreviewController {
       projectNode: rootNode,
       resourceSession: effectiveResourceSession,
       logSession: effectiveLogSession,
+      developmentLog,
       storageSession: effectiveStorageSession,
       launcherId,
       launchValues,
@@ -90,11 +93,13 @@ namespace PreviewController {
     return true
   }
 
-  export const open = (
+  const openSession = (
     options: OpenOptions,
+    development = false,
   ): boolean => {
     const appNode = findApp(options.projectNode, options.appDefinitionId)
     if (appNode?.element.kind !== 'app') return false
+    const logSession = options.logSession ?? RuntimeLog.create(options.projectNode)
     const resourceSession = options.resourceSession ?? (options.resourcePaths == null
       ? ResourceRuntime.create(options.projectNode)
       : ResourceRuntime.createWithPaths(options.projectNode, options.resourcePaths))
@@ -104,7 +109,7 @@ namespace PreviewController {
       options.launcherId,
       options.launchValues,
       resourceSession,
-      options.logSession,
+      logSession,
       options.storageSession ?? new StorageRuntime.Session(
         options.projectNode,
         options.storageScope ?? StorageRuntime.developmentScope(options.projectNode),
@@ -113,10 +118,13 @@ namespace PreviewController {
       options.presentation,
       undefined,
       options.retainExisting,
+      development ? new DevelopmentLog(logSession.history) : undefined,
     )
     if (!opened) resourceSession.dispose()
     return opened
   }
+
+  export const open = (options: OpenOptions): boolean => openSession(options)
 
   export const openDevelopment = async (options: DevelopmentOptions): Promise<DevelopmentResult> => {
     if (openingDevelopment) return 'cancelled'
@@ -130,7 +138,7 @@ namespace PreviewController {
     try {
       const canLaunch = await DevelopmentResourceCheck.canLaunch(options.projectNode, appNode)
       if (!canLaunch || get(RuntimeSessionStore.store) !== previousSession) return 'cancelled'
-      return open(options) ? 'opened' : 'invalid'
+      return openSession(options, true) ? 'opened' : 'invalid'
     } finally {
       openingDevelopment = false
     }
@@ -174,6 +182,8 @@ namespace PreviewController {
       currentSession.inspection,
       currentSession.presentation,
       currentSession.id,
+      false,
+      currentSession.developmentLog,
     )
   }
 

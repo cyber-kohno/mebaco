@@ -362,6 +362,13 @@ namespace ElementEditSchema {
     options: readonly SelectOption[]
   } & FieldBase
 
+  export type DebugLogOverridesField = {
+    type: 'debugLogOverrides'
+    key: string
+    label: string
+    defaultValue?: string
+  } & FieldBase
+
   export type ResourceImportsField = {
     type: 'resourceImports'
     key: string
@@ -450,6 +457,7 @@ namespace ElementEditSchema {
     | BundleDefinitionField
     | ResourceBindingsField
     | DebugLaunchShortcutsField
+    | DebugLogOverridesField
     | StyleMonitorField
     | TagStyleMonitorField
     | TagAttributesField

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Mebaco",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "identifier": "com.mebaco.studio",
   "build": {
     "frontendDist": "../dist",
@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "devtools": false,
         "title": "Mebaco",
         "visible": false,
         "width": 1280,
@@ -24,6 +25,7 @@
       },
       {
         "label": "splashscreen",
+        "devtools": false,
         "title": "Mebaco",
         "url": "splashscreen.html",
         "width": 420,

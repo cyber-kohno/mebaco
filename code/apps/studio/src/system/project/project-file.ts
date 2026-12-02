@@ -4,14 +4,11 @@ import TreeStore from '@system/workspace/tree/state'
 import TreeNode from '@system/model/tree/tree-node'
 import { API_GEN, APP_VERSION, SCHEMA_GEN } from '../version'
 import { ToastController } from '@system/ui/feedback/toast'
+import { ConfirmDialogController } from '@system/ui/feedback/confirm'
+import { translate } from '@system/application/localization'
 import ProjectSession from './project-session-store'
 import { ExpressionVerificationStore } from '@system/workspace/validation/state'
-import ResourceImports from '@system/model/app/import/resource-imports'
-import StorageImports from '@system/model/app/import/storage-imports'
-import Storage from '@system/model/storage/storage'
-import Release from '@system/model/release/release'
-import Bundles from '@system/model/release/bundles'
-import Constants from '@system/model/declaration/constants'
+import { migrateProjectTree } from './project-migrations'
 import NativeDialogController from '../ui/native-dialog-controller'
 import TauriFileSystem from '../infra/tauri/filesystem'
 import { ProjectTreeFactory } from '@system/project/tree-factory'
@@ -32,8 +29,9 @@ namespace ProjectFile {
 
   type ProjectJson = {
     rootNode: TreeNode.Node
-    migrationApplied?: boolean
   }
+
+  const projectFilters = [{ name: 'Mebaco project', extensions: ['mbc'] }]
 
   const createManifest = (): Manifest => ({
     format: 'mebaco',
@@ -62,16 +60,21 @@ namespace ProjectFile {
   }
 
   const parseManifest = (source: string): Manifest => {
-    const manifest = JSON.parse(source) as Partial<Manifest>
+    const manifest = JSON.parse(source) as Partial<Manifest> | null
     if (
-      manifest.format !== 'mebaco'
-      || manifest.schemaGen !== SCHEMA_GEN
-      || manifest.apiGen !== API_GEN
+      manifest?.format !== 'mebaco'
+      || typeof manifest.schemaGen !== 'number'
+      || !Number.isSafeInteger(manifest.schemaGen)
+      || manifest.schemaGen < 1
+      || typeof manifest.apiGen !== 'number'
+      || !Number.isSafeInteger(manifest.apiGen)
+      || manifest.apiGen < 1
     ) {
-      throw new Error('Unsupported Mebaco file.')
+      throw new Error(translate('project.migration.invalidManifest'))
     }
 
     return {
+      ...manifest,
       format: manifest.format,
       appVersion: String(manifest.appVersion ?? ''),
       schemaGen: manifest.schemaGen,
@@ -80,120 +83,48 @@ namespace ProjectFile {
   }
 
   const parseProjectJson = (source: string): ProjectJson => {
-    const projectJson = JSON.parse(source) as Partial<ProjectJson>
-    if (!isTreeNode(projectJson.rootNode)) {
+    const projectJson = JSON.parse(source) as Partial<ProjectJson> | null
+    const rootNode = projectJson?.rootNode
+    if (!isTreeNode(rootNode) || rootNode.element.kind !== 'project') {
       throw new Error('Invalid project data.')
     }
+    return { ...projectJson, rootNode }
+  }
 
-    const rootNode = projectJson.rootNode
-    const resourceIds: string[] = []
-    let nextNodeId = 1
-    const inspect = (node: TreeNode.Node) => {
-      nextNodeId = Math.max(nextNodeId, node.id + 1)
-      if (
-        node.element.kind === 'directory-resource'
-        || node.element.kind === 'text-resource'
-        || node.element.kind === 'sqlite-resource'
-      ) resourceIds.push(node.element.resourceId)
-      node.children.forEach(inspect)
-    }
-    inspect(rootNode)
+  const migrateAndSave = async (
+    zip: JSZip,
+    manifest: Manifest,
+    projectJson: ProjectJson,
+    sourcePath: string,
+  ): Promise<void> => {
+    const confirmed = await ConfirmDialogController.open({
+      title: translate('project.migration.title'),
+      message: translate('project.migration.message', { from: manifest.schemaGen, to: SCHEMA_GEN }),
+      choices: [{ label: translate('project.migration.action'), role: 'proceed' }],
+    })
+    if (!confirmed || !McpUserEditGuard.allows()) return
 
-    let migrationApplied = false
-    if (rootNode.element.kind === 'project' && rootNode.element.projectId == null) {
-      rootNode.element.projectId = crypto.randomUUID()
-      migrationApplied = true
-    }
-    const migrate = (node: TreeNode.Node) => {
-      if (node.element.kind === 'effect' && 'trigger' in node.element) {
-        delete (node.element as typeof node.element & { trigger?: unknown }).trigger
-        migrationApplied = true
-      }
-      if (node.element.kind === 'declares') {
-        if (!node.children.some((child) => child.element.kind === 'constants')) {
-          node.children.unshift({
-            id: nextNodeId,
-            element: Constants.create(),
-            isOpen: true,
-            children: [],
-          })
-          nextNodeId += 1
-          migrationApplied = true
-        }
-      }
-      if (node.element.kind === 'app') {
-        const imports = node.children.find((child) => child.element.kind === 'imports')
-        if (
-          imports != null
-          && !imports.children.some((child) => child.element.kind === 'resource-imports')
-        ) {
-          imports.children.push({
-            id: nextNodeId,
-            element: {
-              ...ResourceImports.create(),
-              resourceIds: [...resourceIds],
-            },
-            isOpen: true,
-            children: [],
-          })
-          nextNodeId += 1
-          migrationApplied = true
-        }
-        if (
-          imports != null
-          && !imports.children.some((child) => child.element.kind === 'storage-imports')
-        ) {
-          imports.children.push({
-            id: nextNodeId,
-            element: StorageImports.create(),
-            isOpen: true,
-            children: [],
-          })
-          nextNodeId += 1
-          migrationApplied = true
-        }
-      }
-      node.children.forEach(migrate)
-    }
-    migrate(rootNode)
+    migrateProjectTree(projectJson.rootNode, manifest.schemaGen, SCHEMA_GEN)
+    zip.file('manifest.json', JSON.stringify({ ...manifest, ...createManifest() }, null, 2))
+    zip.file('project.json', JSON.stringify(projectJson, null, 2))
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 
-    const common = rootNode.children.find((child) => child.element.kind === 'common')
-    if (common != null && !common.children.some((child) => child.element.kind === 'storage')) {
-      common.children.push({
-        id: nextNodeId,
-        element: Storage.create(),
-        isOpen: true,
-        children: [],
-      })
-      nextNodeId += 1
-      migrationApplied = true
+    const destination = await NativeDialogController.save({
+      title: translate('project.migration.saveTitle'),
+      defaultPath: `${sourcePath.replace(/\.mbc$/i, '')}-gen${SCHEMA_GEN}.mbc`,
+      filters: projectFilters,
+    })
+    if (destination == null || !McpUserEditGuard.allows()) return
+    if (destination !== ensureMbcExtension(destination)) {
+      throw new Error(translate('project.migration.extensionRequired'))
     }
-
-    let releaseNode = rootNode.children.find((child) => child.element.kind === 'release')
-    if (releaseNode == null) {
-      releaseNode = {
-        id: nextNodeId,
-        element: Release.create(),
-        isOpen: true,
-        children: [],
-      }
-      nextNodeId += 1
-      const launchersIndex = rootNode.children.findIndex((child) => child.element.kind === 'launchers')
-      rootNode.children.splice(launchersIndex < 0 ? rootNode.children.length : launchersIndex + 1, 0, releaseNode)
-      migrationApplied = true
+    try {
+      // An exclusive create protects the source even if selected through a path alias.
+      await TauriFileSystem.writeNewBinaryFile(destination, bytes)
+    } catch (error) {
+      throw new Error(`${translate('project.migration.saveFailed')} ${String(error)}`)
     }
-    if (!releaseNode.children.some((child) => child.element.kind === 'bundles')) {
-      releaseNode.children.push({
-        id: nextNodeId,
-        element: Bundles.create(),
-        isOpen: true,
-        children: [],
-      })
-      nextNodeId += 1
-      migrationApplied = true
-    }
-
-    return { rootNode, migrationApplied }
+    ToastController.show(translate('project.migration.saved'), { tone: 'success' })
   }
 
   const writeProject = async (selectedPath: string) => {
@@ -215,12 +146,7 @@ namespace ProjectFile {
   export const saveAs = async (): Promise<SaveResult> => {
     const selectedPath = await NativeDialogController.save({
       title: 'Save Mebaco project',
-      filters: [
-        {
-          name: 'Mebaco project',
-          extensions: ['mbc'],
-        },
-      ],
+      filters: projectFilters,
     })
     if (selectedPath == null) return { status: 'cancelled' }
 
@@ -245,12 +171,7 @@ namespace ProjectFile {
     const selectedPath = await NativeDialogController.open({
       title: 'Open Mebaco project',
       multiple: false,
-      filters: [
-        {
-          name: 'Mebaco project',
-          extensions: ['mbc'],
-        },
-      ],
+      filters: projectFilters,
     })
     if (typeof selectedPath !== 'string') return false
 
@@ -262,15 +183,25 @@ namespace ProjectFile {
       throw new Error('Mebaco file is missing required entries.')
     }
 
-    parseManifest(await manifestFile.async('string'))
+    const manifest = parseManifest(await manifestFile.async('string'))
+    const generations = { from: manifest.schemaGen, to: SCHEMA_GEN }
+    if (manifest.schemaGen > SCHEMA_GEN) {
+      throw new Error(translate('project.migration.future', generations))
+    }
+    if (manifest.apiGen !== API_GEN) {
+      throw new Error(translate('project.migration.incompatibleApi', { from: manifest.apiGen, to: API_GEN }))
+    }
     const projectJson = parseProjectJson(await projectFile.async('string'))
 
     // Recheck after the native dialog and file I/O, before any project state changes.
     if (!McpUserEditGuard.allows()) return false
+    if (manifest.schemaGen < SCHEMA_GEN) {
+      await migrateAndSave(zip, manifest, projectJson, selectedPath)
+      return false
+    }
     ExpressionVerificationStore.clear()
     TreeStore.replaceRoot(projectJson.rootNode)
     ProjectSession.markSaved(get(TreeStore.rootNode), selectedPath)
-    if (projectJson.migrationApplied === true) ProjectSession.markDirty()
     return true
   }
 

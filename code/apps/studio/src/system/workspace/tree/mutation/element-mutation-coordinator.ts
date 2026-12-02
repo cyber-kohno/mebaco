@@ -14,6 +14,7 @@ import FunctionDefinitionUpdatePolicy from '@system/model/function/function-defi
 import StyleLocalScope from '@system/model/view/style/style-local-scope'
 import DebugResourceBindingSync from '@system/model/debug/debug-resource-binding-sync'
 import DebugLaunchShortcutSync from '@system/model/debug/debug-launch-shortcut-sync'
+import DebugLog from '@system/model/debug/debug-log'
 
 namespace ElementMutationCoordinator {
   export const afterAdd = (
@@ -251,9 +252,18 @@ namespace ElementMutationCoordinator {
     }
 
     const targetNodeIds = ReferenceImpact.collectSubtreeNodeIds(removedNode)
+    const removedNodeIds = new Set(targetNodeIds)
+    const logNode = DebugLog.findNode(rootNode)
+    if (logNode?.element.overrides != null && !removedNodeIds.has(logNode.id)) {
+      const overrides = logNode.element.overrides.filter((rule) => !removedNodeIds.has(rule.nodeId))
+      if (overrides.length !== logNode.element.overrides.length) {
+        logNode.element = { kind: 'debug-log', level: logNode.element.level, overrides }
+        correctedNodeCount += 1
+      }
+    }
     correctedNodeCount += DebugLaunchShortcutSync.sync(
       rootNode,
-      new Set(targetNodeIds),
+      removedNodeIds,
     )
     const scopedDefinition = removedNode.element.kind === 'state'
       || removedNode.element.kind === 'variable'

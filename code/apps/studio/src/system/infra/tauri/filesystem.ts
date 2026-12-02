@@ -7,6 +7,9 @@ namespace TauriFileSystem {
     path: string,
     bytes: Uint8Array,
   ): Promise<void> => writeFile(path, bytes)
+  export const writeNewBinaryFile = (path: string, bytes: Uint8Array): Promise<void> => (
+    writeFile(path, bytes, { createNew: true })
+  )
 }
 
 export default TauriFileSystem

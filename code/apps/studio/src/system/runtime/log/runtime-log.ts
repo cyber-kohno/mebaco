@@ -1,16 +1,10 @@
 import type TreeNode from '@system/model/tree/tree-node'
-import type DebugLogElement from '@system/model/debug/debug-log'
+import DebugLogElement from '@system/model/debug/debug-log'
+
+export const logHistoryLimit = 1000
 
 namespace RuntimeLog {
   export type MessageLevel = Exclude<DebugLogElement.Level, 'off'>
-
-  export type Settings = Readonly<{
-    level: DebugLogElement.Level
-    showLevel: boolean
-    showDate: boolean
-    showTime: boolean
-    showNodeId: boolean
-  }>
 
   export type Value = Readonly<Record<MessageLevel, (...values: unknown[]) => void>>
 
@@ -20,22 +14,48 @@ namespace RuntimeLog {
   >>
 
   export type Session = {
-    readonly settings: Settings
+    readonly history: Pick<History, 'snapshot' | 'subscribe'>
     forNode: (nodeId: number) => Value
+  }
+
+  export type Entry = Readonly<{
+    id: number
+    level: MessageLevel
+    nodeId: number
+    time: number
+    message: string
+  }>
+
+  class History {
+    #entries: Entry[] = []
+    #nextId = 0
+    #listeners = new Set<() => void>()
+
+    record(level: MessageLevel, nodeId: number, date: Date, values: readonly unknown[]): void {
+      const message = values.map((value) => {
+        try { return typeof value === 'string' ? value : JSON.stringify(value) ?? String(value) }
+        catch { return '[unserializable]' }
+      }).join(' ').slice(0, 2000)
+      this.#entries.push({ id: ++this.#nextId, level, nodeId, time: date.getTime(), message })
+      if (this.#entries.length > logHistoryLimit) this.#entries.shift()
+      this.#listeners.forEach((listener) => listener())
+    }
+
+    snapshot(afterId = 0): Entry[] {
+      return this.#entries.filter((entry) => entry.id > afterId)
+    }
+
+    subscribe(listener: () => void): () => void {
+      this.#listeners.add(listener)
+      return () => { this.#listeners.delete(listener) }
+    }
   }
 
   export type CreateOptions = {
     sink?: Sink
     now?: () => Date
+    onEntry?: (level: MessageLevel, nodeId: number, date: Date, values: readonly unknown[]) => void
   }
-
-  const defaultSettings: Settings = Object.freeze({
-    level: 'info',
-    showLevel: true,
-    showDate: true,
-    showTime: true,
-    showNodeId: true,
-  })
 
   const noop = () => undefined
   const noopValue: Value = Object.freeze({
@@ -78,51 +98,47 @@ namespace RuntimeLog {
     levelRanks[level] >= levelRanks[threshold]
   )
 
-  export const formatPrefix = (
+  const formatPrefix = (
     level: MessageLevel,
-    nodeId: number,
-    settings: Settings,
-    date: Date | null,
-  ): string => [
-    ...(settings.showDate && date != null ? [formatDate(date)] : []),
-    ...(settings.showTime && date != null ? [formatTime(date)] : []),
-    ...(settings.showLevel ? [`[${level.toUpperCase()}]`] : []),
-    ...(settings.showNodeId ? [`<node-${nodeId}>`] : []),
-  ].join(' ')
+    nodeId: number | undefined,
+    date: Date,
+  ): string => `${formatDate(date)} ${formatTime(date)} [${level.toUpperCase()}]${nodeId == null ? '' : ` <node-${nodeId}>`}`
 
-  const findSettings = (
-    rootNode: TreeNode.Node,
-  ): Settings => {
-    const find = (node: TreeNode.Node): DebugLogElement.Element | null => {
-      if (node.element.kind === 'debug-log') return node.element
-      for (const child of node.children) {
-        const found = find(child)
-        if (found != null) return found
-      }
-      return null
+  export const formatLine = (
+    level: MessageLevel, nodeId: number | undefined, date: Date, message: string,
+  ): string => `${formatPrefix(level, nodeId, date)} ${message}`
+
+  const resolveLevels = (root: TreeNode.Node, settings: DebugLogElement.Element) => {
+    const overrides = new Map<number, DebugLogElement.Override>()
+    for (const rule of settings.overrides ?? []) {
+      if (!overrides.has(rule.nodeId)) overrides.set(rule.nodeId, rule)
     }
-    const result = find(rootNode)
-    if (result == null) return defaultSettings
-    return Object.freeze({
-      level: result.level,
-      showLevel: result.showLevel,
-      showDate: result.showDate,
-      showTime: result.showTime,
-      showNodeId: result.showNodeId,
-    })
+
+    const levels = new Map<number, DebugLogElement.Level>()
+    const visit = (node: TreeNode.Node, inherited: DebugLogElement.Level) => {
+      const rule = overrides.get(node.id)
+      levels.set(node.id, rule?.level ?? inherited)
+      const forChildren = rule?.scope === 'subtree' ? rule.level : inherited
+      node.children.forEach((child) => visit(child, forChildren))
+    }
+    if (overrides.size > 0) visit(root, settings.level)
+    return levels
   }
 
   const createValue = (
     nodeId: number,
-    settings: Settings,
+    threshold: DebugLogElement.Level,
     sink: Sink,
     now: () => Date,
+    history: History,
+    onEntry: CreateOptions['onEntry'],
   ): Value => {
     const write = (level: MessageLevel, values: readonly unknown[]) => {
-      if (!isEnabled(level, settings.level)) return
-      const date = settings.showDate || settings.showTime ? now() : null
-      const prefix = formatPrefix(level, nodeId, settings, date)
-      sink[level](prefix === '' ? values : [prefix, ...values])
+      if (!isEnabled(level, threshold)) return
+      const date = now()
+      history.record(level, nodeId, date, values)
+      onEntry?.(level, nodeId, date, values)
+      sink[level]([formatPrefix(level, nodeId, date), ...values])
     }
 
     return Object.freeze({
@@ -137,16 +153,19 @@ namespace RuntimeLog {
     rootNode: TreeNode.Node,
     options: CreateOptions = {},
   ): Session => {
-    const settings = findSettings(rootNode)
+    const settings = DebugLogElement.findNode(rootNode)?.element ?? DebugLogElement.create()
+    const defaultLevel = settings.level
+    const levels = resolveLevels(rootNode, settings)
     const sink = options.sink ?? consoleSink
     const now = options.now ?? (() => new Date())
+    const history = new History()
     const values = new Map<number, Value>()
     return {
-      settings,
+      history,
       forNode: (nodeId) => {
         let value = values.get(nodeId)
         if (value == null) {
-          value = createValue(nodeId, settings, sink, now)
+          value = createValue(nodeId, levels.get(nodeId) ?? defaultLevel, sink, now, history, options.onEntry)
           values.set(nodeId, value)
         }
         return value
@@ -155,7 +174,7 @@ namespace RuntimeLog {
   }
 
   export const noOutputSession: Session = Object.freeze({
-    settings: defaultSettings,
+    history: new History(),
     forNode: () => noopValue,
   })
 }

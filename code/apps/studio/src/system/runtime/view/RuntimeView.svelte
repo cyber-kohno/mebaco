@@ -255,6 +255,14 @@
     return null
   })
   const displayedRuntimeFailure = $derived(runtimeFailure ?? derivedRuntimeFailure)
+  const runtimeErrorReport = $derived.by(() => {
+    const failure = displayedRuntimeFailure
+    return failure == null ? null : {
+      failure,
+      entries: logSession.history.snapshot(),
+      occurredAt: new Date(),
+    }
+  })
   const runtimeStyleSheet = $derived.by(() => {
     const rules: string[] = []
     const emittedKeyframes = new Set<string>()
@@ -416,8 +424,8 @@
 
 <div class="runtime-view" bind:this={runtimeHost}>
   <style bind:this={runtimeStyleElement}></style>
-  {#if displayedRuntimeFailure != null}
-    <RuntimeErrorScreen failure={displayedRuntimeFailure} />
+  {#if runtimeErrorReport != null}
+    <RuntimeErrorScreen report={runtimeErrorReport} />
   {:else if entryComponentNode != null}
     <RenderComponentContent componentNode={entryComponentNode}
       {projectNode} {styleCatalog}

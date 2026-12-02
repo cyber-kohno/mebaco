@@ -75,6 +75,15 @@ describe('ElementSearchQuery', () => {
     ])
   })
 
+  it('keeps highlights aligned after a character expands when lowercased', () => {
+    expect(ElementSearchQuery.highlight('İ [Warn] [WARN]', '[warn]')).toEqual([
+      { text: 'İ ', highlighted: false },
+      { text: '[Warn]', highlighted: true },
+      { text: ' ', highlighted: false },
+      { text: '[WARN]', highlighted: true },
+    ])
+  })
+
   it('finds an exact numeric node ID with or without the node prefix', () => {
     const entries = [
       entry('apps', 'node-2', 2),

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { get } from 'svelte/store'
 import { API_GEN, APP_VERSION, SCHEMA_GEN } from '../version'
@@ -117,6 +117,17 @@ describe('ClientPackage', () => {
       launcherId: 'launcher-id',
       app: { kind: 'app', appId: 'app-id' },
     })
+    const session = get(RuntimeSessionStore.store)!
+    expect(session.developmentLog).toBeUndefined()
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    try {
+      session.logSession.forNode(14).info('client log')
+      expect(session.logSession.history.snapshot()).toEqual([
+        expect.objectContaining({ level: 'info', nodeId: 14, message: 'client log' }),
+      ])
+    } finally {
+      info.mockRestore()
+    }
   })
 
   it('rejects incompatible schema generations before installation', async () => {

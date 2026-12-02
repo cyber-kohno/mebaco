@@ -35,7 +35,7 @@ namespace ElementDeletionController {
       references: readonly ReferenceGraph.Reference[],
     ) => { title: string; message: string[] } | null
     getRootNodeAfterDelete?: () => TreeNode.Node
-    deleteNode: () => void
+    deleteNode: () => void | Promise<void | false>
   }
 
   const formatReferenceLines = (
@@ -195,7 +195,7 @@ namespace ElementDeletionController {
         ? ExpressionVerificationImpact.all()
         : ExpressionVerificationImpact.none()
 
-    request.deleteNode()
+    if (await request.deleteNode() === false) return false
     if (hasSurvivingExpressionReferences) {
       ExpressionVerificationStore.invalidate(verificationImpact)
       const nextRoot = request.getRootNodeAfterDelete?.()

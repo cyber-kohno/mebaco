@@ -3,6 +3,7 @@ import type App from '@system/model/app/app'
 import type TreeNode from '@system/model/tree/tree-node'
 import type ResourceRuntime from './resource/resource-runtime'
 import type RuntimeLog from './log/runtime-log'
+import type DevelopmentLog from './log/development-log'
 import type StorageRuntime from './storage/storage-runtime'
 import type RuntimePreviewProbe from './preview/runtime-preview-probe'
 
@@ -18,6 +19,7 @@ namespace RuntimeSessionStore {
     projectNode: TreeNode.Node
     resourceSession: ResourceRuntime.Session
     logSession: RuntimeLog.Session
+    developmentLog?: DevelopmentLog
     storageSession: StorageRuntime.Session
     launcherId?: string
     launchValues?: Readonly<Record<string, unknown>>
@@ -39,6 +41,7 @@ namespace RuntimeSessionStore {
   )
 
   const dispose = (session: Session, next?: Session) => {
+    if (session.developmentLog !== next?.developmentLog) session.developmentLog?.dispose()
     if (session.inspection !== next?.inspection) session.inspection?.dispose()
     if (session.resourceSession !== next?.resourceSession) session.resourceSession.dispose()
   }

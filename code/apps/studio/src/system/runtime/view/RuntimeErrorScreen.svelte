@@ -1,11 +1,27 @@
 <script lang="ts">
+  import { translatorStore } from '@system/application/localization'
+  import { ToastController } from '@system/ui/feedback/toast'
   import RuntimeError from './runtime-error'
+  import { saveRuntimeErrorLog, type RuntimeErrorLog } from './runtime-error-log'
 
-  type Props = {
-    failure: RuntimeError.Failure
+  let { report }: { report: RuntimeErrorLog } = $props()
+  const failure = $derived(report.failure)
+  let saving = $state(false)
+
+  const saveLog = async () => {
+    if (saving) return
+    saving = true
+    try {
+      if (await saveRuntimeErrorLog(report)) {
+        ToastController.show($translatorStore('runtime.error.logSaved'), { tone: 'success' })
+      }
+    } catch (error) {
+      console.error('Could not save the runtime log.', error)
+      ToastController.show($translatorStore('runtime.error.logSaveFailed'), { tone: 'danger' })
+    } finally {
+      saving = false
+    }
   }
-
-  let { failure }: Props = $props()
 </script>
 
 <section class="runtime-error-screen" role="alert" aria-live="assertive">
@@ -13,7 +29,7 @@
     <div class="runtime-error-kind">
       {failure.category === 'assert' ? 'Mebaco Runtime Error' : 'Application Runtime Error'}
     </div>
-    <h1>{failure.category === 'assert' ? 'Implementation assertion failed' : 'Unexpected runtime error'}</h1>
+    <h1>{RuntimeError.title(failure)}</h1>
     <p class="runtime-error-message">{failure.message}</p>
     {#if failure.nodeId != null || failure.elementKind != null}
       <dl>
@@ -21,6 +37,7 @@
         {#if failure.elementKind != null}<dt>Element</dt><dd>{failure.elementKind}</dd>{/if}
       </dl>
     {/if}
+    <button type="button" disabled={saving} onclick={saveLog}>{$translatorStore('runtime.error.saveLog')}</button>
   </div>
 </section>
 
@@ -79,4 +96,15 @@
 
   dt { font-weight: 800; }
   dd { margin: 0; }
+  button {
+    margin-top: 16px;
+    padding: 6px 12px;
+    border: 1px solid var(--mbc-color-border-strong);
+    border-radius: 6px;
+    background: var(--mbc-color-surface);
+    color: var(--mbc-color-text);
+    font: inherit;
+  }
+  button:enabled:hover { background: var(--mbc-color-primary-soft); cursor: pointer; }
+  button:disabled { opacity: .5; }
 </style>

@@ -46,10 +46,7 @@ describe('Debug element structure', () => {
     expect(log?.element).toEqual({
       kind: 'debug-log',
       level: 'info',
-      showLevel: true,
-      showDate: true,
-      showTime: true,
-      showNodeId: true,
+      overrides: [],
     })
   })
 
@@ -80,24 +77,20 @@ describe('Debug element structure', () => {
     const schema = DebugLogElementDefinition.createSchema()
     expect(schema.getInitialValues(logNode.element)).toEqual({
       level: 'info',
-      showLevel: 'true',
-      showDate: 'true',
-      showTime: 'true',
-      showNodeId: 'true',
+      overrides: '[]',
     })
+    const overrides = [
+      { nodeId: '2', level: 'debug', scope: 'subtree' },
+      { nodeId: '2', level: 'off', scope: 'self' },
+      { nodeId: '999', level: 'error', scope: 'self' },
+    ]
     expect(schema.update(logNode.element, {
       level: 'warn',
-      showLevel: 'false',
-      showDate: 'true',
-      showTime: 'false',
-      showNodeId: 'true',
+      overrides: JSON.stringify(overrides),
     })).toEqual({
       kind: 'debug-log',
       level: 'warn',
-      showLevel: false,
-      showDate: true,
-      showTime: false,
-      showNodeId: true,
+      overrides: overrides.map((rule) => ({ ...rule, nodeId: Number(rule.nodeId) })),
     })
   })
 

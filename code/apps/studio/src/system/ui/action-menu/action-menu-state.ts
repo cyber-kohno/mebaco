@@ -7,7 +7,7 @@ namespace ActionMenuState {
     actionId?: string
     role?: ItemRole
     keepOpen?: boolean
-    callback: () => void | Promise<void>
+    callback: () => void | Promise<void | false>
   }
 
   export type ParentItem = {
