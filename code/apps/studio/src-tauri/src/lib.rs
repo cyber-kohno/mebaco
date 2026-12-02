@@ -9,6 +9,8 @@ mod product_info;
 mod resource;
 mod storage;
 #[cfg(windows)]
+mod webview_diagnostics;
+#[cfg(windows)]
 mod webview_shortcuts;
 
 fn app_window_title() -> String {
@@ -112,11 +114,18 @@ pub fn run() {
         .setup(|app| {
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
-                window.with_webview(|webview| {
+                let handle = app.handle().clone();
+                window.with_webview(move |webview| {
                     if let Err(error) =
                         webview_shortcuts::disable_browser_reload(webview.controller())
                     {
                         log::error!("Failed to disable WebView2 reload shortcuts: {error}");
+                    }
+                    if let Err(error) = webview_diagnostics::forward_browser_diagnostics(
+                        webview.controller(),
+                        handle,
+                    ) {
+                        log::error!("Failed to subscribe to WebView2 browser diagnostics: {error}");
                     }
                 })?;
             }

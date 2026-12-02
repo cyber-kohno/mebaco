@@ -17,6 +17,7 @@
   import RuntimeRefRegistry from '../ref/runtime-ref-registry'
   import RuntimePartialRegistry from '../partial/runtime-partial-registry'
   import PreviewController from '../preview/preview-controller'
+  import RuntimeSessionStore from '../runtime-session-store'
   import FunctionRunner from '../function/function-runner'
   import RuntimeErrorScreen from './RuntimeErrorScreen.svelte'
   import RuntimeError from './runtime-error'
@@ -389,6 +390,10 @@
     ) return
     actionError = nextError
     if (error != null && runtimeFailure == null) {
+      const session = RuntimeSessionStore.find(sessionId)
+      if (session?.developmentLog != null) {
+        logSession.recordDiagnostic('error', [ScriptError.format(error)], nodeId)
+      }
       runtimeFailure = RuntimeError.fromScriptError(error, { nodeId })
     }
   }

@@ -35,6 +35,8 @@
   import DirectRuntimeRoot from './runtime/view/DirectRuntimeRoot.svelte'
   import ApplicationRuntimeScreen from './runtime/view/ApplicationRuntimeScreen.svelte'
   import RuntimeSessionStore from './runtime/runtime-session-store'
+  import { captureDevelopmentConsole, listenForBrowserDiagnostics } from './runtime/log/development-console'
+  import type RuntimeLog from './runtime/log/runtime-log'
   import McpToolHandler from './mcp/mcp-tool-handler'
   import McpExitGuard from './mcp/mcp-exit-guard'
   import McpSessionController from './mcp/mcp-session-controller'
@@ -117,6 +119,25 @@
 
   onMount(() => {
     window.addEventListener('keydown', handleStudioKeydown, true)
+    let capturedLog: RuntimeLog.Session | undefined
+    let stopConsoleCapture: (() => void) | undefined
+    const unsubscribeRuntime = runtimeSessionStore.subscribe((session) => {
+      const log = session?.developmentLog == null ? undefined : session.logSession
+      if (capturedLog === log) return
+      stopConsoleCapture?.()
+      capturedLog = log
+      stopConsoleCapture = log == null ? undefined : captureDevelopmentConsole(window, log.recordDiagnostic)
+    })
+    let stopBrowserDiagnostics: (() => void) | undefined
+    let disposed = false
+    if (isTauri()) {
+      void listenForBrowserDiagnostics((level, values) => capturedLog?.recordDiagnostic(level, values))
+        .then((stop) => {
+          if (disposed) stop()
+          else stopBrowserDiagnostics = stop
+        })
+        .catch((error) => console.warn('Could not subscribe to browser diagnostics.', error))
+    }
     void initializeRoot()
     const unsubscribeRoot = TreeStore.rootNode.subscribe((rootNode) => {
       ProjectSession.updateFromRoot(rootNode)
@@ -163,6 +184,10 @@
     return () => {
       window.removeEventListener('keydown', handleStudioKeydown, true)
       unsubscribeRoot()
+      unsubscribeRuntime()
+      stopConsoleCapture?.()
+      disposed = true
+      stopBrowserDiagnostics?.()
       unsubscribeProjectSession()
       unsubscribeTitle()
       unsubscribeInteraction()

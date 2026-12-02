@@ -20,9 +20,10 @@
   const normalizedSearchText = $derived(searchText.toLowerCase())
   const timePrefix = $derived(timeQuery.trim())
   const exactId = $derived(idQuery.trim())
+  const formatNode = (nodeId?: number) => nodeId == null || nodeId === 0 ? '-' : String(nodeId)
   const visible = $derived(entries.filter((entry) => (
     (level === '' || entry.level === level)
-    && (exactId === '' || String(entry.nodeId) === exactId)
+    && (exactId === '' || formatNode(entry.nodeId) === exactId)
     && (timePrefix === '' || time.format(entry.time).startsWith(timePrefix))
     && entry.message.toLowerCase().includes(normalizedSearchText)
   )))
@@ -55,7 +56,7 @@
     const rows = visible
     try {
       await navigator.clipboard.writeText(rows.map((entry) => (
-        [time.format(entry.time), entry.level.toUpperCase(), entry.nodeId, entry.message].join('\t')
+        [time.format(entry.time), entry.level.toUpperCase(), formatNode(entry.nodeId), entry.message].join('\t')
       )).join('\n'))
       showCopyToast(`Copied ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}`, 'success')
     } catch {
@@ -97,8 +98,8 @@
             </label>
           </th>
           <th scope="col">
-            <label class="column-filter">ID
-              <input type="text" inputmode="numeric" aria-label="Filter by exact ID" bind:value={idQuery} />
+            <label class="column-filter">Node
+              <input type="text" aria-label="Filter by Node" bind:value={idQuery} />
             </label>
           </th>
           <th scope="col">
@@ -113,8 +114,8 @@
           <tr>
             <td>{time.format(entry.time)}</td>
             <td><span class="level {entry.level}">{entry.level.toUpperCase()}</span></td>
-            <td class="node-id">{entry.nodeId}</td>
-            <td class="message"><HighlightedSearchText text={entry.message} {searchText} exact={false} /></td>
+            <td class="node-id">{formatNode(entry.nodeId)}</td>
+            <td class="message" data-level={entry.level}><HighlightedSearchText text={entry.message} {searchText} exact={false} /></td>
           </tr>
         {:else}
           <tr><td class="empty" colspan="4">{entries.length === 0 ? 'No logs yet' : 'No matching logs'}</td></tr>
@@ -144,6 +145,8 @@
   th, td { padding: 6px 10px; border-bottom: 1px solid #dde7ea; vertical-align: top; white-space: nowrap; }
   td { font-family: ui-monospace, monospace; }
   .node-id, .message { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .message[data-level='warn'] { background: #fff9e8; }
+  .message[data-level='error'] { background: #fff1f2; }
   .level { display: inline-block; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
   .debug { color: #485460; background: #edf0f3; }
   .info { color: #145773; background: #e3f3fc; }

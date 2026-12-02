@@ -16,12 +16,13 @@ namespace RuntimeLog {
   export type Session = {
     readonly history: Pick<History, 'snapshot' | 'subscribe'>
     forNode: (nodeId: number) => Value
+    recordDiagnostic: (level: MessageLevel, values: readonly unknown[], nodeId?: number) => void
   }
 
   export type Entry = Readonly<{
     id: number
     level: MessageLevel
-    nodeId: number
+    nodeId?: number
     time: number
     message: string
   }>
@@ -31,9 +32,13 @@ namespace RuntimeLog {
     #nextId = 0
     #listeners = new Set<() => void>()
 
-    record(level: MessageLevel, nodeId: number, date: Date, values: readonly unknown[]): void {
+    record(level: MessageLevel, nodeId: number | undefined, date: Date, values: readonly unknown[]): void {
       const message = values.map((value) => {
-        try { return typeof value === 'string' ? value : JSON.stringify(value) ?? String(value) }
+        try {
+          if (typeof value === 'string') return value
+          if (value instanceof Error) return value.stack ?? value.toString()
+          return JSON.stringify(value) ?? String(value)
+        }
         catch { return '[unserializable]' }
       }).join(' ').slice(0, 2000)
       this.#entries.push({ id: ++this.#nextId, level, nodeId, time: date.getTime(), message })
@@ -65,11 +70,22 @@ namespace RuntimeLog {
     error: noop,
   })
 
+  let writingToConsole = false
+  export const isWritingToConsole = () => writingToConsole
+
+  // Entries written by Mebaco already reach the development log directly.
+  export const writeConsole = (level: MessageLevel, values: readonly unknown[]): void => {
+    const wasWriting = writingToConsole
+    writingToConsole = true
+    try { console[level](...values) }
+    finally { writingToConsole = wasWriting }
+  }
+
   const consoleSink: Sink = Object.freeze({
-    debug: (values) => console.debug(...values),
-    info: (values) => console.info(...values),
-    warn: (values) => console.warn(...values),
-    error: (values) => console.error(...values),
+    debug: (values) => writeConsole('debug', values),
+    info: (values) => writeConsole('info', values),
+    warn: (values) => writeConsole('warn', values),
+    error: (values) => writeConsole('error', values),
   })
 
   const levelRanks: Readonly<Record<DebugLogElement.Level, number>> = {
@@ -162,6 +178,7 @@ namespace RuntimeLog {
     const values = new Map<number, Value>()
     return {
       history,
+      recordDiagnostic: (level, values, nodeId) => history.record(level, nodeId, now(), values),
       forNode: (nodeId) => {
         let value = values.get(nodeId)
         if (value == null) {
@@ -176,6 +193,7 @@ namespace RuntimeLog {
   export const noOutputSession: Session = Object.freeze({
     history: new History(),
     forNode: () => noopValue,
+    recordDiagnostic: noop,
   })
 }
 

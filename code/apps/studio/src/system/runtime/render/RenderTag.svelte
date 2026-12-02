@@ -22,6 +22,7 @@
   import RuntimePartialRegistry from '../partial/runtime-partial-registry'
   import { getRenderInstanceKey } from './render-instance-scope'
   import ExecutionPolicy from '../execution-policy'
+  import RuntimeLog from '../log/runtime-log'
   import FunctionRunner from '../function/function-runner'
   import RuntimePreviewProbe from '../preview/runtime-preview-probe'
 
@@ -176,7 +177,7 @@
     if (attribute.stopPropagation) event.stopPropagation()
 
     const transaction = RuntimeRefRegistry.beginAction(retentionResult.context.$system, node.id)
-    const eventContext = FormulaContextValue.withExecutionPolicy(
+    const mutableContext = FormulaContextValue.withExecutionPolicy(
       FormulaContextValue.create({
         ...retentionResult.context,
         $system: transaction.system,
@@ -184,6 +185,7 @@
       }),
       ExecutionPolicy.create('mutable', 'event', node.id),
     )
+    const eventContext = FormulaContextValue.forNode(mutableContext, node.id)
     eventContext.$fn = FunctionRunner.createNamespace(
       projectNode,
       node.id,
@@ -196,10 +198,10 @@
     transaction.complete(result.ok)
 
     if (!result.ok) {
-      console.error(
+      RuntimeLog.writeConsole('error', [
         '[Mebaco runtime] Tag event failed.',
         ScriptError.format(result.error),
-      )
+      ])
       setActionError(node.id, result.error)
       return
     }
