@@ -91,11 +91,13 @@ pub(super) async fn handle(State(state): State<Arc<HttpState>>, req: Request) ->
     }) {
         return StatusCode::MISDIRECTED_REQUEST.into_response();
     }
-    let cors_origin = req
-        .headers()
-        .get(header::ORIGIN)
-        .filter(|value| state.cors.contains(*value))
-        .cloned();
+    let cors_origin = req.headers().get(header::ORIGIN).and_then(|origin| {
+        state
+            .cors
+            .get(&HeaderValue::from_static("*"))
+            .or_else(|| state.cors.get(origin))
+            .cloned()
+    });
     let mut response = if req.method() == Method::OPTIONS
         && req
             .headers()

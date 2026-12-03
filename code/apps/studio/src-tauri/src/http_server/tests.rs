@@ -83,17 +83,29 @@ fn authentication_requires_an_explicit_option_even_with_routes() {
 
 #[test]
 fn validates_cors_and_dispatches_only_with_a_valid_token() {
+    assert_cors_and_dispatch("http://127.0.0.1:5173", "http://127.0.0.1:5173");
+}
+
+#[test]
+fn wildcard_cors_accepts_an_unlisted_origin() {
+    assert_cors_and_dispatch("*", "http://tauri.localhost");
+}
+
+fn assert_cors_and_dispatch(allowed_origin: &str, origin: &str) {
     tauri::async_runtime::block_on(async {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-        let state = state(Channel::new(move |message| {
+        let mut state = state(Channel::new(move |message| {
             if let InvokeResponseBody::Json(value) = message {
                 let _ = tx.send(serde_json::from_str::<Value>(&value).unwrap());
             }
             Ok(())
         }));
+        Arc::get_mut(&mut state).unwrap().cors = prepare_origins(Some(Cors {
+            allowed_origins: vec![allowed_origin.into()],
+        }))
+        .unwrap();
         let call = |request| dispatch::handle(AxumState(state.clone()), request);
         let path = "/items/A001?tag=pen&tag=paper";
-        let origin = "http://127.0.0.1:5173";
         let preflight = call(
             request(Method::OPTIONS, path)
                 .header(header::ORIGIN, origin)
@@ -106,7 +118,7 @@ fn validates_cors_and_dispatches_only_with_a_valid_token() {
         assert_eq!(preflight.status(), StatusCode::NO_CONTENT);
         assert_eq!(
             preflight.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
-            origin
+            allowed_origin
         );
         let unauthorized = call(request(Method::GET, path).body(Body::empty()).unwrap()).await;
         assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
@@ -117,6 +129,7 @@ fn validates_cors_and_dispatches_only_with_a_valid_token() {
         let token_id = Uuid::parse_str(issued["tokenId"].as_str().unwrap()).unwrap();
         let build = || {
             request(Method::GET, path)
+                .header(header::ORIGIN, origin)
                 .header(header::AUTHORIZATION, format!("Bearer {token}"))
                 .body(Body::empty())
                 .unwrap()
@@ -142,7 +155,12 @@ fn validates_cors_and_dispatches_only_with_a_valid_token() {
             ))
             .ok()
             .unwrap();
-        assert_eq!(response.await.unwrap().status(), StatusCode::OK);
+        let response = response.await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
+            allowed_origin
+        );
         assert_eq!(
             serde_json::to_value(state.auth.lock().unwrap().token_status(token_id)).unwrap()
                 ["state"],

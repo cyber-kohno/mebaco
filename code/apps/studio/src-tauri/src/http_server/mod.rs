@@ -237,6 +237,9 @@ fn prepare_origins(cors: Option<Cors>) -> Result<HashSet<HeaderValue>, String> {
     cors.into_iter()
         .flat_map(|cors| cors.allowed_origins)
         .map(|value| {
+            if value == "*" {
+                return Ok(HeaderValue::from_static("*"));
+            }
             let parsed =
                 url::Url::parse(&value).map_err(|_| format!("Invalid CORS origin '{value}'."))?;
             if !matches!(parsed.scheme(), "http" | "https")

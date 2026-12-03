@@ -28,7 +28,7 @@ return await $httpServer.start(4310, {
 | `static` | AppにImport済みのDirectory Resourceのスクリプト上のIDと、配信する相対フォルダ。`resourceId` には対象IDの補完と型チェックが効きます。`.` はResourceのルートを表します。 |
 | `hostLabel` | URLに名前を付けます。`.localhost` はMebacoが付けます。1〜63文字で、小文字ASCII、数字、内側のハイフンを使えます。`xn--` で始まる名前はエラーになります。省略時のURLは `http://127.0.0.1:<port>/` です。 |
 | `auth` | `required` または `none`。既定は `none` です。`required` はAPIと静的ファイルの両方にBearerトークンを要求します。 |
-| `cors.allowedOrigins` | 別オリジンから直接呼ぶ場合に、そのブラウザのオリジンを列挙します。省略時は別オリジンへの許可を返しません。 |
+| `cors.allowedOrigins` | 別オリジンから直接呼ぶ場合に、呼び出し元のオリジンを列挙します。`['*']` で全オリジンを許可できます。省略時は別オリジンへの許可を返しません。 |
 
 ルート1件以上、または `static` が必要です。両方指定した場合はルートが優先されます。静的配信では、ディレクトリURLの末尾に `/` を補って `index.html` を配信します。たとえば `workspace/inventory/index.html` は `/inventory/` です。Viteでビルドする場合は `base` を `/inventory/` などに合わせます。ルートのパスが一致してメソッドが違う場合は `405`、見つからない場合は `404` です。
 

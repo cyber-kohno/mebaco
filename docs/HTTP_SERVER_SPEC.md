@@ -20,7 +20,7 @@
 | `static` | 任意 | `{ resourceId, path }`。両項目が必須。`resourceId` の補完と型チェックには、AppにImport済みのDirectory Resourceのスクリプト上のIDを使う。`path` はその配下の相対フォルダ。Resourceルートは `'.'`。 |
 | `hostLabel` | 任意 | 省略時は `http://127.0.0.1:<port>/`。指定時は `http://<hostLabel>.localhost:<port>/`。 |
 | `auth` | 任意 | `'required'` または `'none'`。既定は `'none'`。`'required'` はAPIと静的ファイルの両方にBearerトークンを要求する。 |
-| `cors.allowedOrigins` | 任意 | 別オリジンから直接呼ぶ場合に許可するオリジンの配列。`http://127.0.0.1:5173` のようにスキーム・ホスト・必要なポートを指定する。パス、末尾の `/`、ワイルドカードは使用不可。 |
+| `cors.allowedOrigins` | 任意 | 別オリジンから直接呼ぶ場合に許可するオリジンの配列。`http://127.0.0.1:5173` のようにスキーム・ホスト・必要なポートを指定する。パスと末尾の `/` は使用不可。`['*']` は全オリジンを許可する。 |
 
 ### 固定URL
 
@@ -57,6 +57,8 @@
 認証なしで同じサーバから画面とAPIを配信する場合、ブラウザは画面を直接開ける。画面からは `fetch('/api/items')` のように相対URLで呼べる。別のWebサイトからの呼び出しを拒否したい場合は、CORSを設定せず、画面の `fetch` が付ける専用ヘッダーをハンドラーで検査する。
 
 別オリジンからブラウザが直接呼ぶ場合は、`cors.allowedOrigins` にフロントのオリジンを指定し、Bearerトークンを渡す。Mebacoが登録済みルートへのCORS事前確認に応答し、`Authorization` と `Content-Type` を許可する。`curl` で直接呼ぶ場合はCORS設定不要。
+
+`cors: { allowedOrigins: ['*'] }` を指定すると、通常のレスポンスと事前確認のレスポンスに `Access-Control-Allow-Origin: *` を返す。ブラウザの `fetch` で `credentials: 'include'` を使う場合、ブラウザはこのワイルドカードを受け付けない。
 
 ## 動作確認
 
