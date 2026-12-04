@@ -6,11 +6,14 @@ import createReleaseCatalog from '../catalog/release-catalog'
 import createBuildCatalog from '../catalog/build-catalog'
 import createMcpCatalog from '../catalog/mcp-catalog'
 import createHistoryCatalog from '../catalog/history-catalog'
+import createCommonDeclareCatalog from '../catalog/common-declare-catalog'
 
 const createProjectProvider = () => ({
   getCatalogs: (_context: CommandContext): CommandDefinition[] => [
     createClearCatalog(),
     createSaveCatalog(),
+    createCommonDeclareCatalog('import'),
+    createCommonDeclareCatalog('export'),
     createVerifyCatalog(),
     createBuildCatalog(),
     createReleaseCatalog(),

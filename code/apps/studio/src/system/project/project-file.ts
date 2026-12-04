@@ -20,8 +20,10 @@ namespace ProjectFile {
     | { status: 'cancelled' }
     | { status: 'unchanged' }
 
-  type Manifest = {
-    format: 'mebaco'
+  type ProjectFormat = 'mebaco' | 'mebaco-common-declare'
+
+  type Manifest<Format extends ProjectFormat = ProjectFormat> = {
+    format: Format
     appVersion: string
     schemaGen: number
     apiGen: number
@@ -33,8 +35,8 @@ namespace ProjectFile {
 
   const projectFilters = [{ name: 'Mebaco project', extensions: ['mbc'] }]
 
-  const createManifest = (): Manifest => ({
-    format: 'mebaco',
+  export const createManifest = <Format extends ProjectFormat>(format: Format): Manifest<Format> => ({
+    format,
     appVersion: APP_VERSION,
     schemaGen: SCHEMA_GEN,
     apiGen: API_GEN,
@@ -44,7 +46,7 @@ namespace ProjectFile {
     filePath.toLowerCase().endsWith('.mbc') ? filePath : `${filePath}.mbc`
   )
 
-  const isTreeNode = (value: unknown): value is TreeNode.Node => {
+  export const isTreeNode = (value: unknown): value is TreeNode.Node => {
     if (value == null || typeof value !== 'object') return false
 
     const node = value as Partial<TreeNode.Node>
@@ -59,10 +61,10 @@ namespace ProjectFile {
     )
   }
 
-  const parseManifest = (source: string): Manifest => {
+  export const parseManifest = <Format extends ProjectFormat>(source: string, format: Format): Manifest<Format> => {
     const manifest = JSON.parse(source) as Partial<Manifest> | null
     if (
-      manifest?.format !== 'mebaco'
+      manifest?.format !== format
       || typeof manifest.schemaGen !== 'number'
       || !Number.isSafeInteger(manifest.schemaGen)
       || manifest.schemaGen < 1
@@ -75,11 +77,33 @@ namespace ProjectFile {
 
     return {
       ...manifest,
-      format: manifest.format,
+      format,
       appVersion: String(manifest.appVersion ?? ''),
       schemaGen: manifest.schemaGen,
       apiGen: manifest.apiGen,
     }
+  }
+
+  export const assertCompatible = (manifest: Manifest) => {
+    if (manifest.schemaGen > SCHEMA_GEN) {
+      throw new Error(translate('project.migration.future', { from: manifest.schemaGen, to: SCHEMA_GEN }))
+    }
+    if (manifest.apiGen !== API_GEN) {
+      throw new Error(translate('project.migration.incompatibleApi', { from: manifest.apiGen, to: API_GEN }))
+    }
+  }
+
+  export const readArchive = async (path: string) => JSZip.loadAsync(await TauriFileSystem.readBinaryFile(path))
+
+  export const readProject = async (zip: JSZip) => {
+    const manifestFile = zip.file('manifest.json')
+    const projectFile = zip.file('project.json')
+    if (manifestFile == null || projectFile == null) {
+      throw new Error('Mebaco file is missing required entries.')
+    }
+    const manifest = parseManifest(await manifestFile.async('string'), 'mebaco')
+    assertCompatible(manifest)
+    return { manifest, projectJson: parseProjectJson(await projectFile.async('string')) }
   }
 
   const parseProjectJson = (source: string): ProjectJson => {
@@ -105,7 +129,7 @@ namespace ProjectFile {
     if (!confirmed || !McpUserEditGuard.allows()) return
 
     migrateProjectTree(projectJson.rootNode, manifest.schemaGen, SCHEMA_GEN)
-    zip.file('manifest.json', JSON.stringify({ ...manifest, ...createManifest() }, null, 2))
+    zip.file('manifest.json', JSON.stringify({ ...manifest, ...createManifest('mebaco') }, null, 2))
     zip.file('project.json', JSON.stringify(projectJson, null, 2))
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 
@@ -130,7 +154,7 @@ namespace ProjectFile {
   const writeProject = async (selectedPath: string) => {
     const targetPath = ensureMbcExtension(selectedPath)
     const zip = new JSZip()
-    zip.file('manifest.json', JSON.stringify(createManifest(), null, 2))
+    zip.file('manifest.json', JSON.stringify(createManifest('mebaco'), null, 2))
     zip.file('project.json', JSON.stringify({ rootNode: get(TreeStore.rootNode) } satisfies ProjectJson, null, 2))
     zip.folder('assets')
 
@@ -175,23 +199,8 @@ namespace ProjectFile {
     })
     if (typeof selectedPath !== 'string') return false
 
-    const bytes = await TauriFileSystem.readBinaryFile(selectedPath)
-    const zip = await JSZip.loadAsync(bytes)
-    const manifestFile = zip.file('manifest.json')
-    const projectFile = zip.file('project.json')
-    if (manifestFile == null || projectFile == null) {
-      throw new Error('Mebaco file is missing required entries.')
-    }
-
-    const manifest = parseManifest(await manifestFile.async('string'))
-    const generations = { from: manifest.schemaGen, to: SCHEMA_GEN }
-    if (manifest.schemaGen > SCHEMA_GEN) {
-      throw new Error(translate('project.migration.future', generations))
-    }
-    if (manifest.apiGen !== API_GEN) {
-      throw new Error(translate('project.migration.incompatibleApi', { from: manifest.apiGen, to: API_GEN }))
-    }
-    const projectJson = parseProjectJson(await projectFile.async('string'))
+    const zip = await readArchive(selectedPath)
+    const { manifest, projectJson } = await readProject(zip)
 
     // Recheck after the native dialog and file I/O, before any project state changes.
     if (!McpUserEditGuard.allows()) return false

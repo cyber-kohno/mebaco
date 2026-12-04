@@ -310,16 +310,17 @@ namespace TreeTransferValidator {
       && copiedNode.element.kind !== 'switch'
     ) return 'This element cannot be copied.'
 
-    const visit = (node: TreeNode.Node): string | null => {
-      const error = validateNodeStructure(rootNode, node)
-      if (error != null) return error
-      for (const child of node.children) {
-        const childError = visit(child)
-        if (childError != null) return childError
-      }
-      return null
+    return validateSubtree(rootNode, copiedNode)
+  }
+
+  export const validateSubtree = (rootNode: TreeNode.Node, node: TreeNode.Node): string | null => {
+    const error = validateNodeStructure(rootNode, node)
+    if (error != null) return error
+    for (const child of node.children) {
+      const childError = validateSubtree(rootNode, child)
+      if (childError != null) return childError
     }
-    return visit(copiedNode)
+    return null
   }
 
   export const validateReferenceTargets = (

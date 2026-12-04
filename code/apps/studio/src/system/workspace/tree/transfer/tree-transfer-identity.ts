@@ -352,26 +352,40 @@ namespace TreeTransferIdentity {
     if (!TreeTransferCatalog.isTransferable(sourceNode.element)) {
       throw new Error(`Element '${sourceNode.element.kind}' cannot be copied.`)
     }
+    const rename = copiedName == null ? null : { rootNode, sourceNode, name: copiedName }
+    const copied = copyNodes([sourceNode], firstNodeId, rename)
+    return { node: copied.nodes[0], nextNodeId: copied.nextNodeId, nodeIds: copied.nodeIds }
+  }
 
+  export const copyForest = (
+    sourceNodes: readonly TreeNode.Node[],
+    firstNodeId: number,
+  ) => copyNodes(sourceNodes, firstNodeId, null)
+
+  const copyNodes = (
+    sourceNodes: readonly TreeNode.Node[],
+    firstNodeId: number,
+    rename: { rootNode: TreeNode.Node; sourceNode: TreeNode.Node; name: string } | null,
+  ) => {
     const maps = createMaps()
-    collectIdentities(sourceNode, maps)
+    sourceNodes.forEach((node) => collectIdentities(node, maps))
     const nodeIds = new Map<number, number>()
     let nextNodeId = firstNodeId
 
     const cloneNode = (node: TreeNode.Node, isRoot = false): TreeNode.Node => {
       const nextId = nextNodeId++
       nodeIds.set(node.id, nextId)
-      const sourceElement = sourceNode.element.kind === 'function' && copiedName != null
+      const sourceElement = rename?.sourceNode.element.kind === 'function'
         ? ExpressionReferenceRenamer.rewriteElementReferences(
-            rootNode,
+            rename.rootNode,
             node.id,
-            sourceNode.id,
-            copiedName,
+            rename.sourceNode.id,
+            rename.name,
           ).element
         : node.element
       return {
         id: nextId,
-        element: cloneElement(sourceElement, copiedName, maps, isRoot),
+        element: cloneElement(sourceElement, rename?.name ?? null, maps, isRoot),
         isOpen: node.isOpen,
         disabled: node.disabled,
         children: node.children.map((child) => cloneNode(child)),
@@ -379,7 +393,7 @@ namespace TreeTransferIdentity {
     }
 
     return {
-      node: cloneNode(sourceNode, true),
+      nodes: sourceNodes.map((node) => cloneNode(node, true)),
       nextNodeId,
       nodeIds,
     }

@@ -39,6 +39,9 @@ namespace ReferenceGraph {
     sourceType: ReferenceSourceType
   }
 
+  type ReportUnresolved = (sourceNodeId: number, sourceLabel: string, reference: string) => void
+  const projectReferenceRoots = new Set(['$resource', '$storage', '$transition', '$launch'])
+
   export type Result = {
     canHaveReferences: boolean
     canHaveDependencies: boolean
@@ -407,6 +410,7 @@ namespace ReferenceGraph {
     visibleTypeTargetIds: ReadonlySet<number>,
     references: Map<string, Reference>,
     dependencies: Map<string, SemanticDependency>,
+    reportUnresolved?: ReportUnresolved,
   ) => {
     if (source.trim().length === 0) return
     const sourceFile = TypeScript.createSourceFile(
@@ -418,8 +422,8 @@ namespace ReferenceGraph {
     )
 
     const resolveExpression = (root: string, property: string) => {
+      if (!Object.hasOwn(expressionRoots, root)) return
       const kinds = expressionRoots[root]
-      if (kinds == null) return
       let candidates: readonly Target[]
       switch (root) {
         case '$resource':
@@ -537,6 +541,7 @@ namespace ReferenceGraph {
         default:
           candidates = getCandidates(targets, property, kinds, visibleLoopTargets, 'name')
       }
+      if (candidates.length === 0) reportUnresolved?.(sourceNode.id, sourceLabel, `${root}.${property}`)
       candidates
         .forEach((target) => addReference(
           references,
@@ -617,7 +622,18 @@ namespace ReferenceGraph {
       }
       const member = ExpressionReferenceSyntax.getMember(node)
       if (member != null) resolveExpression(member.root, member.id)
-      if (TypeScript.isIdentifier(node)) resolveCodeParameter(node)
+      if (TypeScript.isIdentifier(node)) {
+        if (reportUnresolved != null && projectReferenceRoots.has(node.text) && isBareValueIdentifier(node)) {
+          const parent = node.parent
+          const directMember = ExpressionReferenceSyntax.getMember(parent)
+          const storageMember = node.text === '$storage' && TypeScript.isPropertyAccessExpression(parent)
+            && ExpressionReferenceSyntax.getMember(parent.parent)?.root === '$storage.keyValue'
+          if ((directMember?.root !== node.text || node.text === '$storage') && !storageMember) {
+            reportUnresolved(sourceNode.id, sourceLabel, node.text)
+          }
+        }
+        resolveCodeParameter(node)
+      }
 
       TypeScript.forEachChild(node, visit)
     }
@@ -639,6 +655,7 @@ namespace ReferenceGraph {
     references: Map<string, Reference>,
     dependencies: Map<string, SemanticDependency>,
     visited: Set<unknown>,
+    reportUnresolved?: ReportUnresolved,
   ) => {
     if (value == null || typeof value === 'boolean' || typeof value === 'number') return
     if (typeof value === 'string') {
@@ -659,6 +676,7 @@ namespace ReferenceGraph {
           references,
           dependencies,
           visited,
+          reportUnresolved,
         )
       } else if (expressionFields.has(key)) {
         analyzeExpression(
@@ -674,6 +692,7 @@ namespace ReferenceGraph {
           visibleTypeTargetIds,
           references,
           dependencies,
+          reportUnresolved,
         )
       }
       return
@@ -696,6 +715,7 @@ namespace ReferenceGraph {
         references,
         dependencies,
         visited,
+        reportUnresolved,
       ))
       return
     }
@@ -716,6 +736,7 @@ namespace ReferenceGraph {
         visibleTypeTargetIds,
         references,
         dependencies,
+        reportUnresolved,
       )
     }
 
@@ -729,18 +750,25 @@ namespace ReferenceGraph {
         typeof child === 'string'
         && child === DefinitionCatalog.getDefinitionId(sourceNode.element)
       ) return
-      const kinds = ignoreDerivedShortcutApp ? undefined : referenceKinds[key]
+      // Signature parameters declare their parameterId, while Style bindings reference one.
+      const declaresParameter = key === 'parameterId' && typeof value.id === 'string'
+      const kinds = ignoreDerivedShortcutApp || !Object.hasOwn(referenceKinds, key) ? undefined : referenceKinds[key]
       if (kinds != null) {
         const values = Array.isArray(child) ? child : [child]
         values
           .filter((candidate): candidate is string => typeof candidate === 'string')
           .forEach((candidate) => {
-            getCandidates(targets, candidate, kinds).forEach((target) => {
+            const matches = getCandidates(targets, candidate, kinds)
+            const label = getReferenceFieldName(sourceNode.element, [...path, key])
+            if (!declaresParameter && candidate.length > 0 && matches.length === 0) {
+              reportUnresolved?.(sourceNode.id, label, `${key} ${candidate}`)
+            }
+            matches.forEach((target) => {
               addReference(
                 references,
                 dependencies,
                 sourceNode,
-                getReferenceFieldName(sourceNode.element, [...path, key]),
+                label,
                 target,
                 'structural',
               )
@@ -762,6 +790,7 @@ namespace ReferenceGraph {
         references,
         dependencies,
         visited,
+        reportUnresolved,
       )
     })
   }
@@ -816,6 +845,7 @@ namespace ReferenceGraph {
 
   const collectEdges = (
     rootNode: TreeNode.Node,
+    reportUnresolved?: ReportUnresolved,
   ): Edges => {
     const propsScopes = createPropsScopes(rootNode)
     const styleParameterScopes = createStyleParameterScopes(rootNode)
@@ -843,6 +873,7 @@ namespace ReferenceGraph {
         references,
         dependencies,
         new Set(),
+        reportUnresolved,
       )
 
       const childLoopTargets = node.element.kind === 'loop'
@@ -877,6 +908,11 @@ namespace ReferenceGraph {
   export const collectSemanticDependencies = (
     rootNode: TreeNode.Node,
   ): readonly SemanticDependency[] => createSnapshot(rootNode).semanticDependencies()
+
+  export const inspectDependencies = (
+    rootNode: TreeNode.Node,
+    reportUnresolved: ReportUnresolved,
+  ): readonly SemanticDependency[] => collectEdges(rootNode, reportUnresolved).dependencies
 
   const selectFromEdges = (
     rootNode: TreeNode.Node,
