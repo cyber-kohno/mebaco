@@ -31,9 +31,11 @@ namespace StyleElementDefinition {
   const states = Style.states
   const create = Style.create
   const getContainerInsertIndex = Style.getContainerInsertIndex
+  type StyleOption = ElementEditSchema.SelectOption & { label: string }
+
   export type CreateSchemaOptions = {
-    reservedNames?: readonly string[]
-    styleOptions?: readonly ElementEditSchema.SelectOption[]
+    styleOptions?: readonly StyleOption[]
+    initialId?: string
     styleCatalog?: StyleParameterCatalog.Catalog
     ownerStyleId?: string
     keyframesOptions?: readonly ElementEditSchema.SelectOption[]
@@ -64,7 +66,8 @@ namespace StyleElementDefinition {
         charset: 'identifier',
         minLength: 1,
         maxLength: 32,
-        reservedNames: options.reservedNames,
+        reservedNames: options.styleOptions?.map((option) => option.label)
+          .filter((id) => id !== options.initialId),
       },
       {
         type: 'text',
@@ -157,8 +160,8 @@ namespace StyleElementDefinition {
   export const getStyleOptions = (
     rootNode: TreeNode.Node,
     excludedNodeId?: number,
-  ): ElementEditSchema.SelectOption[] => {
-    const options: ElementEditSchema.SelectOption[] = []
+  ): StyleOption[] => {
+    const options: StyleOption[] = []
 
     const collect = (node: TreeNode.Node) => {
       if (node.id !== excludedNodeId && node.element.kind === 'style') {
@@ -454,11 +457,6 @@ namespace StyleElementDefinition {
     search: { getIdText: (element) => element.id },
     getContextMenu: (context) => {
       const { action } = ActionMenuState.createFactory()
-      const reservedNames = (context.parentNode?.children ?? [])
-        .filter((node) => node.id !== context.node.id)
-        .map((node) => node.element)
-        .filter((element): element is Element => element.kind === 'style')
-        .map((element) => element.id)
 
       const paramsNode = context.node.children.find((node) => (
         node.element.kind === 'style-params'
@@ -501,7 +499,7 @@ namespace StyleElementDefinition {
             context.node.id,
             context.element,
             createSchema({
-              reservedNames,
+              initialId: context.element.id,
               styleOptions: getStyleOptions(context.rootNode, context.node.id),
               categoryOptions: getCategoryOptions(context.rootNode),
               styleCatalog: StyleParameterCatalog.createCatalog(context.rootNode),

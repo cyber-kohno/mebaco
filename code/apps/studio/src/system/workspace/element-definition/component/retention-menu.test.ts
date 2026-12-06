@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
+import { get } from 'svelte/store'
 import type ActionMenuState from '@system/ui/action-menu/action-menu-state'
 import type TreeNode from '@system/model/tree/tree-node'
 import Block from '@system/model/block/block'
 import BlockElementDefinition from '@system/workspace/element-definition/block/block-element-definition'
 import RetentionElement from '@system/model/component/retention'
+import Style from '@system/model/view/style/style'
+import Styles from '@system/model/declaration/styles'
+import ElementEditSchema from '@system/workspace/element-editor/element-edit-schema'
+import { elementDialogStore } from '@system/workspace/element-editor/element-dialog-store'
+import StyleElementDefinition from '@system/workspace/element-definition/view/style/style-element-definition'
+import StylesElementDefinition from '@system/workspace/element-definition/declaration/styles-element-definition'
+import RetentionActions from '@system/workspace/tree/context-menu/retention-actions'
 import RetentionElementDefinition from './retention-element-definition'
 
 vi.mock('@system/workspace/tree/state', () => ({
@@ -83,5 +91,88 @@ describe('Retention statement menu', () => {
       'Delete',
     ])
     expectStatementMenu(items, 2)
+  })
+})
+
+const createStyleNode = (id: number, name: string) => ({
+  id,
+  element: Style.create(name, [], [], `internal-${id}`),
+  isOpen: true,
+  children: [],
+})
+
+const getStyleIdField = () => {
+  const field = get(elementDialogStore)?.schema.fields.find((field) => field.key === 'id')
+  if (field?.type !== 'text') throw new Error('Missing Style Id field')
+  return field
+}
+
+describe('Style ID validation', () => {
+  it('reserves existing display IDs and uses internal IDs for inherited styles', async () => {
+    const { root, retention, block } = createTree()
+    block.children.push(createStyleNode(4, 'panel'))
+    const menu = RetentionActions.createAddDeclareMenu(retention.id, root)
+    const action = menu.children.find((item) => item.label === 'Style')
+    if (action?.type !== 'action') throw new Error('Missing Style action')
+
+    try {
+      await action.callback()
+      const fields = get(elementDialogStore)?.schema.fields
+      const id = getStyleIdField()
+
+      expect(ElementEditSchema.validateText(id, 'panel')).toBe('Already exists.')
+      expect(ElementEditSchema.validateText(id, 'internal-4')).toBeNull()
+      expect(fields?.find((field) => field.key === 'bases')).toMatchObject({
+        options: [{ value: 'internal-4', label: 'panel' }],
+      })
+    } finally {
+      elementDialogStore.set(null)
+    }
+  })
+
+  it('rejects a shared Style ID already declared in a nested Block', async () => {
+    const { root, block } = createTree()
+    block.children.push(createStyleNode(4, 'panel'))
+    const styles = { id: 5, element: Styles.create(), isOpen: true, children: [] }
+    root.children.push(styles)
+    const action = StylesElementDefinition.definition.getContextMenu({
+      element: styles.element,
+      node: styles,
+      parentNode: root,
+      rootNode: root,
+    }).find((item) => item.label === 'Add style')
+    if (action?.type !== 'action') throw new Error('Missing Add style action')
+
+    try {
+      await action.callback()
+      const id = getStyleIdField()
+      expect(ElementEditSchema.validateText(id, 'panel')).toBe('Already exists.')
+      expect(ElementEditSchema.validateText(id, 'accent')).toBeNull()
+    } finally {
+      elementDialogStore.set(null)
+    }
+  })
+
+  it('rejects a cross-hierarchy rename and lets older duplicates keep their current ID', async () => {
+    const { root, retention, block } = createTree()
+    const style = createStyleNode(4, 'panel')
+    retention.children.push(style)
+    block.children.push(createStyleNode(5, 'panel'), createStyleNode(6, 'accent'))
+    const action = StyleElementDefinition.definition.getContextMenu({
+      element: style.element,
+      node: style,
+      parentNode: retention,
+      rootNode: root,
+    }).find((item) => item.label === 'Modify')
+    if (action?.type !== 'action') throw new Error('Missing Modify action')
+
+    try {
+      await action.callback()
+      const id = getStyleIdField()
+      expect(ElementEditSchema.validateText(id, 'accent')).toBe('Already exists.')
+      expect(ElementEditSchema.validateText(id, 'panel')).toBeNull()
+    } finally {
+      elementDialogStore.set(null)
+    }
   })
 })

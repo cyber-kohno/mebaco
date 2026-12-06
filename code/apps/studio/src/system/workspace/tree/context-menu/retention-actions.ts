@@ -64,8 +64,6 @@ namespace RetentionActions {
       .map((entry) => entry.element.id)
     const objectOptions = TypeCatalog.getObjectOptions(rootNode, parentNodeId)
     const namedTypeOptions = TypeCatalog.getNamedTypeOptions(rootNode, parentNodeId)
-    const styleNames = StyleElement.getStyleOptions(rootNode)
-      .map((option) => option.value)
 
     return parent('Add declare', [
       action('Variable', () => ElementDialog.openCreate(
@@ -87,7 +85,6 @@ namespace RetentionActions {
       action('Style', () => ElementDialog.openCreate(
         parentNodeId,
         StyleElement.createSchema({
-          reservedNames: styleNames,
           styleOptions: StyleElement.getStyleOptions(rootNode),
           categoryOptions: StyleElement.getCategoryOptions(rootNode),
           styleCatalog: StyleParameterCatalog.createCatalog(rootNode),
