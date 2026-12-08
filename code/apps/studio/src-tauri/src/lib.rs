@@ -4,6 +4,8 @@ use tauri::{webview::PageLoadEvent, Manager};
 #[cfg(all(windows, feature = "bundle-runner"))]
 mod bundle_data;
 mod bundle_executable;
+#[cfg(all(windows, bundle_runner_template, not(feature = "bundle-runner")))]
+mod bundle_icon;
 #[cfg(feature = "bundle-runner")]
 mod bundle_runner;
 #[cfg(all(windows, feature = "bundle-runner"))]
@@ -60,6 +62,7 @@ pub fn run() {
                 http_server::http_server_revoke_token,
                 product_info::get_product_info,
                 bundle_executable::bundle_executable_save,
+                bundle_executable::bundle_executable_prepare_icon,
                 client_launch::client_get_startup_launch_request,
                 client_launch::client_create_launcher_shortcut,
                 edit_history::edit_history_record,

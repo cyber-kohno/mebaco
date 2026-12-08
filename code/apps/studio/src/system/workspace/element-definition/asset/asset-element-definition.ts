@@ -3,6 +3,7 @@ import type ElementDefinition from '../element-definition'
 import type ElementEditSchema from '@system/workspace/element-editor/element-edit-schema'
 import ElementDialog from '@system/workspace/element-editor/element-dialog-controller'
 import ActionMenuState from '@system/ui/action-menu/action-menu-state'
+import AssetTreeLabel from '@system/workspace/tree/label/asset/AssetTreeLabel.svelte'
 
 namespace AssetElementDefinition {
   export const names = (children: readonly { element: unknown }[]): string[] => children.flatMap(({ element }) => {
@@ -34,7 +35,7 @@ namespace AssetElementDefinition {
 
   export const definition = {
     kind: 'asset',
-    treeLabel: { type: 'static', kindText: 'Asset', tone: 'manager', getValueText: (element) => element.id },
+    treeLabel: { type: 'component', Component: AssetTreeLabel },
     search: { getIdText: (element) => element.id },
     getContextMenu: (context) => {
       const { action } = ActionMenuState.createFactory()

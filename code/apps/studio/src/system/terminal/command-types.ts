@@ -34,7 +34,7 @@ export type CommandDefinition = {
   label: string
   description: string
   isAvailable?: (context: CommandContext) => boolean
-  complete?: (context: CommandContext, args: readonly string[]) => readonly CommandCompletion[]
+  complete?: (context: CommandContext, args: readonly string[], prefix?: string) => readonly CommandCompletion[]
   execute: (context: CommandContext, args: readonly string[]) => void | Promise<void>
 }
 

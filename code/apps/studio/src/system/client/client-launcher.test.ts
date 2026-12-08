@@ -22,6 +22,7 @@ import ClientLauncher from './client-launcher'
 const installedPackage = {
   module: {
     launchers: [{ launcherId: 'launcher-uuid', id: 'main', appId: 'app-uuid' }],
+    resources: [],
   },
   resourcePaths: { 'resource-uuid': 'C:\\data' },
 } as unknown as ClientPackage.Installed
@@ -68,6 +69,25 @@ describe('ClientLauncher', () => {
 
     expect(result.status).toBe('invalid')
     expect(mocks.analyzeLauncher).not.toHaveBeenCalled()
+    expect(mocks.previewOpen).not.toHaveBeenCalled()
+  })
+
+  it('opens the only Launcher automatically in direct-launch mode', async () => {
+    expect(await ClientLauncher.openDirect(installedPackage)).toEqual({ status: 'opened' })
+    expect(mocks.previewOpen).toHaveBeenCalledWith(expect.objectContaining({ launcherId: 'launcher-uuid' }))
+  })
+
+  it('rejects a direct-launch package with a Resource before opening', async () => {
+    const withResource: ClientPackage.Installed = {
+      ...installedPackage,
+      module: {
+        ...installedPackage.module,
+        resources: [{ kind: 'text-resource', resourceId: 'resource-uuid', id: 'input', access: 'read' }],
+      },
+    }
+    expect(await ClientLauncher.openDirect(withResource)).toEqual({
+      status: 'invalid', message: 'Direct launch requires a Launcher with no Resource dependencies.',
+    })
     expect(mocks.previewOpen).not.toHaveBeenCalled()
   })
 })

@@ -4,6 +4,7 @@ namespace Bundle {
     kind: Kind
     bundleId: string
     id: string
+    name?: string
     launcherIds: string[]
     revision?: {
       generation: number

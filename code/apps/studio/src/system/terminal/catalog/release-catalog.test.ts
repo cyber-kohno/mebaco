@@ -95,10 +95,84 @@ describe('release catalog', () => {
       commandContext.rootNode,
       expect.objectContaining({ id: 'desktop' }),
       'exe',
+      { iconId: undefined, directLaunch: false },
     )
     expect(commandContext.appendOutput).toHaveBeenLastCalledWith(
       'success', 'Windows executable saved as desktop.exe.',
     )
+  })
+
+  it('offers --icon after --exe and completes file Asset IDs as its value', () => {
+    const command = createReleaseCatalog()
+    const commandContext = context()
+    commandContext.rootNode.children.push({
+      id: 3, isOpen: true, element: { kind: 'common' }, children: [{
+        id: 4, isOpen: true, element: { kind: 'assets' }, children: [
+          {
+            id: 5, isOpen: true, children: [],
+            element: {
+              kind: 'asset', id: 'product', assetId: 'asset-uuid', type: 'file',
+              content: { name: 'product.png', hash: 'hash', directories: [], files: [{ path: 'product.png', hash: 'hash', size: 20 }] },
+            },
+          },
+          {
+            id: 6, isOpen: true, children: [],
+            element: { kind: 'asset', id: 'empty', assetId: 'empty-uuid', type: 'file', content: null },
+          },
+        ],
+      }],
+    })
+    expect(command.complete?.(commandContext, ['desktop', '--'], '--')?.map(({ label }) => label)).toEqual(['--exe'])
+    expect(command.complete?.(commandContext, ['desktop', '--exe', '--i'], '--i')).toContainEqual(
+      { label: '--icon', detail: 'Executable icon Asset ID', insertText: 'release desktop --exe --icon ' },
+    )
+    expect(command.complete?.(commandContext, ['desktop', '--exe', '--icon', 'pro'], 'pro')).toEqual([
+      { label: 'product', detail: 'product.png', insertText: 'release desktop --exe --icon product' },
+    ])
+    expect(command.complete?.(commandContext, ['desktop', '--exe', '--'], '--')?.map(({ label }) => label))
+      .toEqual(['--icon', '--direct-launch'])
+    expect(command.complete?.(commandContext, ['desktop', '--exe', '--icon', 'product', '--'], '--')?.map(({ label }) => label))
+      .toEqual(['--direct-launch'])
+    expect(command.complete?.(commandContext, ['desktop', '--exe', '--direct-launch', '--'], '--')?.map(({ label }) => label))
+      .toEqual(['--icon'])
+  })
+
+  it.each([
+    ['--exe', '--icon', 'product'],
+    ['--icon', 'product', '--exe'],
+  ])('exports with the icon when given %s %s %s', async (...flags) => {
+    mocks.save.mockResolvedValue({ status: 'saved', fileName: 'desktop.exe' })
+    const commandContext = context()
+    await createReleaseCatalog().execute(commandContext, ['desktop', ...flags])
+    expect(mocks.save).toHaveBeenCalledWith(
+      commandContext.rootNode, expect.objectContaining({ id: 'desktop' }), 'exe', { iconId: 'product', directLaunch: false },
+    )
+  })
+
+  it('rejects --icon without --exe before exporting', async () => {
+    const commandContext = context()
+    await createReleaseCatalog().execute(commandContext, ['desktop', '--icon', 'product'])
+    expect(mocks.save).not.toHaveBeenCalled()
+    expect(commandContext.appendOutput).toHaveBeenLastCalledWith('warning', '--icon requires --exe.')
+  })
+
+  it.each([
+    [['--exe', '--direct-launch'], undefined],
+    [['--direct-launch', '--icon', 'product', '--exe'], 'product'],
+  ] as const)('exports a direct-launch executable with %j', async (flags, iconId) => {
+    mocks.save.mockResolvedValue({ status: 'saved', fileName: 'desktop.exe' })
+    const commandContext = context()
+    await createReleaseCatalog().execute(commandContext, ['desktop', ...flags])
+    expect(mocks.save).toHaveBeenCalledWith(
+      commandContext.rootNode, expect.objectContaining({ id: 'desktop' }), 'exe', { iconId, directLaunch: true },
+    )
+  })
+
+  it('rejects --direct-launch without --exe before exporting', async () => {
+    const commandContext = context()
+    await createReleaseCatalog().execute(commandContext, ['desktop', '--direct-launch'])
+    expect(mocks.save).not.toHaveBeenCalled()
+    expect(commandContext.appendOutput).toHaveBeenLastCalledWith('warning', '--direct-launch requires --exe.')
   })
 
   it('does not release a project that has never been saved', async () => {

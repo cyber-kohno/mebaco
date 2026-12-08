@@ -5,6 +5,8 @@ import type Bundle from '@system/model/release/bundle'
 import Asset from '@system/model/asset/asset'
 import AssetContent from '../asset-content'
 import ClientPackage from '@system/client/client-package'
+import { invoke } from '@tauri-apps/api/core'
+import { save } from '@tauri-apps/plugin-dialog'
 
 vi.mock('@system/model/validation/expression/source-catalog', () => ({
   ExpressionSourceCatalog: { isVerificationCandidate: () => false },
@@ -14,6 +16,7 @@ vi.mock('@system/application/validation/expression', () => ({
 }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn() }))
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: vi.fn() }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 
 import ReleasePackage from './release-package'
 
@@ -86,13 +89,78 @@ describe('Release Package archive', () => {
     expect(moduleJson.common.children[0].children).toHaveLength(1)
     expect(await zip.file(`assets/${asset.assetId}/icon.png`)?.async('uint8array')).toEqual(bytes)
     const parsed = await ClientPackage.parse('desktop.mbcapp', archive.bytes)
+    expect(parsed.manifest.bundle).not.toHaveProperty('name')
     expect(parsed.assetContents?.get(content.hash)).toEqual(bytes)
     expect(JSON.stringify(moduleJson)).not.toContain('"kind":"release"')
+
+    vi.mocked(invoke).mockRejectedValueOnce('Invalid PNG.')
+    expect(await ReleasePackage.save(root, bundle, 'exe', { iconId: 'icon' })).toEqual({
+      status: 'invalid', errors: ["Icon Asset 'icon': Invalid PNG."],
+    })
+    expect(save).not.toHaveBeenCalled()
+
+    const preparedIcon = Uint8Array.of(1, 2, 3)
+    bundle.name = 'デスクトップ アプリ'
+    vi.mocked(invoke).mockResolvedValueOnce(preparedIcon.buffer).mockResolvedValueOnce('desktop.exe')
+    vi.mocked(save).mockResolvedValueOnce('C:\\desktop.exe')
+    expect(await ReleasePackage.save(root, bundle, 'exe', { iconId: 'icon', directLaunch: true })).toEqual({ status: 'saved', fileName: 'desktop.exe' })
+    expect(invoke).toHaveBeenLastCalledWith('bundle_executable_save', expect.any(Uint8Array), {
+      headers: { 'bundle-id': 'bundle-id', 'bundle-output-path': 'C%3A%5Cdesktop.exe', 'bundle-icon-length': '3' },
+    })
+    const output = vi.mocked(invoke).mock.lastCall?.[1] as Uint8Array
+    expect(output.slice(-3)).toEqual(preparedIcon)
+    const directPackage = await ClientPackage.parse('application.mbcapp', output.slice(0, -3))
+    expect(directPackage.manifest.startup).toBe('direct-launch')
+    expect(directPackage.manifest.bundle.name).toBe('デスクトップ アプリ')
+    expect(directPackage.module.bundle).toEqual(parsed.module.bundle)
+    expect(directPackage.manifest.bundle.contentHash).toBe(parsed.manifest.bundle.contentHash)
+    expect(parsed.manifest.startup).toBeUndefined()
 
     asset.content = await AssetContent.create('file', 'icon.png', new Map([['icon.png', Uint8Array.of(10)]]), [], AssetContent.project())
     const staleArchive = await ReleasePackage.createArchive(root, bundle)
     expect('errors' in staleArchive ? staleArchive.errors : []).toContain(
       "Bundle 'desktop' has changed since Revision 1 was built. Run 'build desktop' before releasing.",
     )
+  })
+
+  it.each([
+    ['multiple Launchers', 'Direct launch requires exactly one Launcher in the Bundle.'],
+    ['a Resource imported by a transition target', 'Direct launch requires a Launcher with no Resource dependencies.'],
+  ] as const)('rejects %s before showing the save dialog', async (condition, error) => {
+    vi.mocked(save).mockClear()
+    const launcher: TreeNode.Node['element'] = {
+      kind: 'launcher', id: 'main', launcherId: 'main-launcher', appId: 'main-app', argumentBindings: [],
+    }
+    const makeApp = (id: number, appId: string, imports: TreeNode.Node[]) => node(id, { kind: 'app', id: appId, appId }, [
+      node(id + 1, { kind: 'entry', componentId: appId, propBindings: [] }),
+      node(id + 2, { kind: 'declares' }, [node(id + 3, { kind: 'components' }, [
+        node(id + 4, { kind: 'component', id: 'Main', componentId: appId }),
+      ])]),
+      node(id + 5, { kind: 'imports' }, imports),
+    ])
+    const multiple = condition === 'multiple Launchers'
+    const launchers = [node(3, launcher)]
+    if (multiple) launchers.push(node(4, { ...launcher, id: 'second', launcherId: 'second-launcher' }))
+    const root = node(1, { kind: 'project' }, [
+      node(2, { kind: 'launchers' }, launchers),
+      node(5, { kind: 'apps' }, [
+        makeApp(10, 'main-app', multiple ? [] : [node(16, { kind: 'transitions', appIds: ['target-app'] })]),
+        makeApp(20, 'target-app', [node(26, { kind: 'resource-imports', resourceIds: ['target-resource'] })]),
+      ]),
+      node(30, { kind: 'common' }, [node(31, { kind: 'resources' }, [
+        node(32, { kind: 'text-resource', id: 'input', resourceId: 'target-resource', access: 'read' }),
+      ])]),
+    ])
+    const bundle: Bundle.Element = {
+      kind: 'bundle', id: 'desktop', bundleId: 'bundle-id',
+      launcherIds: multiple ? ['main-launcher', 'second-launcher'] : ['main-launcher'],
+    }
+    const candidate = await ReleasePackage.createRevisionCandidate(root, bundle)
+    if ('errors' in candidate) throw new Error(candidate.errors.join('\n'))
+    bundle.revision = { generation: 1, contentHash: candidate.contentHash, builtAt: '2026-09-09T00:00:00.000Z' }
+    expect(await ReleasePackage.save(root, bundle, 'exe', { directLaunch: true })).toEqual({
+      status: 'invalid', errors: [error],
+    })
+    expect(save).not.toHaveBeenCalled()
   })
 })

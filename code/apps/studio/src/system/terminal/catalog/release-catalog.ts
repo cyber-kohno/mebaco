@@ -5,6 +5,35 @@ import { get } from 'svelte/store'
 import { developScreenStore } from '@system/workspace/screen'
 import { appAreaStore } from '@system/application/navigation'
 import ProjectSession from '../../project/project-session-store'
+import { getIconAssets } from '../../project/release/release-icon'
+
+const parseOptions = (args: readonly string[], completing = false) => {
+  let executable = false
+  let directLaunch = false
+  let iconId: string | undefined
+  let needsIconId = false
+  for (const arg of args) {
+    if (needsIconId) {
+      if (arg.trim() === '' || arg.startsWith('--')) return { error: '--icon requires an Asset ID.' } as const
+      iconId = arg
+      needsIconId = false
+    } else if (arg === '--exe' && !executable) {
+      executable = true
+    } else if (arg === '--direct-launch' && !directLaunch) {
+      directLaunch = true
+    } else if (arg === '--icon' && iconId == null) {
+      needsIconId = true
+    } else {
+      return { error: `Unknown or repeated release option: ${arg}` } as const
+    }
+  }
+  if (!completing) {
+    if (needsIconId) return { error: '--icon requires an Asset ID.' } as const
+    if (iconId != null && !executable) return { error: '--icon requires --exe.' } as const
+    if (directLaunch && !executable) return { error: '--direct-launch requires --exe.' } as const
+  }
+  return { executable, directLaunch, iconId, needsIconId } as const
+}
 
 const collectBundles = (
   context: CommandContext,
@@ -26,13 +55,32 @@ const createReleaseCatalog = (): CommandDefinition => ({
     get(appAreaStore) === 'develop'
     && get(developScreenStore) === 'workspace'
   ),
-  complete: (context, args) => {
+  complete: (context, args, prefix = '') => {
     const bundles = collectBundles(context)
-    const bundleId = args[0]
-    if (bundles.some((bundle) => bundle.id === bundleId) && args.length <= 2) {
-      return [{ label: '--exe', detail: 'Windows x64 executable', insertText: `release ${bundleId} --exe` }]
+    const entered = prefix === '' ? args : args.slice(0, -1)
+    const [bundleId, ...flags] = entered
+    if (bundles.some((bundle) => bundle.id === bundleId)) {
+      const options = parseOptions(flags, true)
+      if ('error' in options) return []
+      const input = ['release', bundleId, ...flags].join(' ')
+      if (options.needsIconId) {
+        return getIconAssets(context.rootNode).map(({ element }) => ({
+          label: element.id,
+          detail: element.content?.name,
+          insertText: `${input} ${element.id}`,
+        }))
+      }
+      if (!options.executable) return [{ label: '--exe', detail: 'Windows x64 executable', insertText: `${input} --exe` }]
+      const candidates = []
+      if (options.iconId == null) {
+        candidates.push({ label: '--icon', detail: 'Executable icon Asset ID', insertText: `${input} --icon ` })
+      }
+      if (!options.directLaunch) {
+        candidates.push({ label: '--direct-launch', detail: 'Open the only Launcher on startup', insertText: `${input} --direct-launch` })
+      }
+      return candidates
     }
-    if (args.length > 1) return []
+    if (entered.length > 0) return []
     return bundles.map((bundle) => ({
       label: bundle.id,
       detail: `${bundle.launcherIds.length} Launcher${bundle.launcherIds.length === 1 ? '' : 's'}`,
@@ -40,11 +88,16 @@ const createReleaseCatalog = (): CommandDefinition => ({
     }))
   },
   execute: async (context, args) => {
-    const executable = args.length === 2 && args[1] === '--exe'
-    if ((args.length !== 1 && !executable) || !args[0]?.trim() || args[0].startsWith('--')) {
-      context.appendOutput('warning', 'Usage: release <bundle-id> [--exe]')
+    if (!args[0]?.trim() || args[0].startsWith('--')) {
+      context.appendOutput('warning', 'Usage: release <bundle-id> [--exe [--icon <asset-id>] [--direct-launch]]')
       return
     }
+    const options = parseOptions(args.slice(1))
+    if (options.error != null) {
+      context.appendOutput('warning', options.error)
+      return
+    }
+    const { executable, directLaunch, iconId } = options
     const bundleId = args[0].trim()
     const bundle = collectBundles(context).find((candidate) => candidate.id === bundleId)
     if (bundle == null) {
@@ -71,7 +124,7 @@ const createReleaseCatalog = (): CommandDefinition => ({
     context.appendOutput('normal', `Validating Bundle '${bundle.id}'...`)
     try {
       const result = executable
-        ? await ReleasePackage.save(context.rootNode, bundle, 'exe')
+        ? await ReleasePackage.save(context.rootNode, bundle, 'exe', { iconId, directLaunch })
         : await ReleasePackage.save(context.rootNode, bundle)
       if (result.status === 'cancelled') {
         context.appendOutput('normal', 'Release cancelled.')

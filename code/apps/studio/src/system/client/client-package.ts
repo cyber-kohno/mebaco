@@ -54,9 +54,11 @@ namespace ClientPackage {
       || typeof value.schemaGen !== 'number'
       || typeof value.apiGen !== 'number'
       || typeof value.createdAt !== 'string'
+      || (value.startup !== undefined && value.startup !== 'direct-launch')
       || !isRecord(value.bundle)
       || typeof value.bundle.bundleId !== 'string'
       || typeof value.bundle.id !== 'string'
+      || (value.bundle.name !== undefined && typeof value.bundle.name !== 'string')
       || !Number.isInteger(value.bundle.generation)
       || (value.bundle.generation as number) < 1
       || typeof value.bundle.contentHash !== 'string'

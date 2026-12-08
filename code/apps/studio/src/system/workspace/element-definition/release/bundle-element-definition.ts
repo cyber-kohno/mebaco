@@ -36,6 +36,17 @@ namespace BundleElementDefinition {
     }
   }
 
+  const applyValues = (element: Bundle.Element, values: Readonly<Record<string, string>>): Bundle.Element => {
+    const { name: _oldName, ...bundle } = element
+    const name = values.name?.trim()
+    return {
+      ...bundle,
+      id: values.id,
+      launcherIds: parseLauncherIds(values.launcherIds),
+      ...(name ? { name } : {}),
+    }
+  }
+
   export const createSchema = (
     rootNode: TreeNode.Node,
     reservedNames: readonly string[] = [],
@@ -50,6 +61,9 @@ namespace BundleElementDefinition {
       {
         type: 'text', tab: 'targets', key: 'id', label: 'Id', width: 'id', required: true,
         charset: 'identifier', minLength: 1, maxLength: 32, reservedNames,
+      },
+      {
+        type: 'text', tab: 'targets', key: 'name', label: 'Display name', width: 'id', maxLength: 64,
       },
       {
         type: 'bundleDefinition', tab: 'targets', key: 'launcherIds', label: 'Launchers',
@@ -68,20 +82,14 @@ namespace BundleElementDefinition {
     createPreview: () => Bundle.create('...'),
     getInitialValues: (element) => ({
       id: element.id,
+      name: element.name ?? '',
       launcherIds: JSON.stringify(element.launcherIds),
       generation: element.revision == null ? '' : String(element.revision.generation),
       contentHash: element.revision?.contentHash ?? '',
       builtAt: element.revision?.builtAt ?? '',
     }),
-    create: (values) => ({
-      ...Bundle.create(values.id),
-      launcherIds: parseLauncherIds(values.launcherIds),
-    }),
-    update: (element, values) => ({
-      ...element,
-      id: values.id,
-      launcherIds: parseLauncherIds(values.launcherIds),
-    }),
+    create: (values) => applyValues(Bundle.create(values.id), values),
+    update: applyValues,
   })
 
   export const definition = {

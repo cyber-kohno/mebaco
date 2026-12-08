@@ -2,6 +2,7 @@ import ClientPackage from './client-package'
 import ResourcePathValidator from '@system/runtime/resource/resource-path-validator'
 import PreviewController from '../runtime/preview/preview-controller'
 import type ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
+import { ReleaseBundle } from '@system/project/release/bundle'
 
 namespace ClientLauncher {
   export type ResourceValidation = (
@@ -59,6 +60,13 @@ namespace ClientLauncher {
     return opened
       ? { status: 'opened' }
       : { status: 'invalid', message: 'The selected Launcher could not be opened.' }
+  }
+
+  export const openDirect = async (installedPackage: ClientPackage.Installed): Promise<Result> => {
+    const { launchers, resources } = installedPackage.module
+    const message = ReleaseBundle.getDirectLaunchError(launchers.length, resources.length)
+    if (message != null) return { status: 'invalid', message }
+    return open(installedPackage, launchers[0].launcherId)
   }
 }
 

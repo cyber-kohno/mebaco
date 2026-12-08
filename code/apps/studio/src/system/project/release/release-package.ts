@@ -11,6 +11,7 @@ import TauriFileSystem from '../../infra/tauri/filesystem'
 import ReleaseContentHash from './release-content-hash'
 import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 import AssetContent from '../asset-content'
+import { prepareReleaseIcon } from './release-icon'
 
 namespace ReleasePackage {
   export type SaveResult =
@@ -25,9 +26,11 @@ namespace ReleasePackage {
     schemaGen: number
     apiGen: number
     createdAt: string
+    startup?: 'direct-launch'
     bundle: {
       bundleId: string
       id: string
+      name?: string
       generation: number
       contentHash: string
       builtAt: string
@@ -138,6 +141,7 @@ namespace ReleasePackage {
   export const createArchive = async (
     rootNode: TreeNode.Node,
     bundle: Bundle.Element,
+    directLaunch = false,
   ): Promise<{ bytes: Uint8Array; analysis: ReleaseBundle.Analysis } | { errors: readonly string[] }> => {
     const candidate = await createRevisionCandidate(rootNode, bundle)
     if ('errors' in candidate) return candidate
@@ -147,6 +151,11 @@ namespace ReleasePackage {
     if (candidate.contentHash !== bundle.revision.contentHash) {
       return { errors: [`Bundle '${bundle.id}' has changed since Revision ${bundle.revision.generation} was built. Run 'build ${bundle.id}' before releasing.`] }
     }
+    if (directLaunch) {
+      const error = ReleaseBundle.getDirectLaunchError(candidate.analysis.launchers.length, candidate.analysis.resources.length)
+      if (error != null) return { errors: [error] }
+    }
+    const name = bundle.name?.trim()
     const manifest: Manifest = {
       format: 'mebaco-app',
       formatVersion: 1,
@@ -154,9 +163,11 @@ namespace ReleasePackage {
       schemaGen: SCHEMA_GEN,
       apiGen: API_GEN,
       createdAt: new Date().toISOString(),
+      ...(directLaunch ? { startup: 'direct-launch' } : {}),
       bundle: {
         bundleId: bundle.bundleId,
         id: bundle.id,
+        ...(name ? { name } : {}),
         generation: bundle.revision.generation,
         contentHash: bundle.revision.contentHash,
         builtAt: bundle.revision.builtAt,
@@ -178,9 +189,25 @@ namespace ReleasePackage {
     rootNode: TreeNode.Node,
     bundle: Bundle.Element,
     format: 'package' | 'exe' = 'package',
+    { iconId, directLaunch = false }: { iconId?: string; directLaunch?: boolean } = {},
   ): Promise<SaveResult> => {
-    const archive = await createArchive(rootNode, bundle)
+    if (format !== 'exe' && (iconId != null || directLaunch)) {
+      return { status: 'invalid', errors: [`${directLaunch ? '--direct-launch' : '--icon'} requires --exe.`] }
+    }
+    const archive = await createArchive(rootNode, bundle, directLaunch)
     if ('errors' in archive) return { status: 'invalid', errors: archive.errors }
+
+    let icon: Uint8Array | undefined
+    if (iconId != null) {
+      try {
+        icon = await prepareReleaseIcon(rootNode, iconId)
+      } catch (error) {
+        return {
+          status: 'invalid',
+          errors: [`Icon Asset '${iconId}': ${error instanceof Error ? error.message : String(error)}`],
+        }
+      }
+    }
 
     const extension = format === 'exe' ? 'exe' : 'mbcapp'
     const label = format === 'exe' ? 'Windows Executable' : 'Mebaco Application Package'
@@ -192,10 +219,17 @@ namespace ReleasePackage {
     if (selectedPath == null) return { status: 'cancelled' }
 
     if (format === 'exe') {
-      const fileName = await invoke<string>('bundle_executable_save', archive.bytes, {
+      let bytes = archive.bytes
+      if (icon != null) {
+        bytes = new Uint8Array(archive.bytes.length + icon.length)
+        bytes.set(archive.bytes)
+        bytes.set(icon, archive.bytes.length)
+      }
+      const fileName = await invoke<string>('bundle_executable_save', bytes, {
         headers: {
           'bundle-id': bundle.bundleId,
           'bundle-output-path': encodeURIComponent(selectedPath),
+          ...(icon == null ? {} : { 'bundle-icon-length': String(icon.length) }),
         },
       })
       return { status: 'saved', fileName }

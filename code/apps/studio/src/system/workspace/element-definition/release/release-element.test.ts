@@ -42,6 +42,8 @@ describe('Release element structure', () => {
     ])
     expect(schema.fields.find((field) => field.key === 'id'))
       .toMatchObject({ tab: 'targets' })
+    expect(schema.fields.find((field) => field.key === 'name'))
+      .toMatchObject({ tab: 'targets', label: 'Display name' })
     expect(schema.fields.find((field) => field.key === 'launcherIds'))
       .toMatchObject({ tab: 'targets' })
     expect(schema.fields.find((field) => field.key === 'generation'))
@@ -50,5 +52,20 @@ describe('Release element structure', () => {
       .toMatchObject({ tab: 'revision', readOnly: true })
     expect(schema.fields.find((field) => field.key === 'builtAt'))
       .toMatchObject({ tab: 'revision', readOnly: true })
+  })
+
+  it('only persists a nonblank Bundle display name', () => {
+    const schema = BundleElementDefinition.createSchema(ProjectTreeFactory.createRootNode())
+    const values = { id: 'desktop', launcherIds: '[]' }
+    const unnamed = schema.create(values)
+    expect(unnamed).not.toHaveProperty('name')
+    expect(schema.getInitialValues(unnamed).name).toBe('')
+
+    const named = schema.update(unnamed, { ...values, name: '  デスクトップ アプリ  ' })
+    expect(named.name).toBe('デスクトップ アプリ')
+    expect(schema.getInitialValues(named).name).toBe('デスクトップ アプリ')
+    const cleared = schema.update(named, { ...values, name: '  ' })
+    expect(cleared).toEqual(unnamed)
+    expect(cleared).not.toHaveProperty('name')
   })
 })

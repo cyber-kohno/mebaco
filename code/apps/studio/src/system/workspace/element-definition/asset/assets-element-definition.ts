@@ -7,7 +7,7 @@ import AssetElementDefinition from './asset-element-definition'
 namespace AssetsElementDefinition {
   export const definition = {
     kind: 'assets',
-    treeLabel: { type: 'static', kindText: 'Assets', tone: 'manager' },
+    treeLabel: { type: 'static', kindText: 'Assets', tone: 'folder' },
     getContextMenu: (context) => {
       const { action } = ActionMenuState.createFactory()
       return [action('Add Asset', () => ElementDialog.openCreate(

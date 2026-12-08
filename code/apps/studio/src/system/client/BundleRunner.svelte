@@ -21,6 +21,7 @@
   setContext('standalone-bundle', true)
   const runtimeSession = RuntimeSessionStore.store
   let installedPackage = $state.raw<ClientPackage.Installed | null>(null)
+  const directLaunch = $derived(installedPackage?.manifest.startup === 'direct-launch')
   let startupError = $state('')
   let shortcutError = $state('')
   let initialLauncherId = $state<string | null>(null)
@@ -33,26 +34,33 @@
 
   const load = async () => {
     try {
-      const [archive, profile, shortcut] = await Promise.all([
+      const [archive, profile] = await Promise.all([
         invoke<ArrayBuffer>('bundle_archive'),
         invoke<Profile>('bundle_profile'),
-        invoke<ShortcutLaunch | null>('bundle_startup_launch'),
       ])
       const parsed = await ClientPackage.parse('application.mbcapp', archive)
       const manifest = parsed.manifest
       if (profile.bundleId !== manifest.bundle.bundleId) {
         throw new Error('The application data does not match the embedded Bundle.')
       }
-      await getCurrentWindow().setTitle(manifest.bundle.id)
+      const displayName = manifest.bundle.name?.trim() || manifest.bundle.id
+      await getCurrentWindow().setTitle(displayName)
       dataFolder = profile.dataFolder
       const loaded: ClientPackage.Installed = {
         ...parsed,
         installationId: profile.bundleId,
-        displayName: manifest.bundle.id,
+        displayName,
         installedAt: manifest.createdAt,
         updatedAt: manifest.createdAt,
         resourcePaths: profile.resourcePaths,
       }
+      if (manifest.startup === 'direct-launch') {
+        const result = await ClientLauncher.openDirect(loaded)
+        if (result.status === 'invalid') throw new Error(result.message)
+        installedPackage = loaded
+        return
+      }
+      const shortcut = await invoke<ShortcutLaunch | null>('bundle_startup_launch')
       if (shortcut != null) {
         if (shortcut.bundleId !== profile.bundleId) {
           shortcutError = 'This shortcut belongs to a different application.'
@@ -85,7 +93,7 @@
   }
 
   const refreshOnFocus = () => {
-    if (installedPackage == null || choosing) return
+    if (installedPackage == null || directLaunch || choosing) return
     void refreshProfile().catch((error) => {
       if (!writeError) folderError = String(error)
     })
@@ -141,24 +149,26 @@
 <svelte:window onfocus={refreshOnFocus} />
 
 {#if installedPackage != null}
-  <div class="setup" hidden={$runtimeSession != null} inert={$runtimeSession != null}>
-    <LaunchSetup {installedPackage} {setResourcePath} {initialLauncherId} {saveShortcut} {beforeLaunch}>
-      {#snippet dataLocation()}
-        <div class="data-location">
-          <span>Data folder</span>
-          <code>{dataFolder}</code>
-          <button type="button" disabled={choosing} onclick={() => { void changeDataFolder() }}>Change folder</button>
-        </div>
-        {#if writeError || folderError}
-          <p class="data-error" role="alert">{writeError || folderError}</p>
-        {/if}
-        {#if shortcutError}
-          <p class="data-error" role="alert">{shortcutError}</p>
-        {/if}
-      {/snippet}
-    </LaunchSetup>
-  </div>
-  <ApplicationRuntimeScreen />
+  {#if !directLaunch}
+    <div class="setup" hidden={$runtimeSession != null} inert={$runtimeSession != null}>
+      <LaunchSetup {installedPackage} {setResourcePath} {initialLauncherId} {saveShortcut} {beforeLaunch}>
+        {#snippet dataLocation()}
+          <div class="data-location">
+            <span>Data folder</span>
+            <code>{dataFolder}</code>
+            <button type="button" disabled={choosing} onclick={() => { void changeDataFolder() }}>Change folder</button>
+          </div>
+          {#if writeError || folderError}
+            <p class="data-error" role="alert">{writeError || folderError}</p>
+          {/if}
+          {#if shortcutError}
+            <p class="data-error" role="alert">{shortcutError}</p>
+          {/if}
+        {/snippet}
+      </LaunchSetup>
+    </div>
+  {/if}
+  <ApplicationRuntimeScreen hideHeader={directLaunch} />
   <ToastLayer />
 {:else}
   <section class="startup" aria-live="polite">

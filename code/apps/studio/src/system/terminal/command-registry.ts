@@ -59,7 +59,7 @@ namespace CommandRegistry {
     ))
     if (command?.complete == null) return []
     const argumentPrefix = /\s$/.test(query) ? '' : (tokens[tokens.length - 1] ?? '')
-    const completions = command.complete(context, tokens.slice(1))
+    const completions = command.complete(context, tokens.slice(1), argumentPrefix)
     if (completions.some((completion) => (
       completion.insertText.trim().toLowerCase() === query.trim().toLowerCase()
     ))) return []

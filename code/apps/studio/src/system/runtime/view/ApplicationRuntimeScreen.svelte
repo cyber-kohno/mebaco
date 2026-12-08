@@ -4,6 +4,7 @@
   import RuntimeSessionView from './RuntimeSessionView.svelte'
   import { translatorStore } from '@system/application/localization'
 
+  let { hideHeader = false }: { hideHeader?: boolean } = $props()
   const sessionStore = RuntimeSessionStore.store
   const sessions = RuntimeSessionStore.sessions
 </script>
@@ -11,13 +12,15 @@
 {#each $sessions.filter((session) => session.kind === 'application') as session (session.id)}
   {#if session.presentation?.type === 'application'}
     <section hidden={$sessionStore?.id !== session.id} inert={$sessionStore?.id !== session.id} class="application-runtime" aria-label={$translatorStore('runtime.application.label')}>
-      <header class="application-header">
-        <strong>{session.presentation.title}</strong>
-        <button type="button" onclick={() => RuntimeSessionStore.close(session.id)}>
-          <LogOut size={16} />
-          {$translatorStore('runtime.application.exit')}
-        </button>
-      </header>
+      {#if !hideHeader}
+        <header class="application-header">
+          <strong>{session.presentation.title}</strong>
+          <button type="button" onclick={() => RuntimeSessionStore.close(session.id)}>
+            <LogOut size={16} />
+            {$translatorStore('runtime.application.exit')}
+          </button>
+        </header>
+      {/if}
       <div class="application-body">
         {#key session.revision}
           <RuntimeSessionView {session} />

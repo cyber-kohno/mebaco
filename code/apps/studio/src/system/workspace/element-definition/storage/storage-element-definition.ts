@@ -9,7 +9,7 @@ import Storage from '@system/model/storage/storage'
 namespace StorageElementDefinition {
   export const definition = {
     kind: 'storage',
-    treeLabel: { type: 'static', kindText: 'Storage', tone: 'manager' },
+    treeLabel: { type: 'static', kindText: 'Storage', tone: 'folder' },
     getContextMenu: (context) => {
       const { action } = ActionMenuState.createFactory()
       const reservedNames = context.node.children.flatMap((node) => (

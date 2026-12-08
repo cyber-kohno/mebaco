@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+import { render } from 'svelte/server'
 import type TreeNode from '@system/model/tree/tree-node'
 import ElementRegistry from '@system/workspace/element-definition/element-registry'
 import App from '@system/model/app/app'
+import Asset from '@system/model/asset/asset'
 import ComponentElement from '@system/model/component/component'
 import ComponentUseElement from '@system/model/component/component-use'
 import TagElement from '@system/model/view/tag'
+import ElementTreeLabel from '@system/workspace/tree/label/ElementTreeLabel.svelte'
 
 vi.mock('@system/workspace/tree/state', () => ({
   default: {
@@ -53,5 +56,21 @@ describe('hierarchy text', () => {
     const root = node(1, { kind: 'project' }, [componentUse])
 
     expect(ElementRegistry.getHierarchyText(root, componentUse)).toBe('<->')
+  })
+})
+
+describe('Asset tree labels', () => {
+  it.each([
+    ['file', 'File', 'product.png'],
+    ['directory', 'Folder', 'images'],
+    ['file', 'File', null],
+  ] as const)('renders the %s type, ID, and imported name when available', (type, label, name) => {
+    const element = Asset.create('productAsset', type)
+    if (name != null) element.content = { name, hash: 'hash', files: [], directories: [] }
+    const { body } = render(ElementTreeLabel, { props: { element } })
+    expect(body).toContain('data-tone="master">Asset</span>')
+    expect(body).toMatch(new RegExp(`class="type[^"]*">${label}</span>\\s*<span>productAsset</span>`))
+    if (name != null) expect(body).toContain(`[${name}]`)
+    else expect(body).not.toContain('class="name')
   })
 })

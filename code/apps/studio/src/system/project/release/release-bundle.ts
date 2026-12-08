@@ -11,6 +11,11 @@ import type ValuePropElement from '@system/model/component/value-prop'
 import StorageImportCatalog from '@system/model/app/import/storage-import-catalog'
 
 namespace ReleaseBundle {
+  export const getDirectLaunchError = (launcherCount: number, resourceCount: number): string | undefined => {
+    if (launcherCount !== 1) return 'Direct launch requires exactly one Launcher in the Bundle.'
+    if (resourceCount !== 0) return 'Direct launch requires a Launcher with no Resource dependencies.'
+  }
+
   export type LauncherNode = TreeNode.Node & { element: Launcher.Element }
   export type AppNode = TreeNode.Node & { element: App.Element }
   export type ResourceNode = ResourceImportCatalog.ResourceNode

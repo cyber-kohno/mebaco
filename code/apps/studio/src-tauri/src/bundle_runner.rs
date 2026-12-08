@@ -1,7 +1,10 @@
 #[cfg(windows)]
 pub fn run() {
+    use crate::bundle_executable::window_icon;
     use crate::{bundle_data, bundle_shortcut, http_server, resource, webview_shortcuts};
     use tauri::{Manager, WebviewWindowBuilder};
+    use windows::core::PCWSTR;
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 
     let mut context = tauri::generate_context!("standalone/tauri.conf.json");
     context.set_default_window_icon(None);
@@ -71,7 +74,14 @@ pub fn run() {
                 Err(_) => window.incognito(true),
             };
             app.manage(startup);
-            window.build()?.with_webview(|webview| {
+            let window = window.build()?;
+            let module = unsafe { GetModuleHandleW(PCWSTR::null()) };
+            if let (Ok(hwnd), Ok(module)) = (window.hwnd(), module) {
+                if let Some(icons) = window_icon::apply(hwnd, module) {
+                    app.manage(icons);
+                }
+            }
+            window.with_webview(|webview| {
                 if let Err(error) = webview_shortcuts::disable_browser_reload(webview.controller())
                 {
                     log::error!("Failed to disable WebView2 reload shortcuts: {error}");

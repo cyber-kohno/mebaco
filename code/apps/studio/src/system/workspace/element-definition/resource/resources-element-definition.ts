@@ -21,7 +21,7 @@ namespace ResourcesElementDefinition {
 
   export const definition = {
     kind: 'resources',
-    treeLabel: { type: 'static', kindText: 'Resources', tone: 'manager' },
+    treeLabel: { type: 'static', kindText: 'Resources', tone: 'folder' },
     getContextMenu: (context) => {
       const { action } = ActionMenuState.createFactory()
       const reservedNames = getReservedNames(context.node.children)

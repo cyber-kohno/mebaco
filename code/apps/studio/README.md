@@ -51,7 +51,13 @@ Windows版Studioの `npm run tauri -- build` は、Windows x64向けの実行専
 
 Studioのターミナルで `build <bundle-id>` を実行し、プロジェクトを保存してから `release <bundle-id> --exe` を実行します。従来の `release <bundle-id>` は `.mbcapp` を保存します。
 
+Bundle の `Display name` を設定すると、書き出した EXE のウィンドウタイトルに表示されます。空欄の場合は Bundle の ID を使います。表示名だけを変更した場合は、プロジェクトを保存して再出力すれば反映されます。
+
+`release <bundle-id> --exe --icon <asset-id>` を使うと、エクスプローラーに表示するEXEと、起動したウィンドウのタイトルバーに同じアイコンを設定できます。`<asset-id>` は `Common > Assets` に表示される File Asset の Id です。対応するファイルは8 MiB以下の静止PNG（正方形で1辺256〜2048 px）とICO（正方形で1辺256 px以下の画像を1枚以上）です。静止PNGからは16・32・48・256 pxのアイコンを生成します。アイコンは保存ダイアログを開く前に検証されます。
+
 書き出したEXEは、WebView2導入済みのWindows x64で起動できます。起動するとLauncher設定画面が開きます。Resourceのファイルやフォルダは、配布先PCの画面で選びます。設定とStorageの既定の保存先は `%LOCALAPPDATA%\<bundleId>` です。管理画面で別の空フォルダを選ぶと、設定とStorageがコピーされ、以降はそのフォルダに保存されます。Resourceの実体は設定したパスに残ります。
+
+`release <bundle-id> --exe --direct-launch` で書き出すと、起動時にアプリがウィンドウ内全体に表示されます。BundleにLauncherが1つだけ含まれ、遷移先のAppを含めてResource依存がない場合に使えます。`--icon` と併用でき、オプションの順序は自由です。終了にはWindowsのウィンドウを閉じるボタンを使います。
 
 設定済みのLauncherは **Create Shortcut** から `.lnk` を作成できます。`.lnk` を開くと、指定されたLauncherが直接起動します。ショートカットは作成時のEXEの場所を参照するため、EXEを移動・改名した場合は、移動先で作り直してください。
 
