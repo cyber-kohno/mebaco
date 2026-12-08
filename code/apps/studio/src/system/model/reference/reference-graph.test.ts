@@ -29,7 +29,7 @@ describe('ReferenceGraph', () => {
         mode: 'code',
         source: `
           await $resource.database.open()
-          return $httpServer['start'](2159, { ...options, static: { resourceId: 'work', path: '.' } } as const)
+          return $httpServer['start'](2159, { ...options, staticSource: { resourceId: 'work', path: '.' } } as const)
         `,
       },
     })
@@ -37,14 +37,14 @@ describe('ReferenceGraph', () => {
       kind: 'action', comment: '',
       source: `
         $resource[name].exists('/')
-        server.start(2159, { static: { resourceId: 'work' } })
-        $httpServer.start(2159, { static: { resourceId: 'work' }, ...options })
-        $httpServer.start(2159, { static: { resourceId: 'settings' } })
+        server.start(2159, { staticSource: { resourceId: 'work' } })
+        $httpServer.start(2159, { staticSource: { resourceId: 'work' }, ...options })
+        $httpServer.start(2159, { staticSource: { resourceId: 'settings' } })
       `,
     })
     const unimportedUse = node(12, {
       kind: 'action', comment: '',
-      source: `$resource.work.exists('/'); $httpServer.start(2159, { static: { resourceId: 'work' } })`,
+      source: `$resource.work.exists('/'); $httpServer.start(2159, { staticSource: { resourceId: 'work' } })`,
     })
     const root = node(1, { kind: 'project' }, [
       node(13, { kind: 'common' }, [node(14, { kind: 'resources' }, [work, settings, database])]),

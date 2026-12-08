@@ -81,6 +81,26 @@ describe('release catalog', () => {
     expect(command.isAvailable?.(context())).toBe(false)
   })
 
+  it('completes and exports the Windows executable format', async () => {
+    mocks.save.mockResolvedValue({ status: 'saved', fileName: 'desktop.exe' })
+    const command = createReleaseCatalog()
+    const commandContext = context()
+
+    expect(command.complete?.(commandContext, ['desktop'])).toContainEqual({
+      label: '--exe', detail: 'Windows x64 executable', insertText: 'release desktop --exe',
+    })
+    await command.execute(commandContext, ['desktop', '--exe'])
+
+    expect(mocks.save).toHaveBeenCalledWith(
+      commandContext.rootNode,
+      expect.objectContaining({ id: 'desktop' }),
+      'exe',
+    )
+    expect(commandContext.appendOutput).toHaveBeenLastCalledWith(
+      'success', 'Windows executable saved as desktop.exe.',
+    )
+  })
+
   it('does not release a project that has never been saved', async () => {
     mocks.projectSessionStore.value = { path: null, isDirty: false }
     const commandContext = context()

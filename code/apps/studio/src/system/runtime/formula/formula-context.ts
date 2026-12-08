@@ -4,6 +4,7 @@ import ExecutionPolicy from '../execution-policy'
 import StateView from '../state/state-view'
 import VariableFrame from '../variable/variable-frame'
 import type HttpServerRuntime from '../http/http-server-runtime'
+import type AssetRuntime from '../asset/asset-runtime'
 
 namespace FormulaContext {
   export type ErrorReporter = (
@@ -44,6 +45,7 @@ namespace FormulaContext {
     $fn: Record<string, unknown>
     $log: RuntimeLog.Value
     $resource: Readonly<Record<string, unknown>>
+    $asset: AssetRuntime.Namespace
     $httpServer?: HttpServerRuntime.Namespace
     $storage: Readonly<Record<string, unknown>>
     $system: SystemValue
@@ -95,6 +97,7 @@ namespace FormulaContext {
       $fn: options.$fn ?? {},
       $log: options.$log ?? logSession.forNode(0),
       $resource: options.$resource ?? Object.freeze(Object.create(null)) as Readonly<Record<string, unknown>>,
+      $asset: options.$asset ?? Object.freeze(Object.create(null)) as AssetRuntime.Namespace,
       $httpServer: options.$httpServer,
       $storage: options.$storage ?? Object.freeze(Object.create(null)) as Readonly<Record<string, unknown>>,
       $system: options.$system ?? emptySystem,

@@ -1,0 +1,10 @@
+{
+  "identifier": "bundle-runner",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "dialog:default",
+    "fs:allow-write-file"
+  ]
+}

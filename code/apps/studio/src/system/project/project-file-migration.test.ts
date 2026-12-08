@@ -19,7 +19,7 @@ vi.mock('@system/ui/feedback/toast', () => ({ ToastController: { show: mocks.sho
 import ProjectFile from './project-file'
 
 const sourcePath = 'C:\\Projects\\old.mbc'
-const newPath = 'C:\\Projects\\old-gen2.mbc'
+const newPath = `C:\\Projects\\old-gen${SCHEMA_GEN}.mbc`
 const assetContent = Uint8Array.of(0, 255, 128, 4)
 const legacyLog = {
   kind: 'debug-log', level: 'warn', showLevel: false, showDate: true, showTime: false, showNodeId: false,
@@ -48,7 +48,7 @@ describe('Mebaco project migration', () => {
     mocks.writeNew.mockResolvedValue(undefined)
   })
 
-  it('saves an independent Gen 2 copy with original assets and opens it only on a later request', async () => {
+  it('saves an independent Gen 3 copy with original assets and opens it only on a later request', async () => {
     const source = await makeFile(1)
     mocks.read.mockResolvedValueOnce(source)
 
@@ -126,7 +126,29 @@ describe('Mebaco project migration', () => {
   it('keeps log rules already saved during Gen 1 development and identifies missing steps', () => {
     const overrides = [{ nodeId: 15, level: 'debug', scope: 'subtree' }]
     const root = projectNode({ ...legacyLog, overrides }) as TreeNode.Node
-    expect(() => migrateProjectTree(root, 1, 3)).toThrow('Gen 2 → Gen 3')
+    expect(() => migrateProjectTree(root, 1, SCHEMA_GEN + 1)).toThrow('Gen 3 → Gen 4')
     expect(root.children[0].element).toEqual({ kind: 'debug-log', level: 'warn', overrides })
+  })
+
+  it('adds empty Asset containers and imports when opening a Gen 2 project', async () => {
+    const root: TreeNode.Node = { id: 1, element: { kind: 'project' }, isOpen: true, children: [
+      { id: 2, element: { kind: 'common' }, isOpen: true, children: [] },
+      { id: 3, element: { kind: 'app', id: 'inventory', appId: 'inventory-id' }, isOpen: true, children: [
+        { id: 4, element: { kind: 'imports' }, isOpen: true, children: [
+          { id: 5, element: { kind: 'resource-imports', resourceIds: ['existing-resource'] }, isOpen: true, children: [] },
+        ] },
+      ] },
+    ] }
+    mocks.read.mockResolvedValueOnce(await makeFile(2, root))
+    await expect(ProjectFile.openFile()).resolves.toBe(false)
+    const zip = await JSZip.loadAsync(mocks.writeNew.mock.calls[0][1])
+    const { projectJson } = await ProjectFile.readProject(zip)
+    const [common, app] = projectJson.rootNode.children
+    expect(common.children[0]).toMatchObject({ id: 6, element: { kind: 'assets' }, children: [] })
+    expect(app.children[0].children.map(({ element }) => element)).toEqual([
+      { kind: 'resource-imports', resourceIds: ['existing-resource'] },
+      { kind: 'asset-imports', assetIds: [] },
+    ])
+    expect(mocks.replaceRoot).not.toHaveBeenCalled()
   })
 })

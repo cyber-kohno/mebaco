@@ -81,7 +81,8 @@ Major categories include:
 - State and behavior: store, state, variable, action, effect, transition, function.
 - Declarations and types: constant, object type, union type, signature type.
 - Presentation: style, style parameters, style locals, keyframes.
-- Runtime and delivery: resources, storage, launchers, release, bundles, debug.
+- Runtime and delivery: resources, assets, storage, launchers, release, bundles, debug.
+- Common contains Assets. An App selects assets through Asset Imports. Imported files expose `$asset.<id>.url` and `readText(encoding?)`. An imported Folder Asset can provide `$httpServer.start` with `staticSource: { assetId, path }`, where `path` is relative to the folder and `'.'` selects its root.
 
 This list describes categories, not a complete placement schema. Do not assume that a kind is valid at an arbitrary location.
 

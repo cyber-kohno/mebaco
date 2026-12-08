@@ -48,6 +48,7 @@ namespace ClientLauncher {
       launcherId: launcher.launcherId,
       presentation: { type: 'application', title: launcher.name?.trim() || launcher.id },
       resourcePaths: installedPackage.resourcePaths,
+      ...(installedPackage.assetContents == null ? {} : { assetContents: installedPackage.assetContents }),
       storageScope: {
         kind: 'package',
         id: installedPackage.manifest?.bundle.bundleId

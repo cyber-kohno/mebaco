@@ -1,13 +1,15 @@
 {
   "name": "@mebaco/studio",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "scripts": {
     "precheck": "node ../../release/check-studio-mcp.mjs",
     "dev": "vite",
     "tauri": "tauri",
     "build": "vite build",
+    "build:desktop": "npm run build && node scripts/build-bundle-runner.mjs --if-windows",
+    "build:bundle-runner": "node scripts/build-bundle-runner.mjs",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run",

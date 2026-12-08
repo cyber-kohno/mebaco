@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import DirectoryResource from '@system/model/resource/directory-resource'
 import HttpServerRuntime from './http-server-runtime'
 import ResourceRuntime from '../resource/resource-runtime'
 import ScriptCompiler from '../script/script-compiler'
@@ -57,4 +58,21 @@ it('dispatches inline and reused handlers after the starting script returns', as
     routes: [{ method: 'GET', path: '/health', handler: 'health' }],
   })).rejects.toThrow('HTTP route GET /health requires a handler function.')
   expect(invoke.mock.calls.filter(([command]) => command === 'http_server_start')).toHaveLength(1)
+})
+
+it('passes the imported Directory Resource and relative path in staticSource', async () => {
+  invoke.mockClear().mockResolvedValue({ baseUrl: 'http://127.0.0.1:4310/' })
+  const directory = DirectoryResource.create('workspace', 'workspace-id')
+  const session = ResourceRuntime.createWithPaths({
+    id: 1, element: { kind: 'project' }, isOpen: true, children: [
+      { id: 2, element: directory, isOpen: true, children: [] },
+    ],
+  }, { 'workspace-id': 'C:\\workspace' }, { invoke: vi.fn().mockResolvedValue(undefined) })
+  const server = HttpServerRuntime.create(session, ['workspace-id'])
+
+  await server.start(4310, { staticSource: { resourceId: 'workspace', path: 'dist' } })
+
+  expect(invoke).toHaveBeenCalledWith('http_server_start', expect.objectContaining({
+    options: { routes: undefined, staticSource: { resourceId: 'workspace-id', path: 'dist' } },
+  }))
 })

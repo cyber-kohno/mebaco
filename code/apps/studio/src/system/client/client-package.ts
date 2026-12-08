@@ -7,6 +7,8 @@ import { ReleaseContentHash } from '@system/project/release/content-hash'
 import type { ReleasePackage } from '@system/project/release/package'
 import type TreeNode from '@system/model/tree/tree-node'
 import { API_GEN, SCHEMA_GEN } from '../version'
+import AssetContent from '@system/project/asset-content'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 
 namespace ClientPackage {
   export class InvalidPackageError extends Error {}
@@ -18,6 +20,7 @@ namespace ClientPackage {
     digest: string
     manifest: ReleasePackage.Manifest
     module: ReleasePackage.ModuleJson
+    assetContents?: AssetContent.Store
   }
 
   export type Installed = Parsed & {
@@ -144,6 +147,8 @@ namespace ClientPackage {
     if (await ReleaseContentHash.create(module) !== manifest.bundle.contentHash) {
       throw new InvalidPackageError('The package content does not match its built revision.')
     }
+    const root = syntheticNode(-1, { kind: 'project' }, module.common == null ? [] : [module.common])
+    const assetContents = await AssetContent.read(zip, AssetImportCatalog.collect(root).map(({ element }) => element))
     return {
       sourceFileName,
       byteLength: bytes.byteLength,
@@ -151,6 +156,7 @@ namespace ClientPackage {
       digest: await createDigest(bytes),
       manifest,
       module,
+      assetContents,
     }
   }
 

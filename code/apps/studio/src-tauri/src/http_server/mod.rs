@@ -105,8 +105,7 @@ pub struct Options {
     host_label: Option<String>,
     #[serde(default)]
     routes: Vec<Route>,
-    #[serde(rename = "static")]
-    static_files: Option<StaticFiles>,
+    static_source: Option<StaticSource>,
     cors: Option<Cors>,
     auth: Option<Access>,
 }
@@ -127,8 +126,9 @@ struct Route {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StaticFiles {
-    resource_id: String,
+struct StaticSource {
+    resource_id: Option<String>,
+    asset_id: Option<String>,
     path: String,
 }
 
@@ -272,7 +272,7 @@ pub async fn http_server_start(
     servers: State<'_, HttpServers>,
     resources: State<'_, ResourceSessions>,
 ) -> Result<StartedServer, String> {
-    if target.port == 0 || (options.routes.is_empty() && options.static_files.is_none()) {
+    if target.port == 0 || (options.routes.is_empty() && options.static_source.is_none()) {
         return Err(
             "A fixed port and at least one route or a static directory are required.".into(),
         );
@@ -282,14 +282,18 @@ pub async fn http_server_start(
     let authority = format!("{host}:{}", target.port);
     let base_url = format!("http://{authority}/");
     let static_root = options
-        .static_files
-        .map(|files| {
-            resource::http_static_root(
+        .static_source
+        .map(|source| match (source.resource_id, source.asset_id) {
+            (Some(resource_id), None) => resource::http_static_root(
                 &resources,
                 &target.session_id,
-                &files.resource_id,
-                &files.path,
-            )
+                &resource_id,
+                &source.path,
+            ),
+            (None, Some(asset_id)) => {
+                resource::http_asset_root(&resources, &target.session_id, &asset_id, &source.path)
+            }
+            _ => Err("Use one resourceId or assetId in staticSource.".into()),
         })
         .transpose()?;
     let routes = prepare_routes(options.routes)?;

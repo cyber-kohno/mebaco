@@ -4,6 +4,7 @@ import type TreeNode from '@system/model/tree/tree-node'
 import Imports from '@system/model/app/import/imports'
 import ResourceImports from '@system/model/app/import/resource-imports'
 import StorageImports from '@system/model/app/import/storage-imports'
+import AssetImports from '@system/model/app/import/asset-imports'
 import Transitions from '@system/model/app/import/transitions'
 import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 import ImportsElementDefinition from './imports-element-definition'
@@ -17,11 +18,12 @@ const node = (
 ): TreeNode.Node => ({ id, element, children, isOpen: true })
 
 describe('Resource Imports', () => {
-  it('creates editable manager children for Transitions, Resources, and Storage', () => {
+  it('creates editable manager children for Transitions, Resources, Assets, and Storage', () => {
     expect(ImportsElementDefinition.definition.createInitialChildren?.())
       .toEqual([
         { element: Transitions.create() },
         { element: ResourceImports.create() },
+        { element: AssetImports.create() },
         { element: StorageImports.create() },
       ])
     expect(TransitionsElementDefinition.definition.treeLabel.type).toBe('component')

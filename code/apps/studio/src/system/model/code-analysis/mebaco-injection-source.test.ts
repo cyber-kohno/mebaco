@@ -106,7 +106,7 @@ it('completes and type-checks only imported Directory Resource IDs for HTTP stat
   const input = 'script.ts'
   const ids = ['work', 'reports', 'privateFiles', 'settings', 'missing', 'work-resource-id', '']
   const script = [actionSource, ...ids.map((id) => (
-    `$httpServer.start(4310, { static: { resourceId: '${id}', path: '.' } })`
+    `$httpServer.start(4310, { staticSource: { resourceId: '${id}', path: '.' } })`
   ))].join('\n')
   const languageService = ts.createLanguageService({
     ...ts.sys,

@@ -57,7 +57,7 @@ describe('Common / Declares files', () => {
     })
     base.id = 31
     base.children[0].id = 22
-    base.children[0].children[0].id = 21
+    base.children[0].children[0].id = 51
     button.id = 24
     manager(source, 'styles').children.push(base, button)
     manager(source, 'constants').children.push(constant(25, 'accent', '"blue"'))
@@ -74,7 +74,7 @@ describe('Common / Declares files', () => {
     expect(Object.keys(archive.files)).toEqual(['manifest.json', 'declares.json'])
 
     const destination = ProjectTreeFactory.createRootNode()
-    manager(destination, 'constants').children.push(constant(21, 'existing', '1'))
+    manager(destination, 'constants').children.push(constant(51, 'existing', '1'))
     TreeStore.replaceRoot(destination)
     const previous = get(TreeStore.rootNode)
     const commits = vi.fn()
@@ -99,7 +99,7 @@ describe('Common / Declares files', () => {
         componentId: 'componentId' in newLabel.element && newLabel.element.componentId,
       })
       expect(manager(current, 'constants').children.map((item) => item.element)).toEqual([
-        constant(21, 'existing', '1').element, constant(25, 'accent', '"blue"').element,
+        constant(51, 'existing', '1').element, constant(25, 'accent', '"blue"').element,
       ])
       expect(commits).toHaveBeenCalledOnce()
       expect(commits.mock.calls[0][0]).toMatchObject({ previousRootNode: previous, options: { source: 'user' } })
@@ -114,7 +114,7 @@ describe('Common / Declares files', () => {
     const source = ProjectTreeFactory.createRootNode()
     const declares = common(source).children.find((item) => item.element.kind === 'declares')!
     declares.children = declares.children.filter((item) => item.element.kind !== 'constants')
-    manager(source, 'styles').children.push({ ...StyleFixture.style('card'), id: 21 })
+    manager(source, 'styles').children.push({ ...StyleFixture.style('card'), id: 51 })
     files.readBinaryFile.mockResolvedValue(await projectBytes(source, 1))
 
     await expect(importCommonDeclare()).resolves.toEqual({ status: 'done', count: 1 })
@@ -126,7 +126,7 @@ describe('Common / Declares files', () => {
     const source = ProjectTreeFactory.createRootNode()
     const destination = ProjectTreeFactory.createRootNode()
     for (const root of [source, destination]) {
-      manager(root, 'constants').children.push(constant(21, 'accent', '1'), constant(22, 'size', '2'))
+      manager(root, 'constants').children.push(constant(51, 'accent', '1'), constant(22, 'size', '2'))
     }
     manager(source, 'constants').children.push(constant(23, 'newValue', '3'))
     TreeStore.replaceRoot(destination)
@@ -141,7 +141,7 @@ describe('Common / Declares files', () => {
   it('rejects project dependencies and unresolved references before import or export', async () => {
     const source = ProjectTreeFactory.createRootNode()
     manager(source, 'constants').children.push(
-      constant(21, 'theme', '$storage.keyValue.settings'),
+      constant(51, 'theme', '$storage.keyValue.settings'),
       constant(22, 'styleName', '$const.missing'),
     )
     files.readBinaryFile.mockResolvedValue(await projectBytes(source))
@@ -160,7 +160,7 @@ describe('Common / Declares files', () => {
     storage.children.push(node(22, StorageItem.create({
       id: 'settings', valueType: { type: 'string' }, nullable: false, initial: { type: 'default' },
     })))
-    manager(source, 'constants').children.push(constant(21, 'theme', '$storage.keyValue.settings'))
+    manager(source, 'constants').children.push(constant(51, 'theme', '$storage.keyValue.settings'))
     files.readBinaryFile.mockResolvedValue(await projectBytes(source))
 
     await expect(importCommonDeclare()).rejects.toThrow(/storage \/ key-value settings outside Common \/ Declares/)
@@ -168,7 +168,7 @@ describe('Common / Declares files', () => {
 
   it('rejects an import that would bind an existing reference to an imported declaration', async () => {
     const source = ProjectTreeFactory.createRootNode()
-    manager(source, 'constants').children.push(constant(21, 'accent', '1'))
+    manager(source, 'constants').children.push(constant(51, 'accent', '1'))
     const destination = ProjectTreeFactory.createRootNode()
     const style = StyleFixture.style('existing', { rules: [StyleFixture.formula('color', '$const.accent')] })
     manager(destination, 'styles').children.push({ ...style, id: 22 })
@@ -182,7 +182,7 @@ describe('Common / Declares files', () => {
 
   it('leaves the newly opened project alone if it changes while reading the file', async () => {
     const source = ProjectTreeFactory.createRootNode()
-    manager(source, 'constants').children.push(constant(21, 'accent', '1'))
+    manager(source, 'constants').children.push(constant(51, 'accent', '1'))
     const archive = await projectBytes(source)
     files.readBinaryFile.mockImplementation(async () => {
       TreeStore.replaceRoot(ProjectTreeFactory.createRootNode())

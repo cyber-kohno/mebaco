@@ -7,6 +7,9 @@ import type Imports from '@system/model/app/import/imports'
 import type Transitions from '@system/model/app/import/transitions'
 import type ResourceImports from '@system/model/app/import/resource-imports'
 import type StorageImports from '@system/model/app/import/storage-imports'
+import type AssetImports from '@system/model/app/import/asset-imports'
+import type Asset from '@system/model/asset/asset'
+import type Assets from '@system/model/asset/assets'
 import Launcher from '@system/model/project/launcher'
 import ComponentElement from '@system/model/component/component'
 import ComponentUseElement from '@system/model/component/component-use'
@@ -94,6 +97,7 @@ namespace MebacoElement {
     | Transitions.Kind
     | ResourceImports.Kind
     | StorageImports.Kind
+    | AssetImports.Kind
     | Launcher.Kind
     | ComponentElement.Kind
     | ComponentUseElement.Kind
@@ -153,6 +157,8 @@ namespace MebacoElement {
     | PromiseThen.Kind
     | PromiseCatch.Kind
     | Resources.Kind
+    | Asset.Kind
+    | Assets.Kind
     | DirectoryResource.Kind
     | TextResource.Kind
     | SqliteResource.Kind
@@ -178,6 +184,7 @@ namespace MebacoElement {
     | Transitions.Element
     | ResourceImports.Element
     | StorageImports.Element
+    | AssetImports.Element
     | Launcher.Element
     | ComponentElement.Element
     | ComponentUseElement.Element
@@ -237,6 +244,8 @@ namespace MebacoElement {
     | PromiseThen.Element
     | PromiseCatch.Element
     | Resources.Element
+    | Asset.Element
+    | Assets.Element
     | DirectoryResource.Element
     | TextResource.Element
     | SqliteResource.Element

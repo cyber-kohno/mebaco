@@ -17,6 +17,7 @@ import AppId from '@system/model/app/app-id'
 import StyleLocalScope from '@system/model/view/style/style-local-scope'
 import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
 import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 import SequentialVariableScope from '@system/model/variable/sequential-variable-scope'
 import type DirectoryResource from '@system/model/resource/directory-resource'
 import type TextResource from '@system/model/resource/text-resource'
@@ -727,6 +728,15 @@ namespace MebacoInjectionSource {
     const directoryResourceIds = resources
       .filter((resource) => resource.kind === 'directory-resource')
       .map((resource) => JSON.stringify(resource.id))
+    const assets = AssetImportCatalog.getVisible(rootNode, targetNodeId).map(({ element }) => element)
+    const folderAssetIds = assets.filter((asset) => asset.type === 'directory').map((asset) => JSON.stringify(asset.id))
+    const assetDeclaration = [
+      'declare var $asset: {',
+      ...assets.filter((asset) => asset.type === 'file').map((asset) => (
+        `  readonly ${JSON.stringify(asset.id)}: { readonly url: string; readText(encoding?: string): Promise<string> };`
+      )),
+      '};',
+    ].join('\n')
     const declarations: Array<string | null> = [
       typeDeclarations,
       constantDeclaration,
@@ -738,14 +748,16 @@ namespace MebacoInjectionSource {
         mode === 'code' ? null : createArgumentsDeclaration(rootNode, targetNodeId),
         createFunctionsDeclaration(rootNode, targetNodeId),
         createResourceDeclaration(resources),
+        assetDeclaration,
         supportsScriptApis
           ? [
               'type MebacoHttpRequest = { method: string; path: string; params: Partial<Record<string, string>>; query: Partial<Record<string, string[]>>; headers: Partial<Record<string, string[]>>; body: unknown };',
               'type MebacoHttpResponse = { status: number; headers?: Record<string, string>; body?: unknown };',
               'type MebacoHttpRoute = { method: string; path: string; handler: (request: MebacoHttpRequest) => MebacoHttpResponse | Promise<MebacoHttpResponse> };',
               `type MebacoHttpDirectoryResourceId = ${directoryResourceIds.join(' | ') || 'never'};`,
-              'type MebacoHttpStatic = { resourceId: MebacoHttpDirectoryResourceId; path: string };',
-              'type MebacoHttpOptions = ({ routes: readonly [MebacoHttpRoute, ...MebacoHttpRoute[]]; static?: MebacoHttpStatic } | { static: MebacoHttpStatic; routes?: readonly MebacoHttpRoute[] }) & { auth?: "required" | "none"; cors?: { allowedOrigins: readonly string[] } };',
+              `type MebacoHttpFolderAssetId = ${folderAssetIds.join(' | ') || 'never'};`,
+              'type MebacoHttpStaticSource = { resourceId: MebacoHttpDirectoryResourceId; assetId?: never; path: string } | { assetId: MebacoHttpFolderAssetId; resourceId?: never; path: string };',
+              'type MebacoHttpOptions = ({ routes: readonly [MebacoHttpRoute, ...MebacoHttpRoute[]]; staticSource?: MebacoHttpStaticSource } | { staticSource: MebacoHttpStaticSource; routes?: readonly MebacoHttpRoute[] }) & { auth?: "required" | "none"; cors?: { allowedOrigins: readonly string[] } };',
               'type MebacoHostEdge = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";',
               'type MebacoHostTail<S extends string, N extends readonly unknown[] = [0]> = S extends "" ? true : N["length"] extends 63 ? false : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge | "-" ? Tail extends "" ? C extends MebacoHostEdge ? true : false : MebacoHostTail<Tail, [...N, 0]> : false : false;',
               'type MebacoHostLabel<S extends string> = string extends S ? string : S extends `xn--${string}` ? never : S extends `${infer C}${infer Tail}` ? C extends MebacoHostEdge ? MebacoHostTail<Tail> extends true ? S : never : never : never;',

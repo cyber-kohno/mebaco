@@ -6,6 +6,8 @@ import Storage from '@system/model/storage/storage'
 import Release from '@system/model/release/release'
 import Bundles from '@system/model/release/bundles'
 import Constants from '@system/model/declaration/constants'
+import Assets from '@system/model/asset/assets'
+import AssetImports from '@system/model/app/import/asset-imports'
 
 const migrate1To2 = (root: TreeNode.Node): void => {
   const resourceIds: string[] = []
@@ -67,8 +69,27 @@ const migrate1To2 = (root: TreeNode.Node): void => {
   }
 }
 
+const migrate2To3 = (root: TreeNode.Node): void => {
+  const nodes: TreeNode.Node[] = []
+  const collect = (node: TreeNode.Node) => {
+    nodes.push(node)
+    node.children.forEach(collect)
+  }
+  collect(root)
+  let nextNodeId = nodes.reduce((next, node) => Math.max(next, node.id + 1), 1)
+  const append = (parent: TreeNode.Node, element: TreeNode.Node['element']) => {
+    if (!parent.children.some((child) => child.element.kind === element.kind)) {
+      parent.children.push({ id: nextNodeId++, element, isOpen: true, children: [] })
+    }
+  }
+  for (const node of nodes) {
+    if (node.element.kind === 'common') append(node, Assets.create())
+    if (node.element.kind === 'imports') append(node, AssetImports.create())
+  }
+}
+
 // Each entry upgrades the detached project tree by exactly one generation.
-const steps = new Map<number, (root: TreeNode.Node) => void>([[1, migrate1To2]])
+const steps = new Map<number, (root: TreeNode.Node) => void>([[1, migrate1To2], [2, migrate2To3]])
 
 export const migrateProjectTree = (root: TreeNode.Node, from: number, to: number): void => {
   for (let generation = from; generation < to; generation++) {

@@ -16,6 +16,7 @@ import StateScope from '@system/model/variable/state-scope'
 import ScopedVariableResolver from './scoped-variable-resolver'
 import ConstantScope from '@system/model/declaration/constant-scope'
 import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 
 namespace ReferenceGraph {
   export type ReferenceSourceType = 'structural' | 'expression'
@@ -426,6 +427,13 @@ namespace ReferenceGraph {
       const kinds = expressionRoots[root]
       let candidates: readonly Target[]
       switch (root) {
+        case '$asset':
+        case ReferenceLanguage.httpStaticAssetRoot: {
+          const asset = AssetImportCatalog.resolveVisible(rootNode, sourceNode.id, property,
+            root === '$asset' ? 'file' : 'directory')
+          candidates = asset == null ? [] : targets.filter((target) => target.nodeId === asset.id)
+          break
+        }
         case '$resource':
         case ReferenceLanguage.httpStaticResourceRoot: {
           const resource = ResourceImportCatalog.resolveVisibleResource(

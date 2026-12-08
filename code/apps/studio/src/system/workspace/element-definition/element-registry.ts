@@ -10,6 +10,9 @@ import ImportsElementDefinition from '@system/workspace/element-definition/app/i
 import TransitionsElementDefinition from '@system/workspace/element-definition/app/import/transitions-element-definition'
 import ResourceImportsElementDefinition from '@system/workspace/element-definition/app/import/resource-imports-element-definition'
 import StorageImportsElementDefinition from '@system/workspace/element-definition/app/import/storage-imports-element-definition'
+import AssetImportsElementDefinition from '@system/workspace/element-definition/app/import/asset-imports-element-definition'
+import AssetElementDefinition from '@system/workspace/element-definition/asset/asset-element-definition'
+import AssetsElementDefinition from '@system/workspace/element-definition/asset/assets-element-definition'
 import LauncherElementDefinition from '@system/workspace/element-definition/project/launcher-element-definition'
 import ComponentElement from '@system/workspace/element-definition/component/component-element-definition'
 import ComponentUseElement from '@system/workspace/element-definition/component/component-use-element-definition'
@@ -101,6 +104,7 @@ namespace ElementRegistry {
     transitions: TransitionsElementDefinition.definition,
     'resource-imports': ResourceImportsElementDefinition.definition,
     'storage-imports': StorageImportsElementDefinition.definition,
+    'asset-imports': AssetImportsElementDefinition.definition,
     launcher: LauncherElementDefinition.definition,
     component: ComponentElement.definition,
     'component-use': ComponentUseElement.definition,
@@ -160,6 +164,8 @@ namespace ElementRegistry {
     'promise-then': PromiseThenElementDefinition.definition,
     'promise-catch': PromiseCatchElementDefinition.definition,
     resources: ResourcesElementDefinition.definition,
+    asset: AssetElementDefinition.definition,
+    assets: AssetsElementDefinition.definition,
     'directory-resource': DirectoryResourceElementDefinition.definition,
     'text-resource': TextResourceElementDefinition.definition,
     'sqlite-resource': SqliteResourceElementDefinition.definition,

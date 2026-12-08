@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
   import { translatorStore } from '@system/application/localization'
   import { ToastController } from '@system/ui/feedback/toast'
   import RuntimeError from './runtime-error'
   import { saveRuntimeErrorLog, type RuntimeErrorLog } from './runtime-error-log'
 
   let { report }: { report: RuntimeErrorLog } = $props()
+  const standalone = getContext<boolean>('standalone-bundle') === true
   const failure = $derived(report.failure)
   let saving = $state(false)
 
@@ -12,7 +14,7 @@
     if (saving) return
     saving = true
     try {
-      if (await saveRuntimeErrorLog(report)) {
+      if (await saveRuntimeErrorLog(report, standalone ? 'runtime-log' : undefined)) {
         ToastController.show($translatorStore('runtime.error.logSaved'), { tone: 'success' })
       }
     } catch (error) {
@@ -27,7 +29,7 @@
 <section class="runtime-error-screen" role="alert" aria-live="assertive">
   <div class="runtime-error-card">
     <div class="runtime-error-kind">
-      {failure.category === 'assert' ? 'Mebaco Runtime Error' : 'Application Runtime Error'}
+      {failure.category === 'assert' && !standalone ? 'Mebaco Runtime Error' : 'Application Runtime Error'}
     </div>
     <h1>{RuntimeError.title(failure)}</h1>
     <p class="runtime-error-message">{failure.message}</p>

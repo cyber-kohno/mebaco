@@ -7,6 +7,17 @@ const reference = (kind, title, sources) => ({
 
 // source-reviewed is not a release guarantee or a desktop end-to-end test result.
 export const elementReferences = [
+  reference('assets', 'Assets', [
+    'model/asset/assets.ts', 'workspace/element-definition/asset/assets-element-definition.ts', 'project/project-tree-factory.ts',
+  ]),
+  reference('asset', 'Asset', [
+    'model/asset/asset.ts', 'workspace/element-definition/asset/asset-element-definition.ts',
+    'project/asset-content.ts', 'runtime/asset/asset-runtime.ts',
+  ]),
+  reference('asset-imports', 'Asset Imports', [
+    'model/app/import/asset-imports.ts', 'model/app/import/asset-import-catalog.ts',
+    'workspace/element-definition/app/import/asset-imports-element-definition.ts',
+  ]),
   reference('declares', 'Declares', [
     'model/declaration/declares.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/declaration/declares-element-definition.ts',

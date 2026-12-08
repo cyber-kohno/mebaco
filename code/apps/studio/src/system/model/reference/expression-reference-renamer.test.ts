@@ -20,7 +20,7 @@ describe('ExpressionReferenceRenamer', () => {
     const source = [
       "await $resource.work.exists('/')",
       'await $resource["work"].exists("/")',
-      '$httpServer.start(2159, { static: { resourceId: `work`, path: "." } })',
+      '$httpServer.start(2159, { staticSource: { resourceId: `work`, path: "." } })',
       'const metadata = { resourceId: "work" }',
     ].join('\n')
     const action = node(6, { kind: 'action', comment: '', source })
@@ -39,7 +39,7 @@ describe('ExpressionReferenceRenamer', () => {
     expect(result.rootNode.children[1].children[1].element).toMatchObject({ source: [
       "await $resource.publicFiles.exists('/')",
       'await $resource["publicFiles"].exists("/")',
-      '$httpServer.start(2159, { static: { resourceId: `publicFiles`, path: "." } })',
+      '$httpServer.start(2159, { staticSource: { resourceId: `publicFiles`, path: "." } })',
       'const metadata = { resourceId: "work" }',
     ].join('\n') })
     expect(result.rootNode.children[2].children[0].element).toEqual(unimported.element)

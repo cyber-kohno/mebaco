@@ -10,7 +10,7 @@ description: Mebacoの実行セッションでHTTP APIとビルド済みWebア�
 ```ts
 return await $httpServer.start(4310, {
   hostLabel: 'tools',
-  static: { resourceId: 'workspace', path: '.' },
+  staticSource: { resourceId: 'workspace', path: '.' },
   routes: [{
     method: 'GET',
     path: '/api/items',
@@ -25,12 +25,12 @@ return await $httpServer.start(4310, {
 | --- | --- |
 | `port` | 第1引数。必須で、1〜65535の整数。 |
 | `routes` | メソッド、パス、ハンドラー関数を持つルートの配列。パスには `/items/:id` のようにパラメーターを指定できます。 |
-| `static` | AppにImport済みのDirectory Resourceのスクリプト上のIDと、配信する相対フォルダ。`resourceId` には対象IDの補完と型チェックが効きます。`.` はResourceのルートを表します。 |
+| `staticSource` | AppにImport済みのDirectory Resourceを `resourceId`、Folder Assetを `assetId` で指定します。どちらか一方を選び、`path` に配信する相対フォルダを指定します。`.` は選んだフォルダのルートです。 |
 | `hostLabel` | URLに名前を付けます。`.localhost` はMebacoが付けます。1〜63文字で、小文字ASCII、数字、内側のハイフンを使えます。`xn--` で始まる名前はエラーになります。省略時のURLは `http://127.0.0.1:<port>/` です。 |
 | `auth` | `required` または `none`。既定は `none` です。`required` はAPIと静的ファイルの両方にBearerトークンを要求します。 |
 | `cors.allowedOrigins` | 別オリジンから直接呼ぶ場合に、呼び出し元のオリジンを列挙します。`['*']` で全オリジンを許可できます。省略時は別オリジンへの許可を返しません。 |
 
-ルート1件以上、または `static` が必要です。両方指定した場合はルートが優先されます。静的配信では、ディレクトリURLの末尾に `/` を補って `index.html` を配信します。たとえば `workspace/inventory/index.html` は `/inventory/` です。Viteでビルドする場合は `base` を `/inventory/` などに合わせます。ルートのパスが一致してメソッドが違う場合は `405`、見つからない場合は `404` です。
+ルート1件以上、または `staticSource` が必要です。両方指定した場合はルートが優先されます。静的配信では、ディレクトリURLの末尾に `/` を補って `index.html` を配信します。たとえば `workspace/inventory/index.html` は `/inventory/` です。Viteでビルドする場合は `base` を `/inventory/` などに合わせます。ルートのパスが一致してメソッドが違う場合は `405`、見つからない場合は `404` です。
 
 ## ハンドラーの入出力
 

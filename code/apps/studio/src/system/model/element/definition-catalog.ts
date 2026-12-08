@@ -33,6 +33,8 @@ namespace DefinitionCatalog {
         return element.resourceId
       case 'key-value':
         return element.storageId
+      case 'asset':
+        return element.assetId
       case 'debug-configuration':
         return element.configurationId
       default:

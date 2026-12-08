@@ -1,6 +1,6 @@
 [package]
 name = "mebaco-studio"
-version = "0.2.1"
+version = "0.2.2"
 description = "Mebaco desktop studio"
 authors = []
 license = ""
@@ -13,6 +13,9 @@ rust-version = "1.88"
 [lib]
 name = "mebaco_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+bundle-runner = ["tauri/custom-protocol"]
 
 [build-dependencies]
 mebaco-mcp-protocol = { path = "../../../crates/mcp-protocol" }
@@ -46,4 +49,4 @@ uuid = { version = "1.24", features = ["serde", "v4"] }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.38.2"
-windows = { version = "0.61.3", features = ["Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+windows = { version = "0.61.3", features = ["Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }

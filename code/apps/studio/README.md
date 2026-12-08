@@ -45,3 +45,14 @@ If you have state that's important to retain within a component, consider creati
 import { writable } from 'svelte/store'
 export default writable(0)
 ```
+## Windows向けのBundle書き出し
+
+Windows版Studioの `npm run tauri -- build` は、Windows x64向けの実行専用テンプレートもビルドします。`tauri dev` でEXE書き出しを試す場合は、Studioを起動する前に `npm run build:bundle-runner` を実行してください。いずれも `code/apps/studio` で実行します。
+
+Studioのターミナルで `build <bundle-id>` を実行し、プロジェクトを保存してから `release <bundle-id> --exe` を実行します。従来の `release <bundle-id>` は `.mbcapp` を保存します。
+
+書き出したEXEは、WebView2導入済みのWindows x64で起動できます。起動するとLauncher設定画面が開きます。Resourceのファイルやフォルダは、配布先PCの画面で選びます。設定とStorageの既定の保存先は `%LOCALAPPDATA%\<bundleId>` です。管理画面で別の空フォルダを選ぶと、設定とStorageがコピーされ、以降はそのフォルダに保存されます。Resourceの実体は設定したパスに残ります。
+
+設定済みのLauncherは **Create Shortcut** から `.lnk` を作成できます。`.lnk` を開くと、指定されたLauncherが直接起動します。ショートカットは作成時のEXEの場所を参照するため、EXEを移動・改名した場合は、移動先で作り直してください。
+
+同じBundle EXEは複数起動でき、Resource設定とStorageを共有します。複数のアプリでHTTPサーバーを起動する場合は、各サーバーに別々のポートを指定してください。

@@ -5,10 +5,11 @@ namespace HttpServerRuntime {
   type Response = { status: number; headers?: Record<string, string>; body?: unknown }
   type Handler = (request: Request) => Response | Promise<Response>
   type Route = { method: string; path: string; handler: Handler }
-  type StaticFiles = { resourceId: string; path: string }
+  type StaticSource = { resourceId: string; assetId?: never; path: string }
+    | { assetId: string; resourceId?: never; path: string }
   export type Options = (
-    | { routes: readonly [Route, ...Route[]]; static?: StaticFiles }
-    | { static: StaticFiles; routes?: readonly Route[] }
+    | { routes: readonly [Route, ...Route[]]; staticSource?: StaticSource }
+    | { staticSource: StaticSource; routes?: readonly Route[] }
   ) & {
     hostLabel?: string
     auth?: 'required' | 'none'
@@ -38,6 +39,7 @@ namespace HttpServerRuntime {
   export const create = (
     session: ResourceRuntime.Session,
     imports: readonly string[],
+    mountAsset?: (assetId: string, sessionId: string) => Promise<string>,
   ) => {
     const target = (port: number) => {
       validatePort(port)
@@ -48,7 +50,12 @@ namespace HttpServerRuntime {
       start: async (port: number, options: Options): Promise<{ baseUrl: string }> => {
         const owner = target(port)
         const access = ResourceRuntime.getHttpAccess(session)
-        const configuredStatic = options.static
+        const configuredSource = options.staticSource
+        if (configuredSource != null && (configuredSource.resourceId == null) === (configuredSource.assetId == null)) {
+          throw new Error('Use one resourceId or assetId in staticSource.')
+        }
+        const directoryId = configuredSource?.resourceId == null ? undefined
+          : access.directoryId(configuredSource.resourceId, imports)
         const handlers = new Map<string, Handler>()
         const routes = options.routes?.map(({ method, path, handler }, index) => {
           if (typeof handler !== 'function') {
@@ -58,17 +65,23 @@ namespace HttpServerRuntime {
           handlers.set(handlerId, handler)
           return { method, path, handler: handlerId }
         })
+        await access.ensureRegistered()
+        const resolveAsset = async (assetId: string) => {
+          if (mountAsset == null) throw new Error('Folder assets are unavailable in this session.')
+          return mountAsset(assetId, session.id)
+        }
         const nativeOptions = {
           ...options,
           routes,
-          ...(configuredStatic == null ? {} : {
-            static: {
-              ...configuredStatic,
-              resourceId: access.directoryId(configuredStatic.resourceId, imports),
+          ...(configuredSource == null ? {} : {
+            staticSource: {
+              path: configuredSource.path,
+              ...(configuredSource.assetId == null
+                ? { resourceId: directoryId }
+                : { assetId: await resolveAsset(configuredSource.assetId) }),
             },
           }),
         }
-        await access.ensureRegistered()
         const channel = new Channel<RequestMessage>(async ({ handler, requestId, request }) => {
           let response: unknown = null
           try {

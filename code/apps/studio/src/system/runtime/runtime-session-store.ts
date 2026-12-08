@@ -6,6 +6,7 @@ import type RuntimeLog from './log/runtime-log'
 import type DevelopmentLog from './log/development-log'
 import type StorageRuntime from './storage/storage-runtime'
 import type RuntimePreviewProbe from './preview/runtime-preview-probe'
+import type AssetRuntime from './asset/asset-runtime'
 
 namespace RuntimeSessionStore {
   export type Presentation = { type: 'application'; title: string }
@@ -21,6 +22,7 @@ namespace RuntimeSessionStore {
     logSession: RuntimeLog.Session
     developmentLog?: DevelopmentLog
     storageSession: StorageRuntime.Session
+    assetSession?: AssetRuntime.Session
     launcherId?: string
     launchValues?: Readonly<Record<string, unknown>>
     inspection?: RuntimePreviewProbe.Session
@@ -44,6 +46,7 @@ namespace RuntimeSessionStore {
     if (session.developmentLog !== next?.developmentLog) session.developmentLog?.dispose()
     if (session.inspection !== next?.inspection) session.inspection?.dispose()
     if (session.resourceSession !== next?.resourceSession) session.resourceSession.dispose()
+    if (session.assetSession !== next?.assetSession) session.assetSession?.dispose()
   }
 
   export const create = (input: Input, options: { activate?: boolean } = {}): string => {

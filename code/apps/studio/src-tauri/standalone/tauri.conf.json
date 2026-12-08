@@ -1,0 +1,23 @@
+{
+  "productName": "Application",
+  "identifier": "local.bundle.runner",
+  "build": {
+    "frontendDist": "../../dist-runner"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "url": "bundle-runner.html",
+        "title": "Application",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 760,
+        "minHeight": 520,
+        "devtools": false
+      }
+    ]
+  },
+  "bundle": { "icon": ["../target/bundle-runner/icon.ico"] }
+}

@@ -4,8 +4,11 @@ import type ClientPackage from './client-package'
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   createShortcut: vi.fn(),
+  invoke: vi.fn(),
   launcherLabel: vi.fn(() => 'Main:Launcher'),
 }))
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
 
 vi.mock('../ui/native-dialog-controller', () => ({
   default: { save: mocks.save },
@@ -62,6 +65,23 @@ describe('ClientLaunchShortcutController', () => {
       installedPackage,
       'launcher-uuid',
     )).resolves.toBe('cancelled')
+    expect(mocks.createShortcut).not.toHaveBeenCalled()
+  })
+
+  it('saves a standalone shortcut with the Bundle and Launcher IDs', async () => {
+    const path = 'C:\\Users\\User\\Desktop\\Example App.lnk'
+    mocks.save.mockResolvedValue(path)
+
+    await expect(ClientLaunchShortcutController.create(
+      installedPackage, 'launcher-uuid', 'standalone',
+    )).resolves.toBe('saved')
+
+    expect(mocks.invoke).toHaveBeenCalledWith('bundle_create_launcher_shortcut', {
+      destinationPath: path,
+      description: 'Launch Example_App - Main_Launcher',
+      bundleId: 'bundle-uuid',
+      launcherId: 'launcher-uuid',
+    })
     expect(mocks.createShortcut).not.toHaveBeenCalled()
   })
 })

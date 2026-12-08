@@ -10,10 +10,10 @@ export type RuntimeErrorLog = Readonly<{
   occurredAt: Date
 }>
 
-export const saveRuntimeErrorLog = async (report: RuntimeErrorLog): Promise<boolean> => {
+export const saveRuntimeErrorLog = async (report: RuntimeErrorLog, filePrefix = 'mebaco-runtime-log'): Promise<boolean> => {
   const path = await NativeDialogController.save({
     title: translate('runtime.error.saveLog'),
-    defaultPath: `mebaco-runtime-log-${report.occurredAt.toISOString().replace(/[:.]/g, '-')}.txt`,
+    defaultPath: `${filePrefix}-${report.occurredAt.toISOString().replace(/[:.]/g, '-')}.txt`,
     filters: [{ name: 'Text', extensions: ['txt'] }],
   })
   if (path == null) return false

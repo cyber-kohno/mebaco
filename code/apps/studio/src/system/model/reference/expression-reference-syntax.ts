@@ -50,13 +50,14 @@ namespace ExpressionReferenceSyntax {
     if (TypeScript.isCallExpression(node)) {
       const method = getMember(unwrapExpression(node.expression))
       if (method?.root !== '$httpServer' || method.id !== 'start') return null
-      const staticOptions = getObjectProperty(node.arguments[1], 'static')
-      const resourceId = getObjectProperty(staticOptions, 'resourceId')
-      if (resourceId == null) return null
-      const literal = unwrapExpression(resourceId)
+      const staticSource = getObjectProperty(node.arguments[1], 'staticSource')
+      const resourceId = getObjectProperty(staticSource, 'resourceId')
+      const assetId = getObjectProperty(staticSource, 'assetId')
+      if ((resourceId == null) === (assetId == null)) return null
+      const literal = unwrapExpression((resourceId ?? assetId)!)
       if (!TypeScript.isStringLiteralLike(literal)) return null
       return {
-        root: ReferenceLanguage.httpStaticResourceRoot,
+        root: resourceId == null ? ReferenceLanguage.httpStaticAssetRoot : ReferenceLanguage.httpStaticResourceRoot,
         id: literal.text,
         nameNode: literal,
         quote: getStringQuote(literal),

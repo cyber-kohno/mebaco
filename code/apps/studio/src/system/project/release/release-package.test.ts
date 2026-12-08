@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import type TreeNode from '@system/model/tree/tree-node'
 import type Bundle from '@system/model/release/bundle'
+import Asset from '@system/model/asset/asset'
+import AssetContent from '../asset-content'
+import ClientPackage from '@system/client/client-package'
 
 vi.mock('@system/model/validation/expression/source-catalog', () => ({
   ExpressionSourceCatalog: { isVerificationCandidate: () => false },
@@ -34,10 +37,16 @@ describe('Release Package archive', () => {
     const bundle: Bundle.Element = {
       kind: 'bundle', bundleId: 'bundle-id', id: 'desktop', launcherIds: ['launcher-id'],
     }
+    const asset = Asset.create('icon', 'file')
+    const bytes = Uint8Array.of(137, 80, 78, 71)
+    const content = await AssetContent.create('file', 'icon.png', new Map([['icon.png', bytes]]), [], AssetContent.project())
+    asset.content = content
+    const unused = Asset.create('unused', 'file')
+    app.children.push(node(15, { kind: 'imports' }, [node(16, { kind: 'asset-imports', assetIds: [asset.assetId] })]))
     const root = node(1, { kind: 'project' }, [
       node(2, { kind: 'launchers' }, [launcher]),
       node(3, { kind: 'apps' }, [app]),
-      node(10, { kind: 'common' }, [node(11, { kind: 'resources' })]),
+      node(10, { kind: 'common' }, [node(11, { kind: 'resources' }), node(17, { kind: 'assets' }, [node(18, asset), node(19, unused)])]),
       node(12, { kind: 'release' }, [node(13, { kind: 'bundles' }, [node(14, bundle)])]),
     ])
 
@@ -73,10 +82,14 @@ describe('Release Package archive', () => {
     expect(moduleJson.bundle.launcherIds).toEqual(['launcher-id'])
     expect(moduleJson.launchers[0]).toMatchObject({ launcherId: 'launcher-id' })
     expect(moduleJson.apps[0]).toMatchObject({ element: { appId: 'sample-app-id' } })
-    expect(moduleJson.common.children).toEqual([])
+    expect(moduleJson.common.children).toMatchObject([{ element: { kind: 'assets' }, children: [{ element: asset }] }])
+    expect(moduleJson.common.children[0].children).toHaveLength(1)
+    expect(await zip.file(`assets/${asset.assetId}/icon.png`)?.async('uint8array')).toEqual(bytes)
+    const parsed = await ClientPackage.parse('desktop.mbcapp', archive.bytes)
+    expect(parsed.assetContents?.get(content.hash)).toEqual(bytes)
     expect(JSON.stringify(moduleJson)).not.toContain('"kind":"release"')
 
-    ;(component.element as { id: string }).id = 'ChangedMain'
+    asset.content = await AssetContent.create('file', 'icon.png', new Map([['icon.png', Uint8Array.of(10)]]), [], AssetContent.project())
     const staleArchive = await ReleasePackage.createArchive(root, bundle)
     expect('errors' in staleArchive ? staleArchive.errors : []).toContain(
       "Bundle 'desktop' has changed since Revision 1 was built. Run 'build desktop' before releasing.",

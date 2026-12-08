@@ -27,6 +27,7 @@
   import type RuntimeLog from '../log/runtime-log'
   import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
   import type StorageRuntime from '../storage/storage-runtime'
+  import type AssetRuntime from '../asset/asset-runtime'
   import RenderEffects from '../effect/RenderEffects.svelte'
   import ExecutionPolicy from '../execution-policy'
   import RuntimePreviewProbe from '../preview/runtime-preview-probe'
@@ -39,12 +40,13 @@
     resourceSession: ResourceRuntime.Session
     logSession: RuntimeLog.Session
     storageSession: StorageRuntime.Session
+    assetSession?: AssetRuntime.Session
     launcherId?: string
     launchValues?: Readonly<Record<string, unknown>>
     inspection?: RuntimePreviewProbe.Session
   }
 
-  let { sessionId, appNode, projectNode, resourceSession, storageSession, logSession, launcherId, launchValues, inspection }: Props = $props()
+  let { sessionId, appNode, projectNode, resourceSession, storageSession, assetSession, logSession, launcherId, launchValues, inspection }: Props = $props()
   RuntimePreviewProbe.provide(untrack(() => inspection))
   provideRenderInstanceScope(untrack(() => sessionId))
   let runtimeHost = $state<HTMLElement | null>(null)
@@ -93,10 +95,12 @@
   const runtimeResources = $derived(resourceSession.getNamespace(
     ResourceImportCatalog.getResourceIds(appNode),
   ))
-  const httpServer = $derived(HttpServerRuntime.create(
-    resourceSession,
-    ResourceImportCatalog.getResourceIds(appNode),
-  ))
+  const httpServer = $derived.by(() => {
+    const assets = assetSession
+    const app = appNode
+    return HttpServerRuntime.create(resourceSession, ResourceImportCatalog.getResourceIds(app),
+      assets == null ? undefined : (assetId, resourceSessionId) => assets.mountDirectory(app, assetId, resourceSessionId))
+  })
   const runtimeStorage = $derived(storageSession.getNamespace(appNode))
 
   const runtime = $derived(RuntimeTree.createAppRuntime(appNode, projectNode))
@@ -126,6 +130,7 @@
     $state: runtimeState,
     $const: runtimeConstants.values,
     $resource: runtimeResources,
+    $asset: assetSession?.getNamespace(appNode),
     $httpServer: httpServer,
     $storage: runtimeStorage,
     logSession,

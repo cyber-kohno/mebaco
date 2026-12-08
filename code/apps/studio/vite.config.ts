@@ -4,7 +4,7 @@ import { studioMcpIdentityPlugin } from '../../release/studio-mcp.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [studioMcpIdentityPlugin(), svelte()],
   resolve: {
     alias: {
@@ -12,9 +12,13 @@ export default defineConfig({
     },
   },
   clearScreen: false,
+  publicDir: mode === 'bundle-runner' ? false : 'public',
   build: {
+    outDir: mode === 'bundle-runner' ? 'dist-runner' : 'dist',
     rolldownOptions: {
-      input: [
+      input: mode === 'bundle-runner' ? [
+        fileURLToPath(new URL('./bundle-runner.html', import.meta.url)),
+      ] : [
         fileURLToPath(new URL('./index.html', import.meta.url)),
         fileURLToPath(new URL('./splashscreen.html', import.meta.url)),
         fileURLToPath(new URL('./development-log.html', import.meta.url)),
@@ -26,4 +30,4 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
   },
-})
+}))

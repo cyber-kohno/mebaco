@@ -13,6 +13,7 @@
       projectNode={$sessionStore.projectNode}
       resourceSession={$sessionStore.resourceSession}
       storageSession={$sessionStore.storageSession}
+      assetSession={$sessionStore.assetSession}
       logSession={$sessionStore.logSession}
       launcherId={$sessionStore.launcherId}
       launchValues={$sessionStore.launchValues}

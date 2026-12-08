@@ -15,6 +15,7 @@
   projectNode={runtime.projectNode}
   resourceSession={runtime.resourceSession}
   storageSession={runtime.storageSession}
+  assetSession={runtime.assetSession}
   logSession={runtime.logSession}
   launcherId={runtime.launcherId}
   launchValues={runtime.launchValues}

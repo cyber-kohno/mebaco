@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { invoke } from '@tauri-apps/api/core'
 import type TreeNode from '@system/model/tree/tree-node'
 import type Bundle from '@system/model/release/bundle'
 import ReleaseBundle from './release-bundle'
@@ -8,6 +9,8 @@ import { API_GEN, APP_VERSION, SCHEMA_GEN } from '../../version'
 import NativeDialogController from '../../ui/native-dialog-controller'
 import TauriFileSystem from '../../infra/tauri/filesystem'
 import ReleaseContentHash from './release-content-hash'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
+import AssetContent from '../asset-content'
 
 namespace ReleasePackage {
   export type SaveResult =
@@ -69,12 +72,17 @@ namespace ReleasePackage {
     return result
   }
 
-  const getCommonModule = (rootNode: TreeNode.Node): TreeNode.Node | null => {
+  const getCommonModule = (rootNode: TreeNode.Node, analysis: ReleaseBundle.Analysis): TreeNode.Node | null => {
     const common = rootNode.children.find((node) => node.element.kind === 'common')
     if (common == null) return null
+    const imported = new Set(analysis.apps.flatMap(AssetImportCatalog.getIds))
     return {
       ...common,
-      children: common.children.filter((node) => node.element.kind !== 'resources'),
+      children: common.children.flatMap((node) => {
+        if (node.element.kind === 'resources') return []
+        if (node.element.kind !== 'assets') return [node]
+        return [{ ...node, children: node.children.filter(({ element }) => element.kind === 'asset' && imported.has(element.assetId)) }]
+      }),
     }
   }
 
@@ -121,7 +129,7 @@ namespace ReleasePackage {
       },
       launchers: analysis.launchers.map((node) => node.element),
       apps: analysis.apps,
-      common: getCommonModule(rootNode),
+      common: getCommonModule(rootNode, analysis),
       resources: analysis.resources.map((node) => node.element),
     }
     return { analysis, moduleJson, contentHash: await ReleaseContentHash.create(moduleJson) }
@@ -160,7 +168,8 @@ namespace ReleasePackage {
     const zip = new JSZip()
     zip.file('manifest.json', JSON.stringify(manifest, null, 2))
     zip.file('module.json', JSON.stringify(candidate.moduleJson, null, 2))
-    zip.folder('assets')
+    const packagedRoot = { ...rootNode, children: candidate.moduleJson.common == null ? [] : [candidate.moduleJson.common] }
+    AssetContent.write(zip, AssetImportCatalog.collect(packagedRoot).map(({ element }) => element), AssetContent.project())
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, analysis: candidate.analysis }
   }
@@ -168,16 +177,29 @@ namespace ReleasePackage {
   export const save = async (
     rootNode: TreeNode.Node,
     bundle: Bundle.Element,
+    format: 'package' | 'exe' = 'package',
   ): Promise<SaveResult> => {
     const archive = await createArchive(rootNode, bundle)
     if ('errors' in archive) return { status: 'invalid', errors: archive.errors }
 
+    const extension = format === 'exe' ? 'exe' : 'mbcapp'
+    const label = format === 'exe' ? 'Windows Executable' : 'Mebaco Application Package'
     const selectedPath = await NativeDialogController.save({
-      title: `Save Mebaco Application Package — ${bundle.id}`,
-      defaultPath: `${bundle.id}.mbcapp`,
-      filters: [{ name: 'Mebaco Application Package', extensions: ['mbcapp'] }],
+      title: `Save ${label} — ${bundle.id}`,
+      defaultPath: `${bundle.id}.${extension}`,
+      filters: [{ name: label, extensions: [extension] }],
     })
     if (selectedPath == null) return { status: 'cancelled' }
+
+    if (format === 'exe') {
+      const fileName = await invoke<string>('bundle_executable_save', archive.bytes, {
+        headers: {
+          'bundle-id': bundle.bundleId,
+          'bundle-output-path': encodeURIComponent(selectedPath),
+        },
+      })
+      return { status: 'saved', fileName }
+    }
 
     const targetPath = ensureExtension(selectedPath)
     await TauriFileSystem.writeBinaryFile(targetPath, archive.bytes)

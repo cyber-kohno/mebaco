@@ -11,13 +11,13 @@
 
 ## 起動設定
 
-`await $httpServer.start(port, options)` は待受開始後に `{ baseUrl: string }` を返す。1件以上の `routes` または `static` が必要で、両方指定できる。
+`await $httpServer.start(port, options)` は待受開始後に `{ baseUrl: string }` を返す。1件以上の `routes` または `staticSource` が必要で、両方指定できる。
 
 | 項目 | 必須 | 現行の扱い |
 | --- | --- | --- |
 | 第1引数 `port` | 必須 | 固定ポート。 |
 | `routes` | 任意 | ルートの配列。各項目の `method`、`path`、`handler` は必須。`handler` には同期または非同期の関数を指定する。 |
-| `static` | 任意 | `{ resourceId, path }`。両項目が必須。`resourceId` の補完と型チェックには、AppにImport済みのDirectory Resourceのスクリプト上のIDを使う。`path` はその配下の相対フォルダ。Resourceルートは `'.'`。 |
+| `staticSource` | 任意 | `{ resourceId, path }` または `{ assetId, path }`。AppにImport済みのDirectory ResourceかFolder Assetを指定する。`path` はその配下の相対フォルダで、ルートは `'.'`。Folder Assetはサーバー起動時に実行セッション用のフォルダへ展開する。 |
 | `hostLabel` | 任意 | 省略時は `http://127.0.0.1:<port>/`。指定時は `http://<hostLabel>.localhost:<port>/`。 |
 | `auth` | 任意 | `'required'` または `'none'`。既定は `'none'`。`'required'` はAPIと静的ファイルの両方にBearerトークンを要求する。 |
 | `cors.allowedOrigins` | 任意 | 別オリジンから直接呼ぶ場合に許可するオリジンの配列。`http://127.0.0.1:5173` のようにスキーム・ホスト・必要なポートを指定する。パスと末尾の `/` は使用不可。`['*']` は全オリジンを許可する。 |
@@ -95,7 +95,7 @@
    ```ts
    return await $httpServer.start(4310, {
      hostLabel: 'tools',
-     static: { resourceId: 'workspace', path: '.' },
+     staticSource: { resourceId: 'workspace', path: '.' },
      routes: [{
        method: 'GET',
        path: '/api/items',
@@ -105,7 +105,7 @@
    ```
 
 3. `http://tools.localhost:4310/inventory/` と `http://tools.localhost:4310/report/` を開く。両方の画面が開き、`fetch('/api/items')` が成功することを確認する。
-4. 同じResourceで一方を `static.path: 'inventory'`、もう一方を `static.path: 'report'` と指定し、空いている2つのポートで起動する。各サーバの `/` から対応する画面とアセットを読み込めることを確認する。
+4. 同じResourceで一方を `staticSource.path: 'inventory'`、もう一方を `staticSource.path: 'report'` と指定し、空いている2つのポートで起動する。各サーバの `/` から対応する画面とアセットを読み込めることを確認する。
 5. `hostLabel: 'tools.localhost'` で起動すると、ラベルの検証で失敗することを確認する。
 
 ### 3. Vite開発時

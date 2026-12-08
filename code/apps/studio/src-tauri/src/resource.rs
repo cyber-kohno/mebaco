@@ -11,7 +11,10 @@ use std::{
     path::{Component, Path, PathBuf},
     sync::Mutex,
 };
-use tauri::State;
+use tauri::{Manager, State};
+
+#[path = "resource/asset_directory.rs"]
+mod asset_directory;
 
 #[derive(Default)]
 pub struct ResourceSessions(Mutex<ResourceRegistry>);
@@ -28,9 +31,9 @@ struct SqliteTransaction {
     connection: Connection,
 }
 
-#[derive(Clone)]
 struct ResourceSession {
     resources: HashMap<String, ResourceDefinition>,
+    assets: HashMap<String, asset_directory::MountedDirectory>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -278,10 +281,29 @@ pub(crate) fn http_static_root(
         return Err("HTTP static files require a Directory Resource.".into());
     };
     let root = canonical_directory(&bound_path(&binding)?)?;
+    http_static_subdirectory(&root, path)
+}
+
+pub(crate) fn http_asset_root(
+    sessions: &ResourceSessions,
+    session_id: &str,
+    asset_id: &str,
+    path: &str,
+) -> Result<PathBuf, String> {
+    let registry = lock_sessions(sessions)?;
+    let asset = registry
+        .sessions
+        .get(session_id)
+        .and_then(|session| session.assets.get(asset_id))
+        .ok_or("The Folder Asset is not mounted in this session.")?;
+    http_static_subdirectory(&asset.0, path)
+}
+
+fn http_static_subdirectory(root: &Path, path: &str) -> Result<PathBuf, String> {
     if path == "." {
-        return Ok(root);
+        return Ok(root.to_path_buf());
     }
-    let target = ensure_inside(&root, &root.join(relative_path(path, false)?))?;
+    let target = ensure_inside(root, &root.join(relative_path(path, false)?))?;
     canonical_directory(&target)
 }
 
@@ -581,10 +603,45 @@ pub fn resource_create_session(
         .into_iter()
         .map(|resource| (resource.resource_id, resource.definition))
         .collect();
-    lock_sessions(&sessions)?
-        .sessions
-        .insert(request.session_id, ResourceSession { resources });
+    lock_sessions(&sessions)?.sessions.insert(
+        request.session_id,
+        ResourceSession {
+            resources,
+            assets: HashMap::new(),
+        },
+    );
     Ok(())
+}
+
+#[tauri::command]
+pub async fn resource_mount_asset(
+    app: tauri::AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("The Folder Asset must be binary data.".into());
+    };
+    let bytes = bytes.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (contents, data) = asset_directory::read_payload(&bytes)?;
+        let sessions = app.state::<ResourceSessions>();
+        if !session_exists(&sessions, &contents.session_id)? {
+            return Err("The Folder Asset session is not available.".into());
+        }
+        let (id, mounted) = asset_directory::materialize(&contents, data)?;
+        let mut registry = lock_sessions(&sessions)?;
+        if registry.closing.contains(&contents.session_id) {
+            return Err("The Folder Asset session is closing.".into());
+        }
+        let session = registry
+            .sessions
+            .get_mut(&contents.session_id)
+            .ok_or("The Folder Asset session is not available.")?;
+        session.assets.insert(id.clone(), mounted);
+        Ok(id)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -598,11 +655,13 @@ pub async fn resource_dispose_session(
         .insert(request.session_id.clone());
     let stop_result = http_servers.stop_session(&request.session_id).await;
     let mut registry = lock_sessions(&sessions)?;
-    registry.sessions.remove(&request.session_id);
+    let removed = registry.sessions.remove(&request.session_id);
     registry.closing.remove(&request.session_id);
     registry
         .transactions
         .retain(|_, transaction| transaction.session_id != request.session_id);
+    drop(registry);
+    drop(removed);
     stop_result
 }
 

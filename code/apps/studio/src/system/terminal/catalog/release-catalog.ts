@@ -21,22 +21,28 @@ const collectBundles = (
 const createReleaseCatalog = (): CommandDefinition => ({
   id: 'release',
   label: 'release',
-  description: 'Export a Bundle as a Mebaco Application Package.',
+  description: 'Export a Bundle as an application package or a Windows executable.',
   isAvailable: () => (
     get(appAreaStore) === 'develop'
     && get(developScreenStore) === 'workspace'
   ),
   complete: (context, args) => {
+    const bundles = collectBundles(context)
+    const bundleId = args[0]
+    if (bundles.some((bundle) => bundle.id === bundleId) && args.length <= 2) {
+      return [{ label: '--exe', detail: 'Windows x64 executable', insertText: `release ${bundleId} --exe` }]
+    }
     if (args.length > 1) return []
-    return collectBundles(context).map((bundle) => ({
+    return bundles.map((bundle) => ({
       label: bundle.id,
       detail: `${bundle.launcherIds.length} Launcher${bundle.launcherIds.length === 1 ? '' : 's'}`,
       insertText: `release ${bundle.id}`,
     }))
   },
   execute: async (context, args) => {
-    if (args.length !== 1 || args[0].trim().length === 0) {
-      context.appendOutput('warning', 'Usage: release <bundle-id>')
+    const executable = args.length === 2 && args[1] === '--exe'
+    if ((args.length !== 1 && !executable) || !args[0]?.trim() || args[0].startsWith('--')) {
+      context.appendOutput('warning', 'Usage: release <bundle-id> [--exe]')
       return
     }
     const bundleId = args[0].trim()
@@ -64,7 +70,9 @@ const createReleaseCatalog = (): CommandDefinition => ({
 
     context.appendOutput('normal', `Validating Bundle '${bundle.id}'...`)
     try {
-      const result = await ReleasePackage.save(context.rootNode, bundle)
+      const result = executable
+        ? await ReleasePackage.save(context.rootNode, bundle, 'exe')
+        : await ReleasePackage.save(context.rootNode, bundle)
       if (result.status === 'cancelled') {
         context.appendOutput('normal', 'Release cancelled.')
         return
@@ -74,7 +82,8 @@ const createReleaseCatalog = (): CommandDefinition => ({
         context.appendOutput('danger', `Release failed with ${result.errors.length} error${result.errors.length === 1 ? '' : 's'}.`)
         return
       }
-      context.appendOutput('success', `Release package saved as ${result.fileName}.`)
+      const label = executable ? 'Windows executable' : 'Release package'
+      context.appendOutput('success', `${label} saved as ${result.fileName}.`)
     } catch (error) {
       context.appendOutput(
         'danger',

@@ -1,5 +1,6 @@
 <script lang="ts">
   import TreeStore from '@system/workspace/tree/state'
+  import AssetContentEditor from '@system/workspace/element-editor/asset/AssetContentEditor.svelte'
   import StylePropsEditor from '@system/workspace/element-editor/view/style/StylePropsEditor.svelte'
   import StyleAnimationsEditor from '@system/workspace/element-editor/view/style/StyleAnimationsEditor.svelte'
   import StyleBasesEditor from '@system/workspace/element-editor/view/style/StyleBasesEditor.svelte'
@@ -59,6 +60,7 @@
   let values = $state<Record<string, string>>({})
   let touched = $state<Record<string, boolean>>({})
   let activeTab = $state<string | null>(null)
+  let importingAsset = $state(false)
   const rootNodeStore = TreeStore.rootNode
   const editSessionStore = McpEditSessionState.store
 
@@ -69,6 +71,12 @@
   const isReadOnlyField = (field: ElementEditSchema.Field): boolean => (
     field.readOnly === true
     || ($elementDialogStore?.mode === 'update' && field.readOnlyOnUpdate === true)
+  )
+
+  const isDisabledSelect = (field: ElementEditSchema.SelectField): boolean => (
+    isReadOnlyField(field)
+    || (field.disabledWhileAssetContent != null
+      && (importingAsset || Boolean(values[field.disabledWhileAssetContent])))
   )
 
   const isFieldValid = (
@@ -112,6 +120,7 @@
 
   $effect(() => {
     const session = $elementDialogStore
+    importingAsset = false
     if (session == null) {
       values = {}
       touched = {}
@@ -176,6 +185,7 @@
         return ElementEditSchema.validateStyleBases(field, value)
       case 'styleMonitor':
       case 'tagStyleMonitor':
+      case 'assetContent':
       case 'transitionImports':
       case 'resourceImports':
       case 'storageImports':
@@ -223,7 +233,7 @@
 
   const canSubmit = () => {
     const session = $elementDialogStore
-    if (session == null || $editSessionStore != null) return false
+    if (session == null || $editSessionStore != null || importingAsset) return false
 
     return session.schema.fields
       .filter(isVisibleField)
@@ -853,16 +863,34 @@
               }}
             />
           </div>
+        {:else if field.type === 'assetContent'}
+          {@const session = $elementDialogStore}
+          <div class="field contained-editor-field">
+            <span class="field-label">{field.label}</span>
+            {#key session}
+              <AssetContentEditor
+                type={values[field.typeKey] === 'directory' ? 'directory' : 'file'}
+                value={values[field.key] ?? ''}
+                onBusyChange={(busy) => { if (session === $elementDialogStore) importingAsset = busy }}
+                onValueChange={(value) => {
+                  if (session === $elementDialogStore) {
+                    values[field.key] = value
+                    touched[field.key] = true
+                  }
+                }}
+              />
+            {/key}
+          </div>
         {:else if field.type === 'resourceImports'}
           <div class="field contained-editor-field">
             <span class="field-label">{field.label}</span>
             <TransitionImportsEditor
               value={values[field.key] ?? field.defaultValue ?? '[]'}
               options={field.options}
-              ariaLabel="Imported Resources"
-              description="Only selected Resources are available from $resource."
-              emptyLabel="No imported Resources"
-              itemLabel="Resource"
+              ariaLabel={field.itemLabel === 'Asset' ? 'Imported Assets' : 'Imported Resources'}
+              description={field.itemLabel === 'Asset' ? 'Only selected Assets are available from $asset.' : 'Only selected Resources are available from $resource.'}
+              emptyLabel={field.itemLabel === 'Asset' ? 'No imported Assets' : 'No imported Resources'}
+              itemLabel={field.itemLabel ?? 'Resource'}
               onValueChange={(nextValue) => {
                 values[field.key] = nextValue
                 touched[field.key] = true
@@ -1023,6 +1051,7 @@
             {/if}
             {#if field.type === 'select'}
               {@const selectedOption = getSelectedOption(field)}
+              {@const disabled = isDisabledSelect(field)}
               <span class:select-with-detail={selectedOption?.detail != null}>
                 <select
                   class:id-width={field.width === 'id'}
@@ -1031,14 +1060,18 @@
                   class:value-type-width={field.width === 'valueType'}
                   class:array-depth-width={field.width === 'arrayDepth'}
                   class:literal-union-width={field.width === 'literalUnion'}
-                  class:read-only-control={isReadOnlyField(field)}
+                  class:read-only-control={disabled}
                   value={values[field.key] ?? ''}
-                  disabled={isReadOnlyField(field)}
+                  {disabled}
                   aria-invalid={issue == null ? undefined : true}
                   data-validation-severity={issue?.severity}
                   title={issue?.message}
                   onchange={(event) => {
                     const previousValue = values[field.key] ?? ''
+                    if (isDisabledSelect(field)) {
+                      event.currentTarget.value = previousValue
+                      return
+                    }
                     values[field.key] = event.currentTarget.value
                     field.clearWhenChanged?.forEach((key) => {
                       values[key] = ''

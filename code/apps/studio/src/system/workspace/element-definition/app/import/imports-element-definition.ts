@@ -3,6 +3,7 @@ import type Imports from '@system/model/app/import/imports'
 import Transitions from '@system/model/app/import/transitions'
 import ResourceImports from '@system/model/app/import/resource-imports'
 import StorageImports from '@system/model/app/import/storage-imports'
+import AssetImports from '@system/model/app/import/asset-imports'
 
 namespace ImportsElementDefinition {
   export const definition = {
@@ -11,6 +12,7 @@ namespace ImportsElementDefinition {
     createInitialChildren: () => [
       { element: Transitions.create() },
       { element: ResourceImports.create() },
+      { element: AssetImports.create() },
       { element: StorageImports.create() },
     ],
     getContextMenu: () => [],

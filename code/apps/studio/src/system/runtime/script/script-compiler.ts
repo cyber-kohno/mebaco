@@ -40,6 +40,7 @@ namespace ScriptCompiler {
     '$fn',
     '$log',
     '$resource',
+    '$asset',
     '$httpServer',
     '$storage',
     '$system',

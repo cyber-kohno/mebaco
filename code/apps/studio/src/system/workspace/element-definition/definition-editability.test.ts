@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type ElementEditSchema from '@system/workspace/element-editor/element-edit-schema'
 import type TreeNode from '@system/model/tree/tree-node'
 import AppElementDefinition from '@system/workspace/element-definition/app/app-element-definition'
+import Asset from '@system/model/asset/asset'
+import AssetElementDefinition from '@system/workspace/element-definition/asset/asset-element-definition'
 import LaunchArgumentElementDefinition from '@system/workspace/element-definition/app/launch-argument-element-definition'
 import ComponentElement from '@system/workspace/element-definition/component/component-element-definition'
 import SlotElement from '@system/workspace/element-definition/component/slot-element-definition'
@@ -84,6 +86,28 @@ describe('definition update editability', () => {
       (field) => field.key === 'valueType',
     )).toMatchObject({
       clearWhenChanged: ['hasDefaultValue', 'defaultValue'],
+    })
+  })
+
+  it('updates the Asset type after its content is removed while keeping its internal ID', () => {
+    const schema = AssetElementDefinition.createSchema([])
+    const asset = {
+      ...Asset.create('icon', 'file'),
+      content: {
+        name: 'icon.png',
+        hash: 'a'.repeat(64),
+        files: [{ path: 'icon.png', hash: 'a'.repeat(64), size: 1 }],
+        directories: [],
+      },
+    }
+    expect(schema.fields.find((field) => field.key === 'assetType')).toMatchObject({
+      disabledWhileAssetContent: 'content',
+    })
+    expect(schema.update(asset, schema.getInitialValues(asset))).toEqual(asset)
+    expect(schema.update(asset, { ...schema.getInitialValues(asset), assetType: 'directory', content: '' })).toEqual({
+      ...asset,
+      type: 'directory',
+      content: null,
     })
   })
 })

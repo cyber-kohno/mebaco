@@ -3,6 +3,7 @@ import type Launcher from '@system/model/project/launcher'
 import type App from '@system/model/app/app'
 import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 import RuntimeTree from '../../runtime/runtime-tree'
 import ComponentReference from '@system/model/component/component-reference'
 import LaunchArgumentValueProp from '@system/model/app/launch-argument-value-prop'
@@ -86,6 +87,7 @@ namespace ReleaseBundle {
     )))
     const resourcesById = new Map(ResourceImportCatalog.collectResources(rootNode)
       .map((node) => [node.element.resourceId, node] as const))
+    const assetsById = new Map(AssetImportCatalog.collect(rootNode).map(({ element }) => [element.assetId, element]))
     const storageIds = new Set(StorageImportCatalog.collect(rootNode)
       .map((node) => node.element.storageId))
     const errors: string[] = []
@@ -129,6 +131,12 @@ namespace ReleaseBundle {
         if (!storageIds.has(storageId)) {
           errors.push(`App '${appNode.element.id}' imports a missing Storage item (${storageId}).`)
         }
+      })
+
+      AssetImportCatalog.getIds(appNode).forEach((assetId) => {
+        const asset = assetsById.get(assetId)
+        if (asset == null) errors.push(`App '${appNode.element.id}' imports a missing Asset (${assetId}).`)
+        else if (asset.content == null) errors.push(`App '${appNode.element.id}' imports an empty Asset ('${asset.id}').`)
       })
 
       TransitionImportCatalog.getTransitionIds(appNode).forEach((targetAppId) => {

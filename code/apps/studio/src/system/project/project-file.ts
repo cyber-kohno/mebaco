@@ -13,6 +13,8 @@ import NativeDialogController from '../ui/native-dialog-controller'
 import TauriFileSystem from '../infra/tauri/filesystem'
 import { ProjectTreeFactory } from '@system/project/tree-factory'
 import McpUserEditGuard from '@system/mcp/mcp-user-edit-guard'
+import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
+import AssetContent from './asset-content'
 
 namespace ProjectFile {
   export type SaveResult =
@@ -153,17 +155,19 @@ namespace ProjectFile {
 
   const writeProject = async (selectedPath: string) => {
     const targetPath = ensureMbcExtension(selectedPath)
+    const rootNode = get(TreeStore.rootNode)
     const zip = new JSZip()
     zip.file('manifest.json', JSON.stringify(createManifest('mebaco'), null, 2))
-    zip.file('project.json', JSON.stringify({ rootNode: get(TreeStore.rootNode) } satisfies ProjectJson, null, 2))
-    zip.folder('assets')
+    zip.file('project.json', JSON.stringify({ rootNode } satisfies ProjectJson, null, 2))
+    AssetContent.write(zip, AssetImportCatalog.collect(rootNode).map(({ element }) => element), AssetContent.project())
 
     const bytes = await zip.generateAsync({
       type: 'uint8array',
       compression: 'DEFLATE',
     })
     await TauriFileSystem.writeBinaryFile(targetPath, bytes)
-    ProjectSession.markSaved(get(TreeStore.rootNode), targetPath)
+    ProjectSession.markSaved(rootNode, targetPath)
+    ProjectSession.updateFromRoot(get(TreeStore.rootNode))
     return get(ProjectSession.store)
   }
 
@@ -208,7 +212,10 @@ namespace ProjectFile {
       await migrateAndSave(zip, manifest, projectJson, selectedPath)
       return false
     }
+    const assets = await AssetContent.read(zip, AssetImportCatalog.collect(projectJson.rootNode).map(({ element }) => element))
+    if (!McpUserEditGuard.allows()) return false
     ExpressionVerificationStore.clear()
+    AssetContent.replaceProject(assets)
     TreeStore.replaceRoot(projectJson.rootNode)
     ProjectSession.markSaved(get(TreeStore.rootNode), selectedPath)
     return true
@@ -217,6 +224,7 @@ namespace ProjectFile {
   export const startEmpty = () => {
     McpUserEditGuard.assertAllowed()
     ExpressionVerificationStore.clear()
+    AssetContent.replaceProject()
     TreeStore.replaceRoot(ProjectTreeFactory.createRootNode())
     ProjectSession.startNew(get(TreeStore.rootNode))
   }
@@ -224,6 +232,7 @@ namespace ProjectFile {
   export const close = () => {
     McpUserEditGuard.assertAllowed()
     ExpressionVerificationStore.clear()
+    AssetContent.replaceProject()
     ProjectSession.clear()
     TreeStore.replaceRoot(ProjectTreeFactory.createRootNode())
   }

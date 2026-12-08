@@ -92,6 +92,7 @@ namespace ElementEditSchema {
     allowEmptyOption?: boolean
     options: readonly SelectOption[]
     reservedValues?: readonly string[]
+    disabledWhileAssetContent?: string
     clearWhenChanged?: readonly string[]
     onValueChange?: (
       previousValue: string,
@@ -375,6 +376,15 @@ namespace ElementEditSchema {
     label: string
     defaultValue?: string
     options: readonly SelectOption[]
+    itemLabel?: 'Asset'
+  } & FieldBase
+
+  export type AssetContentField = {
+    type: 'assetContent'
+    key: string
+    label: string
+    defaultValue?: string
+    typeKey: string
   } & FieldBase
 
   export type BundleDefinitionField = {
@@ -453,6 +463,7 @@ namespace ElementEditSchema {
     | StyleBasesField
     | TransitionImportsField
     | ResourceImportsField
+    | AssetContentField
     | StorageImportsField
     | BundleDefinitionField
     | ResourceBindingsField

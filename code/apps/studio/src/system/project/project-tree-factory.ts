@@ -9,6 +9,7 @@ import Common from '@system/model/project/common'
 import Launchers from '@system/model/project/launchers'
 import ProjectModel from '@system/model/project/project'
 import Resources from '@system/model/resource/resources'
+import Assets from '@system/model/asset/assets'
 import Storage from '@system/model/storage/storage'
 import DebugElement from '@system/model/debug/debug'
 import DebugConfigurationsElement from '@system/model/debug/debug-configurations'
@@ -99,6 +100,7 @@ namespace ProjectTreeFactory {
             isOpen: true,
             children: [],
           },
+          { id: 21, element: Assets.create(), isOpen: true, children: [] },
           {
             id: 19,
             element: Storage.create(),

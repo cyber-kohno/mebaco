@@ -3,9 +3,10 @@
   import type TreeNode from '@system/model/tree/tree-node'
   import type ResourceImports from '@system/model/app/import/resource-imports'
   import type StorageImports from '@system/model/app/import/storage-imports'
+  import type AssetImports from '@system/model/app/import/asset-imports'
   import type Transitions from '@system/model/app/import/transitions'
 
-  type Element = Transitions.Element | ResourceImports.Element | StorageImports.Element
+  type Element = Transitions.Element | ResourceImports.Element | StorageImports.Element | AssetImports.Element
 
   type Props = {
     element: Element
@@ -16,19 +17,20 @@
 
   const kindText = $derived(element.kind === 'transitions'
     ? 'Transitions'
-    : element.kind === 'resource-imports' ? 'Resources' : 'Storage')
+    : element.kind === 'resource-imports' ? 'Resources' : element.kind === 'asset-imports' ? 'Assets' : 'Storage')
   const detailLabel = $derived(element.kind === 'transitions' ? 'apps:' : 'items:')
   const itemIds = $derived(
     element.kind === 'transitions'
       ? element.appIds
-      : element.kind === 'resource-imports' ? element.resourceIds : element.storageIds,
+      : element.kind === 'resource-imports' ? element.resourceIds
+        : element.kind === 'asset-imports' ? element.assetIds : element.storageIds,
   )
   const definitionKinds = $derived(
     element.kind === 'transitions'
       ? new Set(['app'])
       : element.kind === 'resource-imports'
         ? new Set(['directory-resource', 'text-resource', 'sqlite-resource'])
-        : new Set(['key-value']),
+        : new Set(element.kind === 'asset-imports' ? ['asset'] : ['key-value']),
   )
   const itemNames = $derived(itemIds.map((itemId) => (
     rootNode == null
@@ -108,7 +110,8 @@
     color: #d8f7fc;
   }
 
-  .import-token[data-tone='resource-imports'] {
+  .import-token[data-tone='resource-imports'],
+  .import-token[data-tone='asset-imports'] {
     border-color: #9fb56c;
     background: #667441;
     color: #efffc2;

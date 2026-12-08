@@ -11,6 +11,8 @@ import StorageRuntime from '../storage/storage-runtime'
 import type RuntimePreviewProbe from './runtime-preview-probe'
 import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
 import DevelopmentResourceCheck from '../resource/development-resource-check'
+import AssetContent from '@system/project/asset-content'
+import AssetRuntime from '../asset/asset-runtime'
 
 namespace PreviewController {
   export type OpenOptions = {
@@ -22,6 +24,7 @@ namespace PreviewController {
     resourceSession?: ResourceRuntime.Session
     storageScope?: StorageRuntime.Scope
     storageSession?: StorageRuntime.Session
+    assetContents?: AssetContent.Store
     logSession?: RuntimeLog.Session
     inspection?: RuntimePreviewProbe.Session
     presentation?: RuntimeSessionStore.Presentation
@@ -62,6 +65,7 @@ namespace PreviewController {
     sessionId?: string,
     retainExisting = false,
     developmentLog?: DevelopmentLog,
+    assetSession?: AssetRuntime.Session,
   ): boolean => {
     if (appNode.element.kind !== 'app') return false
 
@@ -82,6 +86,7 @@ namespace PreviewController {
       logSession: effectiveLogSession,
       developmentLog,
       storageSession: effectiveStorageSession,
+      assetSession,
       launcherId,
       launchValues,
       inspection,
@@ -119,6 +124,7 @@ namespace PreviewController {
       undefined,
       options.retainExisting,
       development ? new DevelopmentLog(logSession.history) : undefined,
+      new AssetRuntime.Session(options.projectNode, options.assetContents ?? AssetContent.project()),
     )
     if (!opened) resourceSession.dispose()
     return opened
@@ -184,6 +190,7 @@ namespace PreviewController {
       currentSession.id,
       false,
       currentSession.developmentLog,
+      currentSession.assetSession,
     )
   }
 

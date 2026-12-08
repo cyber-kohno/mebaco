@@ -67,7 +67,7 @@ fn request(method: Method, path: &str) -> axum::http::request::Builder {
 fn authentication_requires_an_explicit_option_even_with_routes() {
     let mut options = json!({
         "routes": [{ "method": "GET", "path": "/items", "handler": "0" }],
-        "static": { "resourceId": "workspace", "path": "." },
+        "staticSource": { "resourceId": "workspace", "path": "." },
     });
     let parsed: Options = serde_json::from_value(options.clone()).unwrap();
     assert!(!parsed.requires_auth());
@@ -79,6 +79,16 @@ fn authentication_requires_an_explicit_option_even_with_routes() {
     options["auth"] = json!("required");
     let parsed: Options = serde_json::from_value(options).unwrap();
     assert!(parsed.requires_auth());
+}
+
+#[test]
+fn accepts_static_source_and_rejects_the_old_property_name() {
+    let source = json!({ "resourceId": "workspace", "path": "dist" });
+    let parsed: Options = serde_json::from_value(json!({ "staticSource": source.clone() })).unwrap();
+    let parsed_source = parsed.static_source.unwrap();
+    assert_eq!(parsed_source.resource_id.as_deref(), Some("workspace"));
+    assert_eq!(parsed_source.path, "dist");
+    assert!(serde_json::from_value::<Options>(json!({ "static": source })).is_err());
 }
 
 #[test]
