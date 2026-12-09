@@ -111,6 +111,7 @@ namespace TreeTransferIdentity {
       case 'value-prop':
       case 'launch-argument':
       case 'state':
+      case 'key-value':
         collectTypeExpression(element.valueType, maps)
         break
     }
@@ -202,7 +203,30 @@ namespace TreeTransferIdentity {
           maps.definitionIds.get(appId) ?? appId
         ))
         break
+      case 'resource-imports':
+        clone.resourceIds = clone.resourceIds.map((id) => maps.definitionIds.get(id) ?? id)
+        break
+      case 'storage-imports':
+        clone.storageIds = clone.storageIds.map((id) => maps.definitionIds.get(id) ?? id)
+        break
+      case 'asset-imports':
+        clone.assetIds = clone.assetIds.map((id) => maps.definitionIds.get(id) ?? id)
+        break
+      case 'directory-resource':
+      case 'text-resource':
+      case 'sqlite-resource':
+        clone.resourceId = maps.definitionIds.get(clone.resourceId) ?? clone.resourceId
+        break
+      case 'asset':
+        clone.assetId = maps.definitionIds.get(clone.assetId) ?? clone.assetId
+        break
+      case 'key-value':
+        clone.storageId = maps.definitionIds.get(clone.storageId) ?? clone.storageId
+        remapTypeExpression(clone.valueType, maps)
+        break
+      case 'launcher':
       case 'transition':
+        if (clone.kind === 'launcher') clone.launcherId = maps.definitionIds.get(clone.launcherId) ?? clone.launcherId
         if (clone.appId != null) {
           clone.appId = maps.definitionIds.get(clone.appId) ?? clone.appId
         }

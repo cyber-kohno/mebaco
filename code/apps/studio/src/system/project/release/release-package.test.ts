@@ -136,12 +136,12 @@ describe('Release Package archive', () => {
     const storage = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
     rememberDialogFolder('project', 'C:\\Projects\\source.mbc')
-    rememberDialogFolder('export', 'C:\\Exports\\source.mbcdcl')
+    rememberDialogFolder('export', 'C:\\Exports\\source.mbcexp')
     vi.mocked(invoke).mockResolvedValueOnce(preparedIcon.buffer).mockResolvedValueOnce('desktop.exe')
     vi.mocked(save).mockResolvedValueOnce('C:\\desktop.exe')
     expect(await ReleasePackage.save(root, bundle, 'exe', { iconId: 'icon', directLaunch: true })).toEqual({ status: 'saved', fileName: 'desktop.exe' })
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Exports\\desktop.exe' }))
-    expect(getDialogDefaultPath('export', 'source.mbcdcl')).toBe('C:\\source.mbcdcl')
+    expect(getDialogDefaultPath('export', 'source.mbcexp')).toBe('C:\\source.mbcexp')
     expect(getDialogDefaultPath('project')).toBe('C:\\Projects\\')
     expect(invoke).toHaveBeenLastCalledWith('bundle_executable_save', expect.any(Uint8Array), {
       headers: { 'bundle-id': 'bundle-id', 'bundle-output-path': 'C%3A%5Cdesktop.exe', 'bundle-icon-length': '3' },

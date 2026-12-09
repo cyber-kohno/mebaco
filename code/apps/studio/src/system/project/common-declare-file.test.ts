@@ -45,7 +45,7 @@ describe('Common / Declares files', () => {
     ProjectSession.clear()
     StyleFixture.resetNodeIds()
     dialogs.open.mockResolvedValue('source.mbc')
-    dialogs.save.mockResolvedValue('library.mbcdcl')
+    dialogs.save.mockResolvedValue('library.mbcexp')
   })
 
   afterEach(() => vi.unstubAllGlobals())
@@ -59,9 +59,9 @@ describe('Common / Declares files', () => {
     files.readBinaryFile.mockResolvedValueOnce(await projectBytes(source))
     await expect(ProjectFile.openFile()).resolves.toBe(true)
 
-    dialogs.save.mockResolvedValueOnce('C:\\Desktop\\source.mbcdcl')
+    dialogs.save.mockResolvedValueOnce('C:\\Desktop\\source.mbcexp')
     await expect(exportCommonDeclare()).resolves.toEqual({ status: 'done', count: 1 })
-    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'source.mbcdcl' }))
+    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'source.mbcexp' }))
 
     dialogs.open.mockResolvedValueOnce(null)
     await expect(ProjectFile.openFile()).resolves.toBe(false)
@@ -73,7 +73,7 @@ describe('Common / Declares files', () => {
 
     dialogs.save.mockResolvedValueOnce(null)
     await expect(exportCommonDeclare()).resolves.toEqual({ status: 'cancelled' })
-    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Desktop\\source.mbcdcl' }))
+    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Desktop\\source.mbcexp' }))
   })
 
   it('exports only the live declarations and imports them as one undoable edit with remapped references', async () => {
@@ -99,7 +99,7 @@ describe('Common / Declares files', () => {
 
     await expect(exportCommonDeclare()).resolves.toEqual({ status: 'done', count: 5 })
     const archive = await JSZip.loadAsync(files.writeBinaryFile.mock.calls[0][1])
-    expect(Object.keys(archive.files)).toEqual(['manifest.json', 'declares.json'])
+    expect(Object.keys(archive.files)).toEqual(['manifest.json', 'data.json'])
 
     const destination = ProjectTreeFactory.createRootNode()
     manager(destination, 'constants').children.push(constant(51, 'existing', '1'))
@@ -108,7 +108,7 @@ describe('Common / Declares files', () => {
     const commits = vi.fn()
     const unsubscribe = TreeStore.onTransaction(commits)
     try {
-      dialogs.open.mockResolvedValue('library.mbcdcl')
+      dialogs.open.mockResolvedValue('library.mbcexp')
       files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
       await expect(importCommonDeclare()).resolves.toEqual({ status: 'done', count: 5 })
       const current = get(TreeStore.rootNode)

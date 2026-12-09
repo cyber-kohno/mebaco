@@ -1,50 +1,28 @@
 import { get } from 'svelte/store'
-import JSZip from 'jszip'
 import type TreeNode from '@system/model/tree/tree-node'
 import TreeStore from '@system/workspace/tree/state'
 import McpUserEditGuard from '@system/mcp/mcp-user-edit-guard'
 import NativeDialogController from '../ui/native-dialog-controller'
-import TauriFileSystem from '../infra/tauri/filesystem'
 import { SCHEMA_GEN } from '../version'
 import { planCommonDeclareImport, prepareCommonDeclareExport } from './common-declare-transfer'
 import ProjectFile from './project-file'
 import { migrateProjectTree } from './project-migrations'
 import ProjectSession from './project-session-store'
-import { getDialogDefaultPath, rememberDialogFolder } from './project-dialog-folders'
+import { createExportArchive, readExportArchive, saveExportArchive } from './export-archive'
 import Common from '@system/model/project/common'
 import Project from '@system/model/project/project'
-
-const format = 'mebaco-common-declare'
-const extension = '.mbcdcl'
-const version = 1
-const declareFilter = { name: 'Mebaco Common / Declares', extensions: ['mbcdcl'] }
 
 type Result = { status: 'cancelled' } | { status: 'empty' } | { status: 'done'; count: number }
 
 const readSource = async (path: string): Promise<TreeNode.Node> => {
-  const normalizedPath = path.toLowerCase()
-  if (!normalizedPath.endsWith('.mbc') && !normalizedPath.endsWith(extension)) {
-    throw new Error('Choose a .mbc or .mbcdcl file.')
-  }
-  const zip = await ProjectFile.readArchive(path)
-  if (normalizedPath.endsWith('.mbc')) {
+  if (path.toLowerCase().endsWith('.mbc')) {
+    const zip = await ProjectFile.readArchive(path)
     const { manifest, projectJson } = await ProjectFile.readProject(zip)
     migrateProjectTree(projectJson.rootNode, manifest.schemaGen, SCHEMA_GEN)
     return projectJson.rootNode
   }
 
-  const manifestFile = zip.file('manifest.json')
-  const dataFile = zip.file('declares.json')
-  if (manifestFile == null || dataFile == null) throw new Error('Common / Declares archive is missing required entries.')
-  const manifestText = await manifestFile.async('string')
-  const manifest = ProjectFile.parseManifest(manifestText, format)
-  ProjectFile.assertCompatible(manifest)
-  const { version: fileVersion } = JSON.parse(manifestText) as { version?: unknown }
-  if (fileVersion !== version || manifest.schemaGen !== SCHEMA_GEN) {
-    throw new Error('Unsupported Common / Declares archive version.')
-  }
-
-  const declares: unknown = JSON.parse(await dataFile.async('string'))
+  const { data: declares } = await readExportArchive(path, 'common-declare')
   if (!ProjectFile.isTreeNode(declares) || declares.element.kind !== 'declares') {
     throw new Error('Invalid Common / Declares archive data.')
   }
@@ -63,7 +41,7 @@ export const importCommonDeclare = async (): Promise<Result> => {
   const path = await NativeDialogController.open({
     title: 'Import Common / Declares',
     multiple: false,
-    filters: [{ name: 'Mebaco project or Common / Declares', extensions: ['mbc', 'mbcdcl'] }],
+    filters: [{ name: 'Mebaco project or export', extensions: ['mbc', 'mbcexp'] }],
   })
   if (typeof path !== 'string') return { status: 'cancelled' }
   const source = await readSource(path)
@@ -84,18 +62,7 @@ export const exportCommonDeclare = async (): Promise<Result> => {
   if (count === 0) return { status: 'empty' }
   const name = get(ProjectSession.store).fileName?.replace(/\.mbc$/i, '') ?? 'common-declare'
 
-  const zip = new JSZip()
-  zip.file('manifest.json', JSON.stringify({ ...ProjectFile.createManifest(format), version }))
-  zip.file('declares.json', JSON.stringify(declares))
-  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-  const path = await NativeDialogController.save({
-    title: 'Export Common / Declares',
-    defaultPath: getDialogDefaultPath('export', `${name}${extension}`),
-    filters: [declareFilter],
-  })
-  if (path == null) return { status: 'cancelled' }
-  if (!path.toLowerCase().endsWith(extension)) throw new Error('Choose a file name ending in .mbcdcl.')
-  await TauriFileSystem.writeBinaryFile(path, bytes)
-  rememberDialogFolder('export', path)
+  const zip = createExportArchive('common-declare', declares)
+  if (!await saveExportArchive(zip, 'Export Common / Declares', name)) return { status: 'cancelled' }
   return { status: 'done', count }
 }

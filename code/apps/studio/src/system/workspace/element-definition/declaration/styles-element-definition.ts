@@ -5,6 +5,7 @@ import StyleElement from '@system/workspace/element-definition/view/style/style-
 import StyleParameterCatalog from '@system/model/view/style/style-parameter-catalog'
 import StyleReferencePreview from '@system/runtime/style/style-reference-preview'
 import Styles from '@system/model/declaration/styles'
+import StyleScope from '@system/model/view/style/style-scope'
 
 namespace StylesElementDefinition {
   export const definition = {
@@ -22,6 +23,7 @@ namespace StylesElementDefinition {
           ElementDialog.openCreate(
             context.node.id,
             StyleElement.createSchema({
+              reservedNames: StyleScope.getReservedNames(context.rootNode, context.node.id),
               styleOptions: StyleElement.getStyleOptions(context.rootNode),
               categoryOptions: StyleElement.getCategoryOptions(context.rootNode),
               styleCatalog: StyleParameterCatalog.createCatalog(context.rootNode),

@@ -12,6 +12,7 @@ import StyleParameterDeletion from './style-parameter-deletion'
 import StyleLocals from '@system/model/view/style/style-locals'
 import StyleReferencePreview from '@system/runtime/style/style-reference-preview'
 import Style from '@system/model/view/style/style'
+import StyleScope from '@system/model/view/style/style-scope'
 import StyleLocalsElementDefinition from './style-locals-element-definition'
 
 namespace StyleElementDefinition {
@@ -31,10 +32,9 @@ namespace StyleElementDefinition {
   const states = Style.states
   const create = Style.create
   const getContainerInsertIndex = Style.getContainerInsertIndex
-  type StyleOption = ElementEditSchema.SelectOption & { label: string }
-
   export type CreateSchemaOptions = {
-    styleOptions?: readonly StyleOption[]
+    styleOptions?: readonly ElementEditSchema.SelectOption[]
+    reservedNames?: readonly string[]
     initialId?: string
     styleCatalog?: StyleParameterCatalog.Catalog
     ownerStyleId?: string
@@ -66,8 +66,7 @@ namespace StyleElementDefinition {
         charset: 'identifier',
         minLength: 1,
         maxLength: 32,
-        reservedNames: options.styleOptions?.map((option) => option.label)
-          .filter((id) => id !== options.initialId),
+        reservedNames: options.reservedNames?.filter((id) => id !== options.initialId),
       },
       {
         type: 'text',
@@ -160,8 +159,8 @@ namespace StyleElementDefinition {
   export const getStyleOptions = (
     rootNode: TreeNode.Node,
     excludedNodeId?: number,
-  ): StyleOption[] => {
-    const options: StyleOption[] = []
+  ): ElementEditSchema.SelectOption[] => {
+    const options: ElementEditSchema.SelectOption[] = []
 
     const collect = (node: TreeNode.Node) => {
       if (node.id !== excludedNodeId && node.element.kind === 'style') {
@@ -500,6 +499,7 @@ namespace StyleElementDefinition {
             context.element,
             createSchema({
               initialId: context.element.id,
+              reservedNames: StyleScope.getReservedNames(context.rootNode, context.node.id),
               styleOptions: getStyleOptions(context.rootNode, context.node.id),
               categoryOptions: getCategoryOptions(context.rootNode),
               styleCatalog: StyleParameterCatalog.createCatalog(context.rootNode),

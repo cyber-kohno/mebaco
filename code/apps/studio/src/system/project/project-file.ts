@@ -23,7 +23,7 @@ namespace ProjectFile {
     | { status: 'cancelled' }
     | { status: 'unchanged' }
 
-  type ProjectFormat = 'mebaco' | 'mebaco-common-declare'
+  type ProjectFormat = 'mebaco' | 'mebaco-export'
 
   type Manifest<Format extends ProjectFormat = ProjectFormat> = {
     format: Format

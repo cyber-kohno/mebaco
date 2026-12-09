@@ -44,6 +44,26 @@ namespace ExpressionReferenceSyntax {
     return undefined
   }
 
+  export const hasDynamicHttpStaticSource = (node: TypeScript.CallExpression): boolean => {
+    const method = getMember(unwrapExpression(node.expression))
+    if (method?.root !== '$httpServer' || method.id !== 'start') return false
+    const options = node.arguments[1]
+    if (options == null || getMember(node) != null) return false
+    const value = unwrapExpression(options)
+    if (!TypeScript.isObjectLiteralExpression(value)) return true
+    const staticSource = getObjectProperty(options, 'staticSource')
+    if (staticSource != null) {
+      return unwrapExpression(staticSource).kind !== TypeScript.SyntaxKind.NullKeyword
+    }
+    return value.properties.some((property) => (
+      TypeScript.isSpreadAssignment(property)
+      || (TypeScript.isComputedPropertyName(property.name)
+        && !TypeScript.isStringLiteralLike(property.name.expression))
+      || property.name.getText() === 'staticSource'
+      || (TypeScript.isStringLiteralLike(property.name) && property.name.text === 'staticSource')
+    ))
+  }
+
   export const getMember = (
     node: TypeScript.Node,
   ): Member | null => {

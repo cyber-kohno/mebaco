@@ -17,6 +17,7 @@ import ScopedVariableResolver from './scoped-variable-resolver'
 import ConstantScope from '@system/model/declaration/constant-scope'
 import ResourceImportCatalog from '@system/model/app/import/resource-import-catalog'
 import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
+import TransitionImportCatalog from '@system/model/app/import/transition-import-catalog'
 
 namespace ReferenceGraph {
   export type ReferenceSourceType = 'structural' | 'expression'
@@ -40,8 +41,10 @@ namespace ReferenceGraph {
     sourceType: ReferenceSourceType
   }
 
-  type ReportUnresolved = (sourceNodeId: number, sourceLabel: string, reference: string) => void
+  type ReportUnresolved = ((sourceNodeId: number, sourceLabel: string, reference: string) => void)
+    & { checkDynamicReferences?: boolean }
   const projectReferenceRoots = new Set(['$resource', '$storage', '$transition', '$launch'])
+  const transferReferenceRoots = new Set(['$const', '$fn', '$type', '$asset', '$httpServer'])
 
   export type Result = {
     canHaveReferences: boolean
@@ -549,6 +552,11 @@ namespace ReferenceGraph {
         default:
           candidates = getCandidates(targets, property, kinds, visibleLoopTargets, 'name')
       }
+      if (root === '$transition' && reportUnresolved?.checkDynamicReferences) {
+        const owner = TransitionImportCatalog.findOwnerApp(rootNode, sourceNode.id)
+        const imported = owner == null ? [] : TransitionImportCatalog.getImportedApps(rootNode, owner)
+        candidates = candidates.filter((candidate) => imported.some((app) => app.id === candidate.nodeId))
+      }
       if (candidates.length === 0) reportUnresolved?.(sourceNode.id, sourceLabel, `${root}.${property}`)
       candidates
         .forEach((target) => addReference(
@@ -605,6 +613,9 @@ namespace ReferenceGraph {
 
     const visit = (node: TypeScript.Node) => {
       if (TypeScript.isCallExpression(node)) {
+        if (reportUnresolved?.checkDynamicReferences && ExpressionReferenceSyntax.hasDynamicHttpStaticSource(node)) {
+          reportUnresolved(sourceNode.id, sourceLabel, '$httpServer.start staticSource')
+        }
         const accessor = TransitionExpression.getAccessor(node)
         if (accessor != null) {
           const appTargets = getCandidates(targets, accessor, ['app'], [], 'name')
@@ -631,7 +642,10 @@ namespace ReferenceGraph {
       const member = ExpressionReferenceSyntax.getMember(node)
       if (member != null) resolveExpression(member.root, member.id)
       if (TypeScript.isIdentifier(node)) {
-        if (reportUnresolved != null && projectReferenceRoots.has(node.text) && isBareValueIdentifier(node)) {
+        if (reportUnresolved != null && isBareValueIdentifier(node) && (
+          projectReferenceRoots.has(node.text)
+          || (reportUnresolved.checkDynamicReferences && transferReferenceRoots.has(node.text))
+        )) {
           const parent = node.parent
           const directMember = ExpressionReferenceSyntax.getMember(parent)
           const storageMember = node.text === '$storage' && TypeScript.isPropertyAccessExpression(parent)
@@ -920,7 +934,11 @@ namespace ReferenceGraph {
   export const inspectDependencies = (
     rootNode: TreeNode.Node,
     reportUnresolved: ReportUnresolved,
-  ): readonly SemanticDependency[] => collectEdges(rootNode, reportUnresolved).dependencies
+    options?: { checkDynamicReferences: boolean },
+  ): readonly SemanticDependency[] => collectEdges(rootNode, Object.assign(
+    (...args: Parameters<ReportUnresolved>) => reportUnresolved(...args),
+    options,
+  )).dependencies
 
   const selectFromEdges = (
     rootNode: TreeNode.Node,

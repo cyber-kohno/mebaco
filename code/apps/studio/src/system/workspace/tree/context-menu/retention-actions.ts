@@ -7,6 +7,7 @@ import ComponentElementDefinition from '@system/workspace/element-definition/com
 import ElementDialog from '@system/workspace/element-editor/element-dialog-controller'
 import ObjectTypeElementDefinition from '@system/workspace/element-definition/type-system/object/object-type-element-definition'
 import StyleElement from '@system/workspace/element-definition/view/style/style-element-definition'
+import StyleScope from '@system/model/view/style/style-scope'
 import StyleParameterCatalog from '@system/model/view/style/style-parameter-catalog'
 import TypeCatalog from '@system/model/type-system/type-catalog'
 import UnionTypeElementDefinition from '@system/workspace/element-definition/type-system/union/union-type-element-definition'
@@ -85,6 +86,7 @@ namespace RetentionActions {
       action('Style', () => ElementDialog.openCreate(
         parentNodeId,
         StyleElement.createSchema({
+          reservedNames: StyleScope.getReservedNames(rootNode, parentNodeId),
           styleOptions: StyleElement.getStyleOptions(rootNode),
           categoryOptions: StyleElement.getCategoryOptions(rootNode),
           styleCatalog: StyleParameterCatalog.createCatalog(rootNode),
