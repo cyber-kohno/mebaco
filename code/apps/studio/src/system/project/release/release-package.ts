@@ -7,6 +7,7 @@ import { ExpressionSourceCatalog } from '@system/model/validation/expression/sou
 import { ExpressionVerificationRunner } from '@system/application/validation/expression'
 import { API_GEN, APP_VERSION, SCHEMA_GEN } from '../../version'
 import NativeDialogController from '../../ui/native-dialog-controller'
+import { getDialogDefaultPath, rememberDialogFolder } from '../project-dialog-folders'
 import TauriFileSystem from '../../infra/tauri/filesystem'
 import ReleaseContentHash from './release-content-hash'
 import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
@@ -60,13 +61,13 @@ namespace ReleasePackage {
     path.replaceAll('\\', '/').split('/').at(-1) ?? path
   )
 
-  const collectNodes = (
+  const collectActiveNodes = (
     roots: readonly TreeNode.Node[],
   ): TreeNode.Node[] => {
     const result: TreeNode.Node[] = []
     const seen = new Set<number>()
     const visit = (node: TreeNode.Node) => {
-      if (seen.has(node.id)) return
+      if (node.disabled || seen.has(node.id)) return
       seen.add(node.id)
       result.push(node)
       node.children.forEach(visit)
@@ -94,7 +95,7 @@ namespace ReleasePackage {
     analysis: ReleaseBundle.Analysis,
   ): Promise<string[]> => {
     const common = rootNode.children.find((node) => node.element.kind === 'common')
-    const nodes = collectNodes([
+    const nodes = collectActiveNodes([
       ...analysis.apps,
       ...(common == null ? [] : [common]),
     ])
@@ -213,7 +214,7 @@ namespace ReleasePackage {
     const label = format === 'exe' ? 'Windows Executable' : 'Mebaco Application Package'
     const selectedPath = await NativeDialogController.save({
       title: `Save ${label} — ${bundle.id}`,
-      defaultPath: `${bundle.id}.${extension}`,
+      defaultPath: getDialogDefaultPath('export', `${bundle.id}.${extension}`),
       filters: [{ name: label, extensions: [extension] }],
     })
     if (selectedPath == null) return { status: 'cancelled' }
@@ -232,11 +233,13 @@ namespace ReleasePackage {
           ...(icon == null ? {} : { 'bundle-icon-length': String(icon.length) }),
         },
       })
+      rememberDialogFolder('export', selectedPath)
       return { status: 'saved', fileName }
     }
 
     const targetPath = ensureExtension(selectedPath)
     await TauriFileSystem.writeBinaryFile(targetPath, archive.bytes)
+    rememberDialogFolder('export', targetPath)
     return { status: 'saved', fileName: fileNameFromPath(targetPath) }
   }
 }

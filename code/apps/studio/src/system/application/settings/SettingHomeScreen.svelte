@@ -1,5 +1,6 @@
 <script lang="ts">
   import CodeMemberIdentifier from '@system/model/code-analysis/code-member-identifier'
+  import Asset from '@system/model/asset/asset'
   import {
     clearLanguagePreview,
     Language,
@@ -23,6 +24,7 @@
   let activeCategory = $state<SettingCategory>('element-defaults')
   let baselineLanguage = $state(currentGeneral.language)
   let baselineDefaultArea = $state<AppArea>(currentGeneral.defaultArea)
+  let baselineAssetUploadLimitMiB = $state(currentGeneral.assetUploadLimitMiB)
   let baselineLoopItemVariableName = $state(currentElementDefaults.loopItemVariableName)
   let baselineLoopIndexVariableName = $state(currentElementDefaults.loopIndexVariableName)
   let baselineFunctionSignatureMode = $state<FunctionSignatureMode>(currentElementDefaults.functionSignatureMode)
@@ -32,6 +34,7 @@
 
   let language = $state(currentGeneral.language)
   let defaultArea = $state<AppArea>(currentGeneral.defaultArea)
+  let assetUploadLimitMiB = $state<number | undefined>(currentGeneral.assetUploadLimitMiB)
   let loopItemVariableName = $state(currentElementDefaults.loopItemVariableName)
   let loopIndexVariableName = $state(currentElementDefaults.loopIndexVariableName)
   let functionSignatureMode = $state<FunctionSignatureMode>(currentElementDefaults.functionSignatureMode)
@@ -76,6 +79,7 @@
   const hasChanges = $derived(
     language !== baselineLanguage
       || defaultArea !== baselineDefaultArea
+      || assetUploadLimitMiB !== baselineAssetUploadLimitMiB
       || loopItemVariableName !== baselineLoopItemVariableName
       || loopIndexVariableName !== baselineLoopIndexVariableName
       || functionSignatureMode !== baselineFunctionSignatureMode
@@ -83,8 +87,9 @@
       || monacoTheme !== baselineMonacoTheme
       || Number(monacoFontSize) !== baselineMonacoFontSize,
   )
+  const validAssetUploadLimit = $derived(Asset.isValidUploadLimitMiB(assetUploadLimitMiB))
   const canApply = $derived(
-    hasChanges && loopItemError == null && loopIndexError == null && monacoFontSizeError == null,
+    hasChanges && loopItemError == null && loopIndexError == null && monacoFontSizeError == null && validAssetUploadLimit,
   )
 
   const updateLanguage = (event: Event) => {
@@ -127,9 +132,11 @@
   }
 
   const apply = async () => {
-    if (!canApply) return
+    if (!canApply || !Asset.isValidUploadLimitMiB(assetUploadLimitMiB)) return
+    const uploadLimitMiB = assetUploadLimitMiB
     AppSettings.setLanguage(language)
     AppSettings.setDefaultArea(defaultArea)
+    AppSettings.setAssetUploadLimitMiB(uploadLimitMiB)
     AppSettings.applyElementDefaults({
       loopItemVariableName,
       loopIndexVariableName,
@@ -143,6 +150,7 @@
     await AppSettings.save()
     baselineLanguage = language
     baselineDefaultArea = defaultArea
+    baselineAssetUploadLimitMiB = uploadLimitMiB
     baselineLoopItemVariableName = loopItemVariableName
     baselineLoopIndexVariableName = loopIndexVariableName
     baselineFunctionSignatureMode = functionSignatureMode
@@ -155,6 +163,7 @@
   const cancel = () => {
     language = baselineLanguage
     defaultArea = baselineDefaultArea
+    assetUploadLimitMiB = baselineAssetUploadLimitMiB
     loopItemVariableName = baselineLoopItemVariableName
     loopIndexVariableName = baselineLoopIndexVariableName
     functionSignatureMode = baselineFunctionSignatureMode
@@ -169,6 +178,7 @@
     const defaults = AppSettings.getInitialState()
     language = defaults.general.language
     defaultArea = defaults.general.defaultArea
+    assetUploadLimitMiB = defaults.general.assetUploadLimitMiB
     loopItemVariableName = defaults.elementDefaults.loopItemVariableName
     loopIndexVariableName = defaults.elementDefaults.loopIndexVariableName
     functionSignatureMode = defaults.elementDefaults.functionSignatureMode
@@ -260,6 +270,26 @@
                   <option value="develop">{$translatorStore('shell.area.develop')}</option>
                   <option value="setting">{$translatorStore('shell.area.setting')}</option>
                 </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label for="asset-upload-limit">
+                <span class="setting-name">{$translatorStore('settings.general.assetUploadLimit.label')}</span>
+                <span class="setting-description">{$translatorStore('settings.general.assetUploadLimit.description')}</span>
+              </label>
+              <div class="setting-control">
+                <input
+                  id="asset-upload-limit"
+                  type="number"
+                  min="1"
+                  step="1"
+                  bind:value={assetUploadLimitMiB}
+                  aria-invalid={!validAssetUploadLimit}
+                  aria-describedby={validAssetUploadLimit ? undefined : 'asset-upload-limit-error'}
+                />
+                {#if !validAssetUploadLimit}
+                  <span class="setting-error" id="asset-upload-limit-error">{$translatorStore('settings.general.assetUploadLimit.invalid')}</span>
+                {/if}
               </div>
             </div>
           </section>

@@ -44,7 +44,6 @@ import { appSettingsStore } from '@system/application/settings'
   let monaco: typeof Monaco | null = null
   let userModel: Monaco.editor.ITextModel | null = null
   let analysisModel: Monaco.editor.ITextModel | null = null
-  let injectionModel: Monaco.editor.ITextModel | null = null
   let lastEditorValue = ''
   let diagnosticsTimer: number | null = null
   let layoutFrame: number | null = null
@@ -86,15 +85,6 @@ import { appSettingsStore } from '@system/application/settings'
     lastEditorValue = nextValue
     userModel.setValue(nextValue)
     analysisModel?.setValue(getAnalysisSource(nextValue))
-  }
-
-  const setInjectionSource = (
-    nextValue: string,
-  ) => {
-    if (injectionModel == null || injectionModel.getValue() === nextValue) return
-    injectionModel.setValue(nextValue)
-    analysisModel?.setValue(getAnalysisSource(lastEditorValue))
-    scheduleDiagnostics()
   }
 
   const scheduleTimer = (
@@ -286,17 +276,10 @@ import { appSettingsStore } from '@system/application/settings'
   })
 
   $effect(() => {
-    setInjectionSource(getInjectionSource())
-  })
-
-  $effect(() => {
-    expectedType
-    expectedTypeText
-    allowAwait
-    functionParameters
-    if (analysisModel == null) return
-
-    analysisModel.setValue(getAnalysisSource(lastEditorValue))
+    // Keep injected declarations local to the analysis module in the shared worker.
+    const source = getAnalysisSource(lastEditorValue)
+    if (analysisModel == null || analysisModel.getValue() === source) return
+    analysisModel.setValue(source)
     scheduleDiagnostics()
   })
 
@@ -318,10 +301,8 @@ import { appSettingsStore } from '@system/application/settings'
 
     const userUri = monaco.Uri.parse(`inmemory://mebaco/user-${uid}.ts`)
     const analysisUri = monaco.Uri.parse(`inmemory://mebaco/analysis-${uid}.ts`)
-    const injectionUri = monaco.Uri.parse(`file:///__mebaco__/injection-${uid}.d.ts`)
 
     userModel = MonacoFactory.createModel(monaco, value, userUri)
-    injectionModel = MonacoFactory.createModel(monaco, getInjectionSource(), injectionUri)
     analysisModel = MonacoFactory.createModel(
       monaco,
       getAnalysisSource(value),
@@ -452,7 +433,6 @@ import { appSettingsStore } from '@system/application/settings'
     overflowLayer?.destroy()
     userModel?.dispose()
     analysisModel?.dispose()
-    injectionModel?.dispose()
   })
 </script>
 

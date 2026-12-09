@@ -15,6 +15,7 @@ import { ProjectTreeFactory } from '@system/project/tree-factory'
 import McpUserEditGuard from '@system/mcp/mcp-user-edit-guard'
 import AssetImportCatalog from '@system/model/app/import/asset-import-catalog'
 import AssetContent from './asset-content'
+import { getDialogDefaultPath, rememberDialogFolder } from './project-dialog-folders'
 
 namespace ProjectFile {
   export type SaveResult =
@@ -150,6 +151,7 @@ namespace ProjectFile {
     } catch (error) {
       throw new Error(`${translate('project.migration.saveFailed')} ${String(error)}`)
     }
+    rememberDialogFolder('project', destination)
     ToastController.show(translate('project.migration.saved'), { tone: 'success' })
   }
 
@@ -166,6 +168,7 @@ namespace ProjectFile {
       compression: 'DEFLATE',
     })
     await TauriFileSystem.writeBinaryFile(targetPath, bytes)
+    rememberDialogFolder('project', targetPath)
     ProjectSession.markSaved(rootNode, targetPath)
     ProjectSession.updateFromRoot(get(TreeStore.rootNode))
     return get(ProjectSession.store)
@@ -174,6 +177,7 @@ namespace ProjectFile {
   export const saveAs = async (): Promise<SaveResult> => {
     const selectedPath = await NativeDialogController.save({
       title: 'Save Mebaco project',
+      defaultPath: getDialogDefaultPath('project'),
       filters: projectFilters,
     })
     if (selectedPath == null) return { status: 'cancelled' }
@@ -198,6 +202,7 @@ namespace ProjectFile {
     if (!McpUserEditGuard.allows()) return false
     const selectedPath = await NativeDialogController.open({
       title: 'Open Mebaco project',
+      defaultPath: getDialogDefaultPath('project'),
       multiple: false,
       filters: projectFilters,
     })
@@ -218,6 +223,7 @@ namespace ProjectFile {
     AssetContent.replaceProject(assets)
     TreeStore.replaceRoot(projectJson.rootNode)
     ProjectSession.markSaved(get(TreeStore.rootNode), selectedPath)
+    rememberDialogFolder('project', selectedPath)
     return true
   }
 

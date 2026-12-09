@@ -340,6 +340,7 @@
     if (session.mode === 'create') {
       const element = session.schema.create(values)
       const nodeId = TreeStore.addChildAndGetId(session.parentNodeId, element, session.insertIndex)
+      ElementDialog.commitAssetFiles(session, element)
       ElementDialog.close()
       await session.schema.afterCreate?.(element, nodeId)
       await ElementAutoVerification.verify(nodeId)
@@ -362,6 +363,7 @@
           element,
         )
 
+        ElementDialog.commitAssetFiles(session, element)
         ElementDialog.close()
         await ElementAutoVerification.verify(session.nodeId)
         const messages = ElementUpdateResultPresentation.createMessages(result)
@@ -872,8 +874,8 @@
                 type={values[field.typeKey] === 'directory' ? 'directory' : 'file'}
                 value={values[field.key] ?? ''}
                 onBusyChange={(busy) => { if (session === $elementDialogStore) importingAsset = busy }}
-                onValueChange={(value) => {
-                  if (session === $elementDialogStore) {
+                onValueChange={(value, files) => {
+                  if (ElementDialog.stageAssetFiles(session, files)) {
                     values[field.key] = value
                     touched[field.key] = true
                   }

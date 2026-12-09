@@ -65,12 +65,35 @@ describe('Release Bundle dependency analysis', () => {
     expect(broken.errors).toContain('Bundle references a missing Launcher (missing).')
   })
 
+  it('rejects a legacy Transition in Common / Declares during Bundle analysis', () => {
+    const transition = node(42, { kind: 'transition', appId: 'app-a', argumentBindings: [] })
+    const root = node(1, { kind: 'project' }, [
+      node(2, { kind: 'launchers' }, [node(3, {
+        kind: 'launcher', launcherId: 'launcher-uuid', id: 'production', appId: 'app-a', argumentBindings: [],
+      })]),
+      node(10, { kind: 'apps' }, [appNode(20, 'app-a', 'app-a', 'component-a', [], [])]),
+      node(40, { kind: 'common' }, [
+        node(41, { kind: 'declares' }, [transition]),
+      ]),
+    ])
+
+    expect(ReleaseBundle.analyze(root, ['launcher-uuid']).errors)
+      .toEqual(['node-42: Transition requires App Imports and is unavailable in Common / Declares.'])
+
+    transition.disabled = true
+    expect(ReleaseBundle.analyze(root, ['launcher-uuid']).errors).toEqual([])
+  })
+
   it('rejects runtime-only Component failures before release', () => {
     const app = appNode(20, 'app-a', 'app-a', 'component-a', [], [])
     const component = app.children[2].children[0].children[0]
-    component.children.push(node(30, { kind: 'elements' }, [
-      node(31, { kind: 'component-use', componentId: 'component-a', propBindings: [] }),
-    ]))
+    const cycle = node(31, { kind: 'component-use', componentId: 'component-a', propBindings: [] })
+    const brokenReference = node(34, { kind: 'component-use', componentId: 'removed-component', propBindings: [] })
+    const transition = node(35, { kind: 'transition', appId: 'missing-app', argumentBindings: [] })
+    const backup = node(32, { kind: 'tag', tagName: 'div', comment: '', styles: [], attributes: [] }, [
+      node(33, { kind: 'elements' }, [brokenReference, transition]),
+    ])
+    component.children.push(node(30, { kind: 'elements' }, [cycle, backup]))
     const root = node(1, { kind: 'project' }, [
       node(2, { kind: 'launchers' }, [node(3, {
         kind: 'launcher', launcherId: 'launcher-uuid', id: 'production',
@@ -79,7 +102,14 @@ describe('Release Bundle dependency analysis', () => {
       node(10, { kind: 'apps' }, [app]),
     ])
 
-    expect(ReleaseBundle.analyze(root, ['launcher-uuid']).errors)
-      .toContain('Component cycle: app-aMain -> app-aMain.')
+    expect(ReleaseBundle.analyze(root, ['launcher-uuid']).errors).toEqual(expect.arrayContaining([
+      'Component cycle: app-aMain -> app-aMain.',
+      "Component 'app-aMain' references a Component that is not in the release package (removed-component).",
+      "App 'app-a' uses a Transition target that is not imported (missing-app).",
+    ]))
+
+    cycle.disabled = true
+    backup.disabled = true
+    expect(ReleaseBundle.analyze(root, ['launcher-uuid']).errors).toEqual([])
   })
 })

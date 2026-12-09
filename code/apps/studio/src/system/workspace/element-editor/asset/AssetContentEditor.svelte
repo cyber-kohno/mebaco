@@ -2,33 +2,42 @@
   import { onDestroy } from 'svelte'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import Upload from '@lucide/svelte/icons/upload'
-  import type Asset from '@system/model/asset/asset'
+  import Asset from '@system/model/asset/asset'
+  import { translate } from '@system/application/localization'
   import { importAsset } from '@system/project/asset-import'
+  import type AssetContent from '@system/project/asset-content'
+  import { ConfirmDialogController } from '@system/ui/feedback/confirm'
 
   let { type, value, onValueChange, onBusyChange }: {
     type: Asset.Type
     value: string
-    onValueChange: (value: string) => void
+    onValueChange: (value: string, files: AssetContent.Store | null) => void
     onBusyChange: (busy: boolean) => void
   } = $props()
   const content = $derived(value === '' ? null : JSON.parse(value) as Asset.Content | null)
   let busy = $state(false)
-  let error = $state('')
-  let destroyed = false
-  onDestroy(() => { destroyed = true })
+  const uploads = new AbortController()
+  onDestroy(() => uploads.abort())
 
   const upload = async () => {
     const selectedType = type
     busy = true
     onBusyChange(true)
-    error = ''
     try {
-      const imported = await importAsset(selectedType)
-      if (!destroyed && type === selectedType && imported != null) onValueChange(JSON.stringify(imported))
+      const imported = await importAsset(selectedType, uploads.signal)
+      if (!uploads.signal.aborted && type === selectedType && imported != null) {
+        onValueChange(JSON.stringify(imported.content), imported.files)
+      }
     } catch (reason) {
-      if (!destroyed) error = reason instanceof Error ? reason.message : String(reason)
+      if (!uploads.signal.aborted) {
+        await ConfirmDialogController.openNotice({
+          tone: 'warning',
+          title: translate('workspace.asset.upload.failed'),
+          message: reason instanceof Error ? reason.message : String(reason),
+        })
+      }
     } finally {
-      if (!destroyed) {
+      if (!uploads.signal.aborted) {
         busy = false
         onBusyChange(false)
       }
@@ -42,14 +51,16 @@
   </button>
   {#if content != null}
     <div class="asset-name">
-      <button type="button" aria-label="Remove asset contents" title="Remove asset contents" onclick={() => { error = ''; onValueChange('') }}>
+      <button type="button" aria-label="Remove asset contents" title="Remove asset contents" onclick={() => onValueChange('', null)}>
         <Trash2 size={15} />
       </button>
       <span>{content.name}{type === 'directory' ? ` (${content.files.length} files)` : ''}</span>
     </div>
-    <div class="asset-hash"><span>SHA-256</span><code>{content.hash}</code></div>
+    <dl class="asset-metadata">
+      <dt>Size</dt><dd>{Asset.formatSize(Asset.totalSize(content))}</dd>
+      <dt>Hash</dt><dd><span class="hash-algorithm">SHA-256</span> <code>{content.hash}</code></dd>
+    </dl>
   {/if}
-  {#if error}<p role="alert">{error}</p>{/if}
 </div>
 
 <style>
@@ -62,7 +73,7 @@
     font-size: 13px;
     line-height: 1.4;
   }
-  button, .asset-name, .asset-hash {
+  button, .asset-name {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -77,9 +88,16 @@
   }
   button:disabled { opacity: 0.45; }
   button:not(:disabled):hover { background: var(--mbc-color-primary-soft); }
-  .asset-name, .asset-hash { min-width: 0; max-width: 100%; }
-  .asset-name span, code { overflow-wrap: anywhere; }
-  .asset-hash { flex-wrap: wrap; color: var(--mbc-color-text-muted); }
-  code { color: var(--mbc-color-text); user-select: text; }
-  p { margin: 0; color: var(--mbc-color-validation-error-strong); }
+  .asset-name, .asset-metadata { min-width: 0; max-width: 100%; }
+  .asset-name span, dd { overflow-wrap: anywhere; }
+  .asset-metadata {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0;
+  }
+  dt, .hash-algorithm { color: var(--mbc-color-text-muted); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  code { user-select: text; }
 </style>

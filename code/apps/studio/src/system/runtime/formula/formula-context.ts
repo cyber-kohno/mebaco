@@ -70,6 +70,7 @@ namespace FormulaContext {
   }
 
   const emptyTransition = Object.freeze(Object.create(null)) as TransitionValue
+  const emptyImports: Readonly<Record<string, never>> = Object.freeze(Object.create(null))
   const unavailableTransition: TransitionRequest = () => {
     throw new Error('App transition is not available in this runtime context.')
   }
@@ -121,6 +122,27 @@ namespace FormulaContext {
     $log: context.logSession.forNode(nodeId),
     executionPolicy: ExecutionPolicy.forNode(context.executionPolicy, nodeId),
   })
+
+  export const withoutAppImports = (context: Value): Value => {
+    const httpServer = context.$httpServer
+    return {
+      ...context,
+      $resource: emptyImports,
+      $asset: emptyImports,
+      $storage: emptyImports,
+      $transition: emptyTransition,
+      requestTransition: unavailableTransition,
+      $httpServer: httpServer == null ? undefined : Object.freeze({
+        ...httpServer,
+        start: async (port: number, options: HttpServerRuntime.Options) => {
+          if (options.staticSource != null) {
+            throw new Error('HTTP static sources require App Imports and are unavailable in Common / Declares.')
+          }
+          return httpServer.start(port, options)
+        },
+      }),
+    }
+  }
 
   export const withExecutionPolicy = (
     context: Value,

@@ -1,5 +1,6 @@
 import { get, writable } from 'svelte/store'
 import CodeMemberIdentifier from '@system/model/code-analysis/code-member-identifier'
+import Asset from '@system/model/asset/asset'
 import MonacoThemeCatalog from '../../ui/monaco/monaco-theme-catalog'
 import Language from '../localization/language'
 import type { AppArea } from '../navigation/app-area-store'
@@ -13,6 +14,7 @@ export namespace AppSettingsStore {
     general: Readonly<{
       language: Language.Id
       defaultArea: AppArea
+      assetUploadLimitMiB: number
     }>
     elementDefaults: Readonly<{
       loopItemVariableName: string
@@ -30,6 +32,7 @@ export namespace AppSettingsStore {
     general: {
       language: Language.defaultId,
       defaultArea: 'develop',
+      assetUploadLimitMiB: 64,
     },
     elementDefaults: {
       loopItemVariableName: 'item',
@@ -95,6 +98,14 @@ namespace AppSettings {
         ...settings.general,
         defaultArea,
       },
+    }))
+  }
+
+  export const setAssetUploadLimitMiB = (assetUploadLimitMiB: number) => {
+    if (!Asset.isValidUploadLimitMiB(assetUploadLimitMiB)) return
+    appSettingsStore.update((settings) => ({
+      ...settings,
+      general: { ...settings.general, assetUploadLimitMiB },
     }))
   }
 

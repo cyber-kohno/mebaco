@@ -9,6 +9,7 @@ import ComponentReference from '@system/model/component/component-reference'
 import LaunchArgumentValueProp from '@system/model/app/launch-argument-value-prop'
 import type ValuePropElement from '@system/model/component/value-prop'
 import StorageImportCatalog from '@system/model/app/import/storage-import-catalog'
+import Common from '@system/model/project/common'
 
 namespace ReleaseBundle {
   export const getDirectLaunchError = (launcherCount: number, resourceCount: number): string | undefined => {
@@ -30,6 +31,7 @@ namespace ReleaseBundle {
   const collectNodes = (rootNode: TreeNode.Node): TreeNode.Node[] => {
     const result: TreeNode.Node[] = []
     const visit = (node: TreeNode.Node) => {
+      if (node.disabled) return
       result.push(node)
       node.children.forEach(visit)
     }
@@ -57,7 +59,7 @@ namespace ReleaseBundle {
   const collectOwnedComponentUses = (componentNode: TreeNode.Node): TreeNode.Node[] => {
     const result: TreeNode.Node[] = []
     const visit = (node: TreeNode.Node) => node.children.forEach((child) => {
-      if (child.element.kind === 'component') return
+      if (child.disabled || child.element.kind === 'component') return
       if (child.element.kind === 'component-use') result.push(child)
       visit(child)
     })
@@ -182,6 +184,14 @@ namespace ReleaseBundle {
     })
 
     const commonNode = rootNode.children.find((node) => node.element.kind === 'common')
+    const commonDeclares = Common.findDeclares(rootNode)
+    if (commonDeclares != null) {
+      for (const node of collectNodes(commonDeclares)) {
+        if (node.element.kind === 'transition') {
+          errors.push(`node-${node.id}: Transition requires App Imports and is unavailable in Common / Declares.`)
+        }
+      }
+    }
     apps.forEach((appNode) => {
       const importedAppIds = new Set(TransitionImportCatalog.getTransitionIds(appNode))
       collectNodes(appNode).forEach((transitionNode) => {

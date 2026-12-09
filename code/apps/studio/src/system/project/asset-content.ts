@@ -46,9 +46,11 @@ namespace AssetContent {
     input: ReadonlyMap<string, Uint8Array<ArrayBuffer>>,
     directories: readonly string[],
     store: Store,
+    signal?: AbortSignal,
   ): Promise<Asset.Content> => {
     const files: Asset.File[] = []
     for (const path of [...input.keys()].sort()) {
+      signal?.throwIfAborted()
       const bytes = input.get(path)!
       files.push({ path, hash: await checksum(bytes), size: bytes.byteLength })
     }
@@ -58,6 +60,7 @@ namespace AssetContent {
       throw new Error('A file asset requires exactly one file.')
     }
     const hash = await contentHash(type, files, sorted)
+    signal?.throwIfAborted()
     for (const file of files) store.set(file.hash, input.get(file.path)!)
     return { name, hash, files, directories: sorted }
   }

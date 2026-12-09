@@ -1,6 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
+import { isTauri } from '@tauri-apps/api/core'
+import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import AppSettings, { appSettingsStore } from './app-settings-store'
+
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@tauri-apps/api/core')>(), isTauri: vi.fn(),
+}))
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  readTextFile: vi.fn(), writeTextFile: vi.fn(), mkdir: vi.fn(), rename: vi.fn(),
+}))
 
 afterEach(() => AppSettings.reset())
 
@@ -10,6 +19,7 @@ describe('AppSettings', () => {
       general: {
         language: 'en',
         defaultArea: 'develop',
+        assetUploadLimitMiB: 64,
       },
       codeEditor: {
         monacoTheme: 'mebaco-light',
@@ -27,13 +37,36 @@ describe('AppSettings', () => {
   it('updates the display language in memory', () => {
     AppSettings.setLanguage('ja')
 
-    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'develop' })
+    expect(AppSettings.getGeneral()).toMatchObject({ language: 'ja', defaultArea: 'develop' })
   })
 
   it('updates the default application area in memory', () => {
     AppSettings.setDefaultArea('client')
 
     expect(AppSettings.getGeneral().defaultArea).toBe('client')
+  })
+
+  it('loads the default upload limit into existing settings and persists a valid change', async () => {
+    vi.mocked(isTauri).mockReturnValue(true)
+    const oldSettings = { ...AppSettings.getInitialState(), general: { language: 'ja', defaultArea: 'client' } }
+    vi.mocked(readTextFile).mockResolvedValueOnce(JSON.stringify(oldSettings))
+
+    await AppSettings.initialize()
+    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client', assetUploadLimitMiB: 64 })
+    expect(writeTextFile).toHaveBeenCalledOnce()
+
+    AppSettings.setAssetUploadLimitMiB(96)
+    AppSettings.setAssetUploadLimitMiB(0)
+    AppSettings.setAssetUploadLimitMiB(1.5)
+    await AppSettings.save()
+    const saved = vi.mocked(writeTextFile).mock.lastCall?.[1]
+    expect(saved).toBeDefined()
+
+    AppSettings.reset()
+    vi.mocked(readTextFile).mockResolvedValueOnce(saved!)
+    await AppSettings.initialize()
+    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client', assetUploadLimitMiB: 96 })
+    expect(writeTextFile).toHaveBeenCalledTimes(2)
   })
 
   it('starts with the existing element creation defaults', () => {

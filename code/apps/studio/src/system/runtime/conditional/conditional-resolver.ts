@@ -15,6 +15,7 @@ namespace ConditionalResolver {
     context: FormulaContext.Value,
   ): Result => {
     for (const branchNode of conditionalNode.children) {
+      if (branchNode.disabled) continue
       if (branchNode.element.kind === 'else') {
         return { branchNode, error: null }
       }

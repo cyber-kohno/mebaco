@@ -24,6 +24,7 @@ import type TextResource from '@system/model/resource/text-resource'
 import type SqliteResource from '@system/model/resource/sqlite-resource'
 import StorageImportCatalog from '@system/model/app/import/storage-import-catalog'
 import ConstantScope from '@system/model/declaration/constant-scope'
+import Common from '@system/model/project/common'
 
 namespace MebacoInjectionSource {
   export type CreateOptions = {
@@ -722,21 +723,24 @@ namespace MebacoInjectionSource {
       collectStyleParameters(rootNode, targetNode),
     )
     const supportsScriptApis = mode === 'action' || mode === 'code'
-    const resources = supportsScriptApis
+    const allowsAppImports = !Common.isDeclarationNode(rootNode, targetNodeId)
+    const resources = supportsScriptApis && allowsAppImports
       ? ResourceImportCatalog.getVisibleResources(rootNode, targetNodeId).map(({ element }) => element)
       : []
     const directoryResourceIds = resources
       .filter((resource) => resource.kind === 'directory-resource')
       .map((resource) => JSON.stringify(resource.id))
-    const assets = AssetImportCatalog.getVisible(rootNode, targetNodeId).map(({ element }) => element)
+    const assets = allowsAppImports
+      ? AssetImportCatalog.getVisible(rootNode, targetNodeId).map(({ element }) => element)
+      : []
     const folderAssetIds = assets.filter((asset) => asset.type === 'directory').map((asset) => JSON.stringify(asset.id))
-    const assetDeclaration = [
+    const assetDeclaration = allowsAppImports ? [
       'declare var $asset: {',
       ...assets.filter((asset) => asset.type === 'file').map((asset) => (
         `  readonly ${JSON.stringify(asset.id)}: { readonly url: string; readText(encoding?: string): Promise<string> };`
       )),
       '};',
-    ].join('\n')
+    ].join('\n') : null
     const declarations: Array<string | null> = [
       typeDeclarations,
       constantDeclaration,

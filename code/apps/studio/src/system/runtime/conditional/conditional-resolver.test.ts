@@ -53,6 +53,18 @@ describe('ConditionalResolver', () => {
     expect(result).toEqual({ branchNode: elseNode, error: null })
   })
 
+  it('skips inactive conditions and fallback branches', () => {
+    const ifNode = { ...node(2, { kind: 'if', condition: 'missing()' }), disabled: true }
+    const elseIfNode = { ...node(3, { kind: 'else-if', condition: 'true' }), disabled: true }
+    const elseNode = { ...node(4, { kind: 'else' }), disabled: false }
+    const conditionalNode = node(1, { kind: 'conditional' }, [ifNode, elseIfNode, elseNode])
+    const context = FormulaContext.createEmpty()
+
+    expect(ConditionalResolver.resolve(conditionalNode, context)).toEqual({ branchNode: elseNode, error: null })
+    elseNode.disabled = true
+    expect(ConditionalResolver.resolve(conditionalNode, context)).toEqual({ branchNode: null, error: null })
+  })
+
   it('rejects a condition that does not return a boolean', () => {
     const conditionalNode = node(
       1,

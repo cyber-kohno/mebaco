@@ -116,6 +116,26 @@ describe('FunctionRunner', () => {
       .resolves.toEqual({ ok: true, value: 8 })
   })
 
+  it('keeps App Imports in the App when executing a Common Function', async () => {
+    nextNodeId = 1
+    const readSettings = (id: string) => node(inlineFunction(
+      id,
+      SignatureDefinition.create(true, [], { valueType: { type: 'string' }, nullable: false }),
+      { mode: 'code', source: 'return await $resource.settings.read()' },
+    ))
+    const appFunction = readSettings('readApp')
+    const commonFunction = readSettings('readCommon')
+    const root = project([appFunction])
+    root.children[0].children[0].children[1].children.push(commonFunction)
+    const read = vi.fn().mockResolvedValue('settings')
+    const context = FormulaContext.create({ $resource: { settings: { read } } })
+
+    await expect(FunctionRunner.runAsync(commonFunction, [], context, root)).resolves.toMatchObject({ ok: false })
+    expect(read).not.toHaveBeenCalled()
+    await expect(FunctionRunner.runAsync(appFunction, [], context, root)).resolves.toEqual({ ok: true, value: 'settings' })
+    expect(read).toHaveBeenCalledOnce()
+  })
+
   it('binds Function Code logs to the Function node', () => {
     nextNodeId = 1
     const writeLog = node(inlineFunction(

@@ -8,6 +8,7 @@ import {
 } from '@tauri-apps/plugin-fs'
 import MonacoThemeCatalog from '../../ui/monaco/monaco-theme-catalog'
 import CodeMemberIdentifier from '@system/model/code-analysis/code-member-identifier'
+import Asset from '@system/model/asset/asset'
 import Language from '../localization/language'
 import type { AppArea } from '../navigation/app-area-store'
 import type { AppSettingsStore } from './app-settings-store'
@@ -39,6 +40,7 @@ const normalize = (
   const codeEditor = value.codeEditor
   const knownGeneral = general.language
   const knownDefaultArea = general.defaultArea
+  const knownAssetUploadLimit = general.assetUploadLimitMiB
   const knownElementValues = [
     elementDefaults.loopItemVariableName,
     elementDefaults.loopIndexVariableName,
@@ -78,6 +80,8 @@ const normalize = (
     general: {
       language: (general.language as Language.Id | undefined) ?? defaults.general.language,
       defaultArea: (general.defaultArea as AppArea | undefined) ?? defaults.general.defaultArea,
+      assetUploadLimitMiB: Asset.isValidUploadLimitMiB(knownAssetUploadLimit)
+        ? knownAssetUploadLimit : defaults.general.assetUploadLimitMiB,
     },
     elementDefaults: {
       loopItemVariableName: typeof elementDefaults.loopItemVariableName === 'string'
@@ -98,11 +102,12 @@ const normalize = (
   }
 
   const shouldSave = Object.keys(value).length !== 3
-    || Object.keys(general).length !== 2
+    || Object.keys(general).length !== 3
     || Object.keys(elementDefaults).length !== 4
     || Object.keys(codeEditor).length !== 2
     || knownGeneral == null
     || knownDefaultArea == null
+    || !Asset.isValidUploadLimitMiB(knownAssetUploadLimit)
     || knownElementValues.some((item) => item == null)
     || knownCodeEditorValues.some((item) => item == null)
   return { state, shouldSave }

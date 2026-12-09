@@ -1,5 +1,5 @@
 import { get } from 'svelte/store'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import type TreeNode from '@system/model/tree/tree-node'
 import Constant from '@system/model/declaration/constant'
@@ -46,6 +46,34 @@ describe('Common / Declares files', () => {
     StyleFixture.resetNodeIds()
     dialogs.open.mockResolvedValue('source.mbc')
     dialogs.save.mockResolvedValue('library.mbcdcl')
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('remembers the project and export folders independently', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
+    const source = ProjectTreeFactory.createRootNode()
+    manager(source, 'constants').children.push(constant(25, 'accent', '"blue"'))
+    dialogs.open.mockResolvedValueOnce('C:\\Projects\\source.mbc')
+    files.readBinaryFile.mockResolvedValueOnce(await projectBytes(source))
+    await expect(ProjectFile.openFile()).resolves.toBe(true)
+
+    dialogs.save.mockResolvedValueOnce('C:\\Desktop\\source.mbcdcl')
+    await expect(exportCommonDeclare()).resolves.toEqual({ status: 'done', count: 1 })
+    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'source.mbcdcl' }))
+
+    dialogs.open.mockResolvedValueOnce(null)
+    await expect(ProjectFile.openFile()).resolves.toBe(false)
+    expect(dialogs.open).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Projects\\' }))
+
+    dialogs.save.mockResolvedValueOnce(null)
+    await expect(ProjectFile.saveAs()).resolves.toEqual({ status: 'cancelled' })
+    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Projects\\' }))
+
+    dialogs.save.mockResolvedValueOnce(null)
+    await expect(exportCommonDeclare()).resolves.toEqual({ status: 'cancelled' })
+    expect(dialogs.save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Desktop\\source.mbcdcl' }))
   })
 
   it('exports only the live declarations and imports them as one undoable edit with remapped references', async () => {

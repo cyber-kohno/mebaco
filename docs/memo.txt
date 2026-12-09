@@ -1,0 +1,2 @@
+cd code/apps/studio
+npm run tauri -- build --no-bundle

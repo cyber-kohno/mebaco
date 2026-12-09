@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type MebacoElement from '@system/model/element/element'
 import type TreeNode from '@system/model/tree/tree-node'
 import MebacoInjectionSource from './mebaco-injection-source'
+import MonacoInjection from './monaco-injection'
 import TypeExpression from '@system/model/type-system/type-expression'
 import SignatureDefinition from '@system/model/type-system/signature/signature-definition'
 import ts from 'typescript'
@@ -1099,5 +1100,54 @@ describe('MebacoInjectionSource Function scope', () => {
 
     expect(source).toContain('selected: $MebacoReadonlyTextResource;')
     expect(source).not.toContain('hidden: $MebacoReadonlyTextResource;')
+  })
+
+  it('rejects App Import references in Common Function Code and tag events', () => {
+    const commonFunction = node(5, inlineFunction('readShared'))
+    const commonTag = node(9, { kind: 'tag', tagName: 'button', comment: '', styles: [], attributes: [] })
+    const appFunction = node(20, inlineFunction('readLocal'))
+    const root = node(1, { kind: 'project' }, [
+      node(2, { kind: 'common' }, [
+        node(3, { kind: 'declares' }, [
+          node(4, { kind: 'functions' }, [commonFunction]),
+          node(6, { kind: 'components' }, [
+            node(7, { kind: 'component', id: 'Shared', componentId: 'shared' }, [node(8, { kind: 'elements' }, [commonTag])]),
+          ]),
+        ]),
+        node(10, { kind: 'resources' }, [node(11, {
+          kind: 'text-resource', id: 'settings', resourceId: 'settings-id', access: 'read',
+        })]),
+        node(12, { kind: 'assets' }, [node(13, {
+          kind: 'asset', id: 'logo', assetId: 'logo-id', type: 'file', content: null,
+        })]),
+      ]),
+      node(15, { kind: 'app', id: 'app', appId: 'app-id' }, [
+        node(16, { kind: 'imports' }, [
+          node(17, { kind: 'resource-imports', resourceIds: ['settings-id'] }),
+          node(18, { kind: 'asset-imports', assetIds: ['logo-id'] }),
+        ]),
+        node(19, { kind: 'functions' }, [appFunction]),
+      ]),
+    ])
+
+    const input = 'script.ts'
+    const source = 'await $resource.settings.read()\nawait $asset.logo.readText()'
+    const diagnostics = (nodeId: number, mode: 'code' | 'action', eventType?: string) => {
+      const injectionSource = MebacoInjectionSource.createForNode(root, nodeId, mode, false, eventType)
+      const script = MonacoInjection.wrapForAnalysis(source, mode, { injectionSource, allowAwait: true })
+      const options = { target: ts.ScriptTarget.ESNext, types: [], strict: true }
+      const host = ts.createCompilerHost(options)
+      const getSourceFile = host.getSourceFile.bind(host)
+      host.getSourceFile = (path, ...args) => path === input
+        ? ts.createSourceFile(input, script, options.target, true)
+        : getSourceFile(path, ...args)
+      const program = ts.createProgram([input], options, host)
+      return program.getSemanticDiagnostics(program.getSourceFile(input)).map(({ messageText }) => messageText)
+    }
+
+    const unavailable = ["Cannot find name '$resource'.", "Cannot find name '$asset'."]
+    expect(diagnostics(commonFunction.id, 'code')).toEqual(unavailable)
+    expect(diagnostics(commonTag.id, 'action', 'MouseEvent')).toEqual(unavailable)
+    expect(diagnostics(appFunction.id, 'code')).toEqual([])
   })
 })

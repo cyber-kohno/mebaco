@@ -10,6 +10,7 @@ import { planCommonDeclareImport, prepareCommonDeclareExport } from './common-de
 import ProjectFile from './project-file'
 import { migrateProjectTree } from './project-migrations'
 import ProjectSession from './project-session-store'
+import { getDialogDefaultPath, rememberDialogFolder } from './project-dialog-folders'
 import Common from '@system/model/project/common'
 import Project from '@system/model/project/project'
 
@@ -89,11 +90,12 @@ export const exportCommonDeclare = async (): Promise<Result> => {
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
   const path = await NativeDialogController.save({
     title: 'Export Common / Declares',
-    defaultPath: `${name}${extension}`,
+    defaultPath: getDialogDefaultPath('export', `${name}${extension}`),
     filters: [declareFilter],
   })
   if (path == null) return { status: 'cancelled' }
   if (!path.toLowerCase().endsWith(extension)) throw new Error('Choose a file name ending in .mbcdcl.')
   await TauriFileSystem.writeBinaryFile(path, bytes)
+  rememberDialogFolder('export', path)
   return { status: 'done', count }
 }

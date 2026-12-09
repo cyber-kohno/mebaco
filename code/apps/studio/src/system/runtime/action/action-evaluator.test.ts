@@ -110,6 +110,30 @@ describe('ActionEvaluator transition scope', () => {
     if (!result.ok) expect(result.message).toContain('$resource is not defined')
   })
 
+  it('blocks a Common tag event from using App assets and HTTP static sources', async () => {
+    const readText = vi.fn().mockResolvedValue('logo')
+    const start = vi.fn().mockResolvedValue({ baseUrl: 'http://localhost:4310' })
+    const app = FormulaContext.create({
+      $asset: { logo: { url: 'blob:logo', readText } },
+      $httpServer: { start, status: vi.fn(), stop: vi.fn(), issueToken: vi.fn(), tokenStatus: vi.fn(), revokeToken: vi.fn() },
+    })
+    const common = FormulaContext.withoutAppImports(app)
+    const readLogo = 'await $asset.logo.readText()'
+    const serveAssets = "await $httpServer.start(4310, { staticSource: { assetId: 'site', path: '.' } })"
+
+    await expect(ActionEvaluator.executeScriptAsync(readLogo, common)).resolves.toMatchObject({ ok: false })
+    await expect(ActionEvaluator.executeScriptAsync(serveAssets, common)).resolves.toMatchObject({
+      ok: false, message: expect.stringContaining('require App Imports'),
+    })
+    expect(readText).not.toHaveBeenCalled()
+    expect(start).not.toHaveBeenCalled()
+    expect((await ActionEvaluator.executeScriptAsync(readLogo, app)).ok).toBe(true)
+    expect((await ActionEvaluator.executeScriptAsync(serveAssets, app)).ok).toBe(true)
+
+    const serveRoute = "await $httpServer.start(4310, { routes: [{ method: 'GET', path: '/', handler: () => ({ status: 200 }) }] })"
+    expect((await ActionEvaluator.executeScriptAsync(serveRoute, common)).ok).toBe(true)
+  })
+
   it('exposes a node-bound Log namespace to Actions but not expressions', () => {
     const info = vi.fn()
     const root = {

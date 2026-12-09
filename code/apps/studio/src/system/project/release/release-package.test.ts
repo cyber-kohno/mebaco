@@ -1,15 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import type TreeNode from '@system/model/tree/tree-node'
 import type Bundle from '@system/model/release/bundle'
 import Asset from '@system/model/asset/asset'
 import AssetContent from '../asset-content'
+import { getDialogDefaultPath, rememberDialogFolder } from '../project-dialog-folders'
 import ClientPackage from '@system/client/client-package'
+import { ExpressionVerificationRunner } from '@system/application/validation/expression'
 import { invoke } from '@tauri-apps/api/core'
 import { save } from '@tauri-apps/plugin-dialog'
 
 vi.mock('@system/model/validation/expression/source-catalog', () => ({
-  ExpressionSourceCatalog: { isVerificationCandidate: () => false },
+  ExpressionSourceCatalog: {
+    isVerificationCandidate: (_root: TreeNode.Node, node: TreeNode.Node) => node.element.kind === 'action',
+  },
 }))
 vi.mock('@system/application/validation/expression', () => ({
   ExpressionVerificationRunner: { verify: vi.fn() },
@@ -27,6 +31,34 @@ const node = (
 ): TreeNode.Node => ({ id, element, isOpen: true, children })
 
 describe('Release Package archive', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('blocks expression errors only on active nodes and preserves inactive content in the package', async () => {
+    const inactive = { ...node(10, { kind: 'action', comment: '', source: 'missing()' }), disabled: true }
+    const nested = node(12, { kind: 'action', comment: '', source: 'missing()' })
+    const parent = { ...node(11, { kind: 'if', condition: 'true' }, [nested]), disabled: true }
+    const component = node(9, { kind: 'component', id: 'Main', componentId: 'main-component' }, [inactive, parent])
+    const app = node(5, { kind: 'app', id: 'sample-app', appId: 'sample-app-id' }, [
+      node(6, { kind: 'entry', componentId: 'main-component', propBindings: [] }),
+      node(7, { kind: 'declares' }, [node(8, { kind: 'components' }, [component])]),
+    ])
+    const launcher = node(4, {
+      kind: 'launcher', launcherId: 'launcher-id', id: 'sample', appId: 'sample-app-id', argumentBindings: [],
+    })
+    const bundle: Bundle.Element = { kind: 'bundle', bundleId: 'bundle-id', id: 'desktop', launcherIds: ['launcher-id'] }
+    const root = node(1, { kind: 'project' }, [node(2, { kind: 'launchers' }, [launcher]), node(3, { kind: 'apps' }, [app])])
+
+    const candidate = await ReleasePackage.createRevisionCandidate(root, bundle)
+    expect(candidate).toMatchObject({ moduleJson: { apps: [app] } })
+    expect(ExpressionVerificationRunner.verify).not.toHaveBeenCalled()
+
+    parent.disabled = false
+    vi.mocked(ExpressionVerificationRunner.verify).mockResolvedValueOnce({ status: 'error', messages: ['Missing function.'] })
+    await expect(ReleasePackage.createRevisionCandidate(root, bundle))
+      .resolves.toEqual({ errors: ['node-12 action: Missing function.'] })
+    expect(ExpressionVerificationRunner.verify).toHaveBeenCalledExactlyOnceWith(root, nested)
+  })
+
   it('writes a versioned manifest and runtime module without Release settings', async () => {
     const component = node(9, { kind: 'component', id: 'Main', componentId: 'main-component' })
     const app = node(5, { kind: 'app', id: 'sample-app', appId: 'sample-app-id' }, [
@@ -101,9 +133,16 @@ describe('Release Package archive', () => {
 
     const preparedIcon = Uint8Array.of(1, 2, 3)
     bundle.name = 'デスクトップ アプリ'
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
+    rememberDialogFolder('project', 'C:\\Projects\\source.mbc')
+    rememberDialogFolder('export', 'C:\\Exports\\source.mbcdcl')
     vi.mocked(invoke).mockResolvedValueOnce(preparedIcon.buffer).mockResolvedValueOnce('desktop.exe')
     vi.mocked(save).mockResolvedValueOnce('C:\\desktop.exe')
     expect(await ReleasePackage.save(root, bundle, 'exe', { iconId: 'icon', directLaunch: true })).toEqual({ status: 'saved', fileName: 'desktop.exe' })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: 'C:\\Exports\\desktop.exe' }))
+    expect(getDialogDefaultPath('export', 'source.mbcdcl')).toBe('C:\\source.mbcdcl')
+    expect(getDialogDefaultPath('project')).toBe('C:\\Projects\\')
     expect(invoke).toHaveBeenLastCalledWith('bundle_executable_save', expect.any(Uint8Array), {
       headers: { 'bundle-id': 'bundle-id', 'bundle-output-path': 'C%3A%5Cdesktop.exe', 'bundle-icon-length': '3' },
     })

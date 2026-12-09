@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type FormulaContext from '../formula/formula-context'
+  import FormulaContext from '../formula/formula-context'
+  import Common from '@system/model/project/common'
   import RuntimePartialKey from '../partial/runtime-partial-key'
   import RuntimePartialRegistry from '../partial/runtime-partial-registry'
   import RuntimeStateDependency from '../runtime-state-dependency'
@@ -33,7 +34,7 @@
     componentNode,
     projectNode,
     styleCatalog,
-    formulaContext,
+    formulaContext: inheritedContext,
     renderRevision,
     invalidateRuntime,
     trackStateDependencies,
@@ -45,6 +46,9 @@
     slotDefinitions,
     slotCallerContext,
   }: Props = $props()
+
+  const formulaContext = $derived(Common.isDeclarationNode(projectNode, componentNode.id)
+    ? FormulaContext.withoutAppImports(inheritedContext) : inheritedContext)
 
   let partialRevision = $state(0)
   let partialRegistrationError = $state<ScriptErrorValue.Value | null>(null)

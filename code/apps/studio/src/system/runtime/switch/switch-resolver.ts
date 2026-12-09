@@ -60,12 +60,13 @@ namespace SwitchResolver {
       (unionTypeId) => findLiteralUnion(projectNode, unionTypeId),
     )
 
-    const caseNodes = switchNode.children.filter((node) => node.element.kind === 'case')
-    const defaultNodes = switchNode.children.filter((node) => node.element.kind === 'default')
+    const activeBranches = switchNode.children.filter((node) => !node.disabled)
+    const caseNodes = activeBranches.filter((node) => node.element.kind === 'case')
+    const defaultNodes = activeBranches.filter((node) => node.element.kind === 'default')
     if (defaultNodes.length > 1) return invalid('Switch has multiple Default branches.')
     if (
       defaultNodes.length === 1
-      && switchNode.children.at(-1)?.id !== defaultNodes[0].id
+      && activeBranches.at(-1)?.id !== defaultNodes[0].id
     ) return invalid('Default must be the last Switch branch.')
 
     const caseKeys = new Set<string>()

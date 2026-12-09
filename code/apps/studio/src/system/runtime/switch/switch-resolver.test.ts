@@ -67,6 +67,23 @@ describe('SwitchResolver', () => {
     )).toEqual({ branchNode: fallback, error: null })
   })
 
+  it('ignores inactive cases and defaults for branch validation and selection', () => {
+    const activeCase = node(2, { kind: 'case', value: { type: 'string', value: 'reader' } })
+    const duplicate = { ...node(3, activeCase.element), disabled: true }
+    const disabledMatch = { ...node(4, { kind: 'case', value: { type: 'string', value: 'admin' } }), disabled: true }
+    const fallback = { ...node(5, { kind: 'default' }), disabled: false }
+    const disabledFallback = { ...node(6, { kind: 'default' }), disabled: true }
+    const switchNode = node(1, {
+      kind: 'switch', valueType: SwitchValueType.createPrimitive('string'), source: '$state.role',
+    }, [activeCase, duplicate, fallback, disabledMatch, disabledFallback])
+    const resolve = (role: string) => SwitchResolver.resolve(switchNode, FormulaContext.create({ $state: { role } }), projectNode)
+
+    expect(resolve('reader')).toEqual({ branchNode: activeCase, error: null })
+    expect(resolve('admin')).toEqual({ branchNode: fallback, error: null })
+    fallback.disabled = true
+    expect(resolve('admin')).toEqual({ branchNode: null, error: null })
+  })
+
   it('rejects an expression result with the wrong type', () => {
     const switchNode = node(
       1,

@@ -16,6 +16,7 @@ import TransitionExecutor from '../transition/transition-executor'
 import FunctionCodeEvaluator from './function-code-evaluator'
 import RuntimeRefRegistry from '../ref/runtime-ref-registry'
 import StateView from '../state/state-view'
+import Common from '@system/model/project/common'
 
 namespace FunctionRunner {
   type RuntimeFunction = (...args: unknown[]) => unknown
@@ -622,7 +623,8 @@ namespace FunctionRunner {
       invocationContext.executionPolicy,
     ))
     const context = FormulaContextValue.create({
-      ...invocationContext,
+      ...(Common.isDeclarationNode(projectNode, functionNode.id)
+        ? FormulaContextValue.withoutAppImports(invocationContext) : invocationContext),
       $args: StateView.rebindNamespace(args, invocationContext.executionPolicy),
       $var: frame.values,
       $fn: definitionContext.$fn,
@@ -700,7 +702,8 @@ namespace FunctionRunner {
       invocationContext.executionPolicy,
     ))
     const context = FormulaContextValue.create({
-      ...invocationContext,
+      ...(Common.isDeclarationNode(projectNode, functionNode.id)
+        ? FormulaContextValue.withoutAppImports(invocationContext) : invocationContext),
       $args: StateView.rebindNamespace(args, invocationContext.executionPolicy),
       $var: frame.values,
       $fn: definitionContext.$fn,
