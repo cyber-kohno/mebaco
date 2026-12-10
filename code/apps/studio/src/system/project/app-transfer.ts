@@ -10,16 +10,18 @@ import ElementRegistry from '@system/workspace/element-definition/element-regist
 import TreeTransferIdentity from '@system/workspace/tree/transfer/tree-transfer-identity'
 import TreeTransferValidator from '@system/workspace/tree/transfer/tree-transfer-validator'
 import { declarationKinds } from './common-declare-transfer'
+import { compareDefinitionContent } from './definition-content-hash'
 import { checkExistingReferences, checkTransferredReferences, describe, getName, indexNodes } from './transfer-checks'
 
 type Node = TreeNode.Node
 type Kind = Node['element']['kind']
 
-const groups: ReadonlyArray<{ path: readonly Kind[]; kinds: readonly Kind[] }> = [
+const groups: ReadonlyArray<{ path: readonly Kind[]; kinds: readonly Kind[]; reuseExisting?: boolean }> = [
   { path: ['apps'], kinds: ['app'] },
   { path: ['launchers'], kinds: ['launcher'] },
   ...Object.entries(declarationKinds).map(([kind, kinds]) => ({
     path: ['common', 'declares', kind as keyof typeof declarationKinds] as const, kinds,
+    reuseExisting: true,
   })),
   { path: ['common', 'resources'], kinds: ['directory-resource', 'text-resource', 'sqlite-resource'] },
   { path: ['common', 'assets'], kinds: ['asset'] },
@@ -206,22 +208,39 @@ export const prepareAppExport = (root: Node, appId: string) => {
   return { rootNode: exportRoot, dependencies: nextEdges }
 }
 
-export const planAppImport = (source: Node, destination: Node, appId: string) => {
+export const planAppImport = async (source: Node, destination: Node, appId: string) => {
   const sourceIds = indexNodes(source)
   // Rebuild the selection to reject packages with nodes outside the stated App's dependencies.
   const { rootNode: closedSource, dependencies } = prepareAppExport(source, appId)
   if (indexNodes(closedSource).size !== sourceIds.size) throw new Error('Unexpected nodes in App export.')
   const containers = getContainers(closedSource)
-  const definitions = containers.flatMap((container) => container.children)
-  const maxId = [...indexNodes(destination).keys()].reduce((max, id) => Math.max(max, id), 0)
-  const { nodes, nodeIds, nextNodeId } = TreeTransferIdentity.copyForest(definitions, maxId + 1)
-  if (!Number.isSafeInteger(nextNodeId)) throw new Error('The current project has no room for additional tree node IDs.')
-
   const nextRoot = TreeNode.clone(destination)
   const targetContainers = getContainers(nextRoot)
+  const candidates: TreeTransferIdentity.ReusePair[] = []
+  const additions = containers.map((container, index) => {
+    if (!groups[index].reuseExisting) return container.children
+    return container.children.filter((node) => {
+      const matches = targetContainers[index].children.filter((target) => getName(target) === getName(node))
+      if (matches.length !== 1) return true
+      candidates.push({ key: describe(closedSource, node.id), source: node, destination: matches[0] })
+      return false
+    })
+  })
+  const reuse = TreeTransferIdentity.prepareReuse(candidates)
+  const conflicts: string[] = []
+  for (const comparison of reuse.comparisons) {
+    const difference = await compareDefinitionContent(comparison.source, comparison.destination)
+    if (difference != null) conflicts.push(`${comparison.key} differs at ${difference}.`)
+  }
+  if (conflicts.length > 0) throw new Error(['App transfer ID conflicts.', ...conflicts].join('\n'))
+
+  const maxId = [...indexNodes(destination).keys()].reduce((max, id) => Math.max(max, id), 0)
+  const { nodes, nodeIds, nextNodeId } = TreeTransferIdentity.copyForest(additions.flat(), maxId + 1, reuse.definitionIds)
+  if (!Number.isSafeInteger(nextNodeId)) throw new Error('The current project has no room for additional tree node IDs.')
+
   let offset = 0
-  containers.forEach((container, index) => {
-    const end = offset + container.children.length
+  additions.forEach((group, index) => {
+    const end = offset + group.length
     targetContainers[index].children.push(...nodes.slice(offset, end))
     offset = end
   })
@@ -229,10 +248,10 @@ export const planAppImport = (source: Node, destination: Node, appId: string) =>
   checkNames(nextRoot, targetContainers, importedIds)
   validateDefinitions(nextRoot, nodes)
   const nextEdges = ReferenceGraph.collectSemanticDependencies(nextRoot)
-  if (!checkTransferredReferences(dependencies, nextEdges, nodeIds)) {
+  if (!checkTransferredReferences(dependencies, nextEdges, new Map([...nodeIds, ...reuse.nodeIds]))) {
     throw new Error('Import would change a reference in the selected App or its dependencies.')
   }
   checkExistingReferences(destination, nextEdges, importedIds)
   DebugResourceBindingSync.sync(nextRoot)
-  return { root: nextRoot, appCount: containers[0].children.length, dependencyCount: definitions.length - 1 }
+  return { root: nextRoot, appCount: additions[0].length, dependencyCount: nodes.length - 1, reusedDependencyCount: candidates.length }
 }

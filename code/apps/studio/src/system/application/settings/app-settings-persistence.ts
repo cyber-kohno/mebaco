@@ -40,7 +40,13 @@ const normalize = (
   const codeEditor = value.codeEditor
   const knownGeneral = general.language
   const knownDefaultArea = general.defaultArea
-  const knownAssetUploadLimit = general.assetUploadLimitMiB
+  const limits = isRecord(value.limits) ? value.limits : {}
+  const legacyAssetUploadLimit = general.assetUploadLimitMiB
+  const fileAssetUploadLimit = limits.fileAssetUploadLimitMiB
+  const folderAssetUploadLimit = limits.folderAssetUploadLimitMiB
+  const validFileAssetUploadLimit = Asset.isValidUploadLimitMiB(fileAssetUploadLimit)
+  const validFolderAssetUploadLimit = Asset.isValidUploadLimitMiB(folderAssetUploadLimit)
+  const legacyLimit = Asset.isValidUploadLimitMiB(legacyAssetUploadLimit) ? legacyAssetUploadLimit : undefined
   const knownElementValues = [
     elementDefaults.loopItemVariableName,
     elementDefaults.loopIndexVariableName,
@@ -80,8 +86,12 @@ const normalize = (
     general: {
       language: (general.language as Language.Id | undefined) ?? defaults.general.language,
       defaultArea: (general.defaultArea as AppArea | undefined) ?? defaults.general.defaultArea,
-      assetUploadLimitMiB: Asset.isValidUploadLimitMiB(knownAssetUploadLimit)
-        ? knownAssetUploadLimit : defaults.general.assetUploadLimitMiB,
+    },
+    limits: {
+      fileAssetUploadLimitMiB: validFileAssetUploadLimit
+        ? fileAssetUploadLimit : legacyLimit ?? defaults.limits.fileAssetUploadLimitMiB,
+      folderAssetUploadLimitMiB: validFolderAssetUploadLimit
+        ? folderAssetUploadLimit : legacyLimit ?? defaults.limits.folderAssetUploadLimitMiB,
     },
     elementDefaults: {
       loopItemVariableName: typeof elementDefaults.loopItemVariableName === 'string'
@@ -101,13 +111,14 @@ const normalize = (
     },
   }
 
-  const shouldSave = Object.keys(value).length !== 3
-    || Object.keys(general).length !== 3
+  const shouldSave = Object.keys(value).length !== 4
+    || Object.keys(general).length !== 2
+    || Object.keys(limits).length !== 2
     || Object.keys(elementDefaults).length !== 4
     || Object.keys(codeEditor).length !== 2
     || knownGeneral == null
     || knownDefaultArea == null
-    || !Asset.isValidUploadLimitMiB(knownAssetUploadLimit)
+    || !validFileAssetUploadLimit || !validFolderAssetUploadLimit
     || knownElementValues.some((item) => item == null)
     || knownCodeEditorValues.some((item) => item == null)
   return { state, shouldSave }

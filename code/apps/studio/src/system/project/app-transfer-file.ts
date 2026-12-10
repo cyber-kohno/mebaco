@@ -34,7 +34,7 @@ export const importApp = async () => {
     }
   }
   assertDestination()
-  const plan = planAppImport(rootNode, destination, appId)
+  const plan = await planAppImport(rootNode, destination, appId)
   const staged = await AssetContent.read(zip, AssetImportCatalog.collect(rootNode).map(({ element }) => element))
   assertDestination()
   TreeStore.transaction({ source: 'user', label: `Import App '${appId}'`, expectedRevision: revision }, () => {
@@ -45,5 +45,5 @@ export const importApp = async () => {
       if (!project.has(hash)) project.set(hash, bytes)
     }
   })
-  return { appId, appCount: plan.appCount, dependencyCount: plan.dependencyCount }
+  return { appId, appCount: plan.appCount, dependencyCount: plan.dependencyCount, reusedDependencyCount: plan.reusedDependencyCount }
 }

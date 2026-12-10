@@ -36,7 +36,10 @@ const createTransferCatalog = (command: 'import' | 'export'): CommandDefinition 
           if (importing) {
             const result = await importApp()
             if (result == null) context.appendOutput('normal', 'Import cancelled.')
-            else context.appendOutput('success', `Imported App '${result.appId}' (${result.appCount} App(s), ${result.dependencyCount} dependencies).`)
+            else {
+              const reused = result.reusedDependencyCount > 0 ? `, ${result.reusedDependencyCount} reused` : ''
+              context.appendOutput('success', `Imported App '${result.appId}' (${result.appCount} App(s), ${result.dependencyCount} dependencies added${reused}).`)
+            }
           } else {
             const result = await exportApp(args[1])
             if (result == null) context.appendOutput('normal', 'Export cancelled.')

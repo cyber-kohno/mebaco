@@ -19,7 +19,10 @@ describe('AppSettings', () => {
       general: {
         language: 'en',
         defaultArea: 'develop',
-        assetUploadLimitMiB: 64,
+      },
+      limits: {
+        fileAssetUploadLimitMiB: 64,
+        folderAssetUploadLimitMiB: 64,
       },
       codeEditor: {
         monacoTheme: 'mebaco-light',
@@ -46,18 +49,24 @@ describe('AppSettings', () => {
     expect(AppSettings.getGeneral().defaultArea).toBe('client')
   })
 
-  it('loads the default upload limit into existing settings and persists a valid change', async () => {
+  it('migrates the shared upload limit and persists separate file and folder limits', async () => {
     vi.mocked(isTauri).mockReturnValue(true)
-    const oldSettings = { ...AppSettings.getInitialState(), general: { language: 'ja', defaultArea: 'client' } }
+    const { elementDefaults, codeEditor } = AppSettings.getInitialState()
+    const oldSettings = {
+      general: { language: 'ja', defaultArea: 'client', assetUploadLimitMiB: 48 },
+      elementDefaults,
+      codeEditor,
+    }
     vi.mocked(readTextFile).mockResolvedValueOnce(JSON.stringify(oldSettings))
 
     await AppSettings.initialize()
-    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client', assetUploadLimitMiB: 64 })
+    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client' })
+    expect(AppSettings.getLimits()).toEqual({ fileAssetUploadLimitMiB: 48, folderAssetUploadLimitMiB: 48 })
     expect(writeTextFile).toHaveBeenCalledOnce()
 
-    AppSettings.setAssetUploadLimitMiB(96)
-    AppSettings.setAssetUploadLimitMiB(0)
-    AppSettings.setAssetUploadLimitMiB(1.5)
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 96, folderAssetUploadLimitMiB: 128 })
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 0, folderAssetUploadLimitMiB: 128 })
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 96, folderAssetUploadLimitMiB: 1.5 })
     await AppSettings.save()
     const saved = vi.mocked(writeTextFile).mock.lastCall?.[1]
     expect(saved).toBeDefined()
@@ -65,7 +74,8 @@ describe('AppSettings', () => {
     AppSettings.reset()
     vi.mocked(readTextFile).mockResolvedValueOnce(saved!)
     await AppSettings.initialize()
-    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client', assetUploadLimitMiB: 96 })
+    expect(AppSettings.getGeneral()).toEqual({ language: 'ja', defaultArea: 'client' })
+    expect(AppSettings.getLimits()).toEqual({ fileAssetUploadLimitMiB: 96, folderAssetUploadLimitMiB: 128 })
     expect(writeTextFile).toHaveBeenCalledTimes(2)
   })
 

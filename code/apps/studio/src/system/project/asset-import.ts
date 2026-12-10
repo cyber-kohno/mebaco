@@ -20,7 +20,8 @@ export const importAsset = async (type: Asset.Type, signal?: AbortSignal): Promi
   if (typeof selected !== 'string') return null
   const root = selected.replaceAll('\\', '/').replace(/\/+$/, '')
   const name = root.split('/').at(-1) || 'Folder'
-  const limitBytes = AppSettings.getGeneral().assetUploadLimitMiB * Asset.bytesPerMiB
+  const { fileAssetUploadLimitMiB, folderAssetUploadLimitMiB } = AppSettings.getLimits()
+  const limitBytes = (type === 'file' ? fileAssetUploadLimitMiB : folderAssetUploadLimitMiB) * Asset.bytesPerMiB
   const files: { path: string; relative: string }[] = []
   const directories: string[] = []
   let scannedBytes = 0

@@ -14,7 +14,10 @@ export namespace AppSettingsStore {
     general: Readonly<{
       language: Language.Id
       defaultArea: AppArea
-      assetUploadLimitMiB: number
+    }>
+    limits: Readonly<{
+      fileAssetUploadLimitMiB: number
+      folderAssetUploadLimitMiB: number
     }>
     elementDefaults: Readonly<{
       loopItemVariableName: string
@@ -32,7 +35,10 @@ export namespace AppSettingsStore {
     general: {
       language: Language.defaultId,
       defaultArea: 'develop',
-      assetUploadLimitMiB: 64,
+    },
+    limits: {
+      fileAssetUploadLimitMiB: 64,
+      folderAssetUploadLimitMiB: 64,
     },
     elementDefaults: {
       loopItemVariableName: 'item',
@@ -57,6 +63,7 @@ namespace AppSettings {
   export const getInitialState = () => AppSettingsStore.createInitialState()
 
   export const getGeneral = () => get(appSettingsStore).general
+  export const getLimits = () => get(appSettingsStore).limits
   export const getElementDefaults = () => get(appSettingsStore).elementDefaults
   export const getCodeEditor = () => get(appSettingsStore).codeEditor
 
@@ -101,11 +108,12 @@ namespace AppSettings {
     }))
   }
 
-  export const setAssetUploadLimitMiB = (assetUploadLimitMiB: number) => {
-    if (!Asset.isValidUploadLimitMiB(assetUploadLimitMiB)) return
+  export const applyLimits = (limits: AppSettingsStore.State['limits']) => {
+    if (!Asset.isValidUploadLimitMiB(limits.fileAssetUploadLimitMiB)
+      || !Asset.isValidUploadLimitMiB(limits.folderAssetUploadLimitMiB)) return
     appSettingsStore.update((settings) => ({
       ...settings,
-      general: { ...settings.general, assetUploadLimitMiB },
+      limits,
     }))
   }
 

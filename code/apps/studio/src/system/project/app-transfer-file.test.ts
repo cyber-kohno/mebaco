@@ -3,6 +3,12 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import Asset from '@system/model/asset/asset'
 import Constant from '@system/model/declaration/constant'
+import SignatureDefinition from '@system/model/type-system/signature/signature-definition'
+import SignatureType from '@system/model/type-system/signature/signature-type'
+import Style from '@system/model/view/style/style'
+import StyleParam from '@system/model/view/style/style-param'
+import StyleKeyframes from '@system/model/view/style/style-keyframes'
+import StyleFixture from '@system/model/view/style/test-support/style-fixture'
 import type TreeNode from '@system/model/tree/tree-node'
 import TreeStore from '@system/workspace/tree/state'
 import createTransferCatalog from '@system/terminal/catalog/transfer-catalog'
@@ -29,6 +35,7 @@ const child = (parent: TreeNode.Node, kind: string) => parent.children.find((ite
 const constant = (name: string, source: string) => node(Constant.create(name, { type: 'inferred' }, source))
 const common = (root: TreeNode.Node, kind: string) => child(child(root, 'common'), kind)
 const constants = (root: TreeNode.Node) => child(common(root, 'declares'), 'constants')
+const styles = (root: TreeNode.Node) => child(common(root, 'declares'), 'styles')
 const app = (name: string, imports: TreeNode.Node[] = [], declarations: TreeNode.Node[] = []) => node(
   { kind: 'app', id: name, appId: `${name}-uuid` },
   [
@@ -156,7 +163,151 @@ it('exports the selected App and transitive dependencies and imports them throug
   expect(AssetContent.getFile(AssetContent.project(), importedAsset.content!.files[0])).toEqual(bytes)
 })
 
-it('reports App and declaration conflicts without changing the destination', async () => {
+const createSharedStyles = (root: TreeNode.Node, prefix: string, color = 'red') => {
+  const parameter = StyleParam.create('accent', 'string', color, `${prefix}-accent`)
+  const fade = StyleKeyframes.create('fade', [
+    StyleKeyframes.createFrame(0, `${prefix}-frame-a`), StyleKeyframes.createFrame(100, `${prefix}-frame-b`),
+  ], `${prefix}-fade`)
+  const base = Style.create('base', [StyleFixture.formula('color', '$param.accent')], [], `${prefix}-base`, [{
+    type: 'animation', mode: 'custom', items: [{ ...Style.createAnimation(), keyframesId: fade.keyframesId }],
+  }])
+  const badge = Style.create('badge', [], [{
+    referenceId: `${prefix}-reference`, styleId: base.styleId,
+    arguments: [{ parameterId: parameter.parameterId, binding: { type: 'default' } }],
+  }], `${prefix}-badge`)
+  styles(root).children.push(
+    node(base, [node({ kind: 'style-params' }, [node(parameter)]), node({ kind: 'style-locals' }, [node(fade)])]), node(badge),
+  )
+  return { base, badge, parameter }
+}
+
+const addAppUsingStyles = (root: TreeNode.Node, library: ReturnType<typeof createSharedStyles>) => {
+  const main = app('main')
+  const component = node({ kind: 'component', id: 'Page', componentId: 'page-id' }, [
+    node({ kind: 'elements' }, [node({
+      kind: 'tag', tagName: 'div', comment: '', attributes: [], styles: [
+        { referenceId: 'tag-badge', styleId: library.badge.styleId, arguments: [] },
+        { referenceId: 'tag-base', styleId: library.base.styleId, arguments: [
+          { parameterId: library.parameter.parameterId, binding: { type: 'default' } },
+        ] },
+      ],
+    })]),
+  ])
+  child(main, 'declares').children.push(node({ kind: 'components' }, [component]))
+  child(root, 'apps').children.push(main)
+}
+
+it('reuses a style and its base with different internal IDs, and remaps a tag’s arguments', async () => {
+  const source = ProjectTreeFactory.createRootNode()
+  addAppUsingStyles(source, createSharedStyles(source, 'source'))
+  TreeStore.replaceRoot(source)
+  await exportApp('main')
+  files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
+
+  const destination = ProjectTreeFactory.createRootNode()
+  const library = createSharedStyles(destination, 'destination')
+  styles(destination).children[0].isOpen = false
+  TreeStore.replaceRoot(destination)
+  await expect(importApp()).resolves.toMatchObject({ appCount: 1, dependencyCount: 0, reusedDependencyCount: 2 })
+
+  const current = get(TreeStore.rootNode)
+  expect(styles(current).children).toEqual(styles(destination).children)
+  const main = child(current, 'apps').children[0]
+  const page = child(child(main, 'declares'), 'components').children[0]
+  expect(child(page, 'elements').children[0].element).toMatchObject({ styles: [
+    { styleId: library.badge.styleId, arguments: [] },
+    { styleId: library.base.styleId, arguments: [{ parameterId: library.parameter.parameterId }] },
+  ] })
+})
+
+it('rejects a difference in a reused style’s transitive base without changing the destination', async () => {
+  const source = ProjectTreeFactory.createRootNode()
+  addAppUsingStyles(source, createSharedStyles(source, 'source'))
+  TreeStore.replaceRoot(source)
+  await exportApp('main')
+  files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
+
+  const destination = ProjectTreeFactory.createRootNode()
+  createSharedStyles(destination, 'destination', 'blue')
+  TreeStore.replaceRoot(destination)
+  const previous = get(TreeStore.rootNode)
+  await expect(importApp()).rejects.toThrow(/conflicts[\s\S]+style base differs at .*defaultValue/)
+  expect(get(TreeStore.rootNode)).toBe(previous)
+  expect(get(TreeStore.revision)).toBe(0)
+})
+
+it('reuses a Common function and its Signature and points a new function at the existing Signature', async () => {
+  const addLibrary = (root: TreeNode.Node, prefix: string) => {
+    const definition = SignatureDefinition.create(false, [
+      SignatureDefinition.createParameter('name', { type: 'string' }, false, `${prefix}-param`),
+    ], { valueType: { type: 'string' }, nullable: false })
+    const signature = SignatureType.create('Greet', definition, `${prefix}-signature`)
+    child(common(root, 'declares'), 'types').children.push(node(signature))
+    child(common(root, 'declares'), 'functions').children.push(node({
+      kind: 'function', id: 'greet', signature: { mode: 'refer', signatureTypeId: signature.typeId },
+      implementation: { mode: 'code', source: 'return name' },
+    }))
+    return signature
+  }
+  const source = ProjectTreeFactory.createRootNode()
+  const signature = addLibrary(source, 'source')
+  const main = app('main')
+  child(main, 'declares').children.push(node({ kind: 'functions' }, [node({
+    kind: 'function', id: 'sayHello', signature: { mode: 'refer', signatureTypeId: signature.typeId },
+    implementation: { mode: 'code', source: 'return $fn.greet(name)' },
+  })]))
+  child(source, 'apps').children.push(main)
+  TreeStore.replaceRoot(source)
+  await exportApp('main')
+  files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
+
+  const destination = ProjectTreeFactory.createRootNode()
+  const existing = addLibrary(destination, 'destination')
+  TreeStore.replaceRoot(destination)
+  await expect(importApp()).resolves.toMatchObject({ reusedDependencyCount: 2 })
+  const current = get(TreeStore.rootNode)
+  expect(child(common(current, 'declares'), 'functions').children).toHaveLength(1)
+  const importedMain = child(current, 'apps').children[0]
+  expect(child(child(importedMain, 'declares'), 'functions').children[0].element)
+    .toMatchObject({ signature: { signatureTypeId: existing.typeId } })
+})
+
+it('reuses an existing Common component and preserves its property bindings for both Apps', async () => {
+  const addApp = (root: TreeNode.Node, name: string, prefix: string) => {
+    const componentId = `${prefix}-card`
+    const propId = `${prefix}-title`
+    child(common(root, 'declares'), 'components').children.push(node({ kind: 'component', id: 'Card', componentId }, [
+      node({ kind: 'props' }, [node({ kind: 'value-prop', id: 'title', propId, valueType: { type: 'string' }, nullable: false })]),
+    ]))
+    const main = app(name)
+    child(main, 'declares').children.push(node({ kind: 'components' }, [
+      node({ kind: 'component', id: 'Page', componentId: `${prefix}-page` }, [node({ kind: 'elements' }, [node({
+        kind: 'component-use', componentId, propBindings: [{ propId, kind: 'value', source: { type: 'literal', value: name } }],
+      })])]),
+    ]))
+    child(root, 'apps').children.push(main)
+  }
+  const source = ProjectTreeFactory.createRootNode()
+  addApp(source, 'main', 'source')
+  TreeStore.replaceRoot(source)
+  await exportApp('main')
+  files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
+
+  const destination = ProjectTreeFactory.createRootNode()
+  addApp(destination, 'existing', 'destination')
+  TreeStore.replaceRoot(destination)
+  await expect(importApp()).resolves.toMatchObject({ reusedDependencyCount: 1 })
+  const current = get(TreeStore.rootNode)
+  expect(child(common(current, 'declares'), 'components').children).toHaveLength(1)
+  const [existing, imported] = child(current, 'apps').children
+  expect(existing).toEqual(child(destination, 'apps').children[0])
+  const page = child(child(imported, 'declares'), 'components').children[0]
+  expect(child(page, 'elements').children[0].element).toMatchObject({
+    componentId: 'destination-card', propBindings: [{ propId: 'destination-title' }],
+  })
+})
+
+it('reports conflicting App IDs even when the Common declaration is identical', async () => {
   const source = ProjectTreeFactory.createRootNode()
   const destination = ProjectTreeFactory.createRootNode()
   for (const root of [source, destination]) {
@@ -168,7 +319,7 @@ it('reports App and declaration conflicts without changing the destination', asy
   files.readBinaryFile.mockResolvedValue(files.writeBinaryFile.mock.calls[0][1])
   TreeStore.replaceRoot(destination)
   const previous = get(TreeStore.rootNode)
-  await expect(importApp()).rejects.toThrow(/conflicts[\s\S]+app main[\s\S]+constant shared/)
+  await expect(importApp()).rejects.toThrow(/conflicts[\s\S]+app main/)
   expect(get(TreeStore.rootNode)).toBe(previous)
   expect(get(TreeStore.revision)).toBe(0)
 })

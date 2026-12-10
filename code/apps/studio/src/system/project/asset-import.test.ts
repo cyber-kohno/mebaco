@@ -29,11 +29,12 @@ describe('Asset upload limits', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     AppSettings.reset()
-    AppSettings.setAssetUploadLimitMiB(1)
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 1, folderAssetUploadLimitMiB: 1 })
     AssetContent.replaceProject()
   })
 
   it('rejects an oversized file before opening it', async () => {
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 1, folderAssetUploadLimitMiB: 4 })
     select(fileName)
     vi.mocked(lstat).mockResolvedValueOnce(fileInfo(2 * Asset.bytesPerMiB))
 
@@ -42,6 +43,7 @@ describe('Asset upload limits', () => {
   })
 
   it('checks the combined size of nested files before opening any file', async () => {
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 4, folderAssetUploadLimitMiB: 1 })
     select(root)
     vi.mocked(readDir)
       .mockResolvedValueOnce([entry('image.png'), entry('nested', true)])
@@ -129,7 +131,7 @@ describe('Asset upload limits', () => {
 
   it('stops reading and closes the file when a dialog cancels an in-flight upload', async () => {
     select(fileName)
-    AppSettings.setAssetUploadLimitMiB(2)
+    AppSettings.applyLimits({ fileAssetUploadLimitMiB: 2, folderAssetUploadLimitMiB: 1 })
     const size = 2 * Asset.bytesPerMiB
     vi.mocked(lstat).mockResolvedValueOnce(fileInfo(size))
     const file = mockFile(size)
