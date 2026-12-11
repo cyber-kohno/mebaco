@@ -147,12 +147,18 @@ Main
 
 ## 5. Previewで動かす
 
+Previewで数値とボタンのラベルが読めるように、`Project / Common / Declares / Styles` に `counter-text` というStyleを作り、Propertiesで `font-size` に固定値 `16px` を設定します。`p` と `button` をそれぞれ `Modify` で開き、`Style` タブで `counter-text` を適用して更新してください。 [Styleを適用する](/guides/style-app/)
+
+![Previewを開く前の開発ツリー。MainのStatesにcount、Elementsに数値を表示するpと+1ボタンがある](/images/first-project-tree.png)
+
 1. 要素編集ダイアログと右クリックメニューを閉じます。
 2. ツリーでAppの `counter` をクリックして選択します。
 3. 入力欄ではなくツリーを操作している状態で、修飾キーなしの `T` キーを押します。Command Consoleが開きます。
 4. `run` と入力し、Enterを押します。
 5. Previewに `0` と `+1` ボタンが表示されることを確認します。
 6. ボタンを3回押し、数値が `1 → 2 → 3` と変わることを確認します。
+
+![CounterのPreview。+1ボタンを3回押した後の表示は3](/images/first-project-counter-preview.png)
 
 この例には起動引数を定義していないため、`run` からそのままPreviewが開きます。`run` は選択しているAppを実行するコマンドです。ProjectやAppsではなく、`counter` を選んでください。
 

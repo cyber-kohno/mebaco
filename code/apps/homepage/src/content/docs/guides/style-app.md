@@ -7,19 +7,26 @@ StyleはCSS値をProject内で再利用する仕組みです。まず通常の�
 
 ## 1. Styleを作る
 
-ProjectのCommon > Declares > StylesからStyleを追加し、Idを決めます。CategoryはStyle一覧を整理する任意のラベルで、CSSクラス名ではありません。
+Projectの **Common > Declares > Styles** を右クリックして **Add style** を選び、Idを `primary-button` にします。CategoryはStyle一覧を整理する任意のラベルで、CSSクラス名ではありません。
 
-PropertiesにCSSプロパティと値を追加します。値は固定文字列か式です。最初は固定値で表示を確かめると切り分けが簡単です。
+**Properties** タブの **Default** で **Add** を押し、PropertyとValueを1行ずつ入力します。この例ではすべて固定値を使います。
 
 ```css
-padding: 12px
-background-color: #2563eb
-color: white
+padding: 12px;
+background-color: #2563eb;
+color: white;
+font-size: 16px;
+border: 0;
+border-radius: 8px;
 ```
+
+![StudioのCreate Style画面。PropertiesのDefaultに余白、背景色、文字色、文字サイズ、枠線、角丸を設定している](/images/style-properties.png)
 
 ## 2. Tagに適用する
 
-画面のTagを選び、Stylesで作成したStyleを選択します。Previewで見た目を確認します。Styleは定義しただけでは画面に反映されません。
+「保存する」と表示する `button` Tagを `Modify` で開きます。**Style** タブの **Styles** で **Add** を押し、`primary-button` を選んで更新します。Previewを開き、青い背景と白い文字が表示されることを確認します。
+
+![Previewでprimary-buttonを適用した「保存する」ボタン。青い背景に白い文字が表示されている](/images/style-tag-preview.png)
 
 複数Styleを適用した場合、同じCSSプロパティは解決順や状態によって上書きされます。大きな共通Styleと画面固有Styleを分け、重複宣言を意識しておきます。
 

@@ -1,13 +1,13 @@
 ---
 title: Bundle
-description: Clientへ配布するLauncher、App、Resourceの構成とBuild Revision。
+description: 配布するLauncher、App、Resourceの構成とBuild Revision。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-`bundle`はMebaco Application Package（`.mbcapp`）の配布構成です。選択したLauncherから必要なApp・Common・Resourceを解析し、Build／Releaseします。
+`bundle` は `.mbcapp` とWindows実行ファイルの配布構成です。選択したLauncherから必要なApp・Common・Resourceを解析し、Build／Releaseします。
 
 ## 配置場所と操作
 
@@ -35,7 +35,7 @@ Launcherが指定するAppを起点に、そのAppのTransitions Importに列挙
 
 `build <id>`はBundle依存を解析し、参照・Binding・式を検証します。内容が前回Buildから変わったときGenerationを1増やし、Content hashとBuilt atを更新します。同一内容ならRevisionは増えません。
 
-`release <id>`は現在の内容を再検証し、RevisionのContent hashと一致する場合に`.mbcapp`を生成します。PackageはManifestとModuleデータを持ち、Launcher、到達可能なApp、Resources、Resourcesを除いたCommonを含みます。
+`release <id>` は現在の内容を再検証し、RevisionのContent hashと一致する場合に `.mbcapp` を生成します。`release <id> --exe` は同じBundleをWindows x64用の実行ファイルに埋め込みます。配布内容にはLauncher、到達可能なApp、参照するResourceの定義、Commonの宣言、Asset Importsで選ばれたAssetとその内容が含まれます。
 
 ## 最小例
 

@@ -68,6 +68,7 @@
     font-size: 14px;
   }
   p {
+    font-size: 13px;
     line-height: 1.6;
   }
   .identity {
@@ -76,7 +77,6 @@
   .explanation,
   .help {
     color: var(--mbc-color-text-muted);
-    font-size: 13px;
   }
   .help {
     border-top: 1px solid var(--mbc-color-border-strong);

@@ -2,7 +2,7 @@ import { readFile, access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { allElementKinds, elementCatalog } from '../src/data/element-catalog.mjs';
 import { elementReferences, requiredReferenceSections } from '../src/data/element-reference-catalog.mjs';
-import { featureCatalog } from '../../../../docs/homepage-feature-catalog.mjs';
+import { featureCatalog } from '../../../../docs/bak/homepage-feature-catalog.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const registryPath = resolve(repoRoot, 'apps/studio/src/system/workspace/element-definition/element-registry.ts');

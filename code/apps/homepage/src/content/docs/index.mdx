@@ -7,11 +7,15 @@ hero:
   tagline: 無料で使えるデスクトップ開発環境。UIをツリーで組み、振る舞いを型付きコードで記述し、その場で動作を確かめられます。ProjectやComponentを手元に保存し、再利用できます。
   image:
     html: |
-      <div class="hero-product-card" role="img" aria-label="ツリーでアプリを組み、プレビューで動かすMebacoのイメージ">
-        <div class="hero-window"><div class="hero-window-bar"><span></span><span></span><span></span><b>Mebaco Studio</b></div>
-          <div class="hero-window-body"><div class="hero-tree"><strong>Project</strong><span>⌄ App</span><span class="indent">⌄ Component</span><span class="indent2">Text</span><span class="indent2">Button</span><span>⌄ State</span></div>
-          <div class="hero-preview"><div class="preview-app"><small>MY FIRST APP</small><h3>Counter</h3><strong>3</strong><button>+  Add one</button></div></div></div>
-        </div>
+      <div class="hero-screenshots">
+        <figure>
+          <img src="/images/studio-development-tree.png" width="1120" height="620" alt="Studioで画面要素とStateを組み立てている開発ツリー">
+          <figcaption>開発画面</figcaption>
+        </figure>
+        <figure>
+          <img src="/images/studio-app-preview.png" width="992" height="562" alt="StudioのPreviewで動くアプリの入力欄と結果欄">
+          <figcaption>Mebacoで開発したアプリ</figcaption>
+        </figure>
       </div>
   actions:
     - text: 5分でMebacoを知る
@@ -72,7 +76,7 @@ Mebacoは、無料で使えるローカルアプリ開発環境です。画面�
 
 ## 仕様を調べる
 
-Mebacoは要素の種類と、それぞれの配置場所・親子関係・参照スコープを正確に調べられるよう、リファレンスを整備しています。Studioに登録されている全82種類の要素に個別仕様ページがあり、[仕様台帳](/reference/elements/)で実装との対応と根拠ソースを追跡します。
+Mebacoは要素の種類と、それぞれの配置場所・親子関係・参照スコープを正確に調べられるよう、リファレンスを整備しています。Studioに登録されている全85種類の要素に個別仕様ページがあり、[仕様台帳](/reference/elements/)で実装との対応と根拠ソースを追跡します。
 
 個別ページはモデル・Editor・Runtimeなどのソース参照に基づいて整備しています。これは配布ビルドで画面操作を通した確認や、初版のサポート保証とは別です。導入バージョンと互換性は初版のリリース内容に合わせて確定します。
 

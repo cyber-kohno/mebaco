@@ -23,6 +23,8 @@ description: PropsやSlotを使ってComponentを定義し、複数の場所で�
 $props.title
 ```
 
+`Project / Common / Declares / Styles` に `panel-heading` を作り、Propertiesで `font-size` を固定値 `20px`、`margin` を `16px 16px 6px` に設定します。Panelの `h2` を `Modify` で開き、Styleタブから適用します。 [Styleを適用する](/guides/style-app/)
+
 ここまででは定義を作っただけなので、Mainの画面にはまだ表示されません。
 
 ## 2. Mainから同じPanelを2回使う
@@ -46,26 +48,32 @@ Previewを閉じてから操作します。
 3. `Panel / Elements` を右クリックし、`Add view → Slot content` を選びます。
 4. `Create Slot Content` のSlotでbodyを選んで作成します。
 
+![Studioで開いたPanelの定義ツリー。Propsのtitle、Slotsのbody、Elementsの見出しとbodyの表示位置が見える](/images/reuse-panel-tree.png)
+
 :::caution[この例の配置]
 表示位置のSlot Useは、PanelのElements直下でh2と並べます。現行ソースには、Tagや制御要素の内側へSlot情報が引き継がれない経路があります。h2やdivの子に入れないでください。[配置制約](/reference/elements/slot-use/#制約と注意点)も参照してください。
 :::
 
 ### 呼出側でそれぞれの本文を作る
 
+`Common / Declares / Styles` に `panel-body` を作り、Propertiesで `font-size` を固定値 `16px`、`margin` を `0 16px 18px` に設定します。
+
 1. Mainに置いた1つ目のPanel使用要素を右クリックして `Refresh slots` を選びます。
 2. 使用要素の下に表示される `Slots / body` を展開します。
-3. bodyを右クリックして `Add view → Text content` を選び、固定値 `こちらは最初のパネルの本文です。` を入力して作成します。
-4. 2つ目のPanel使用要素でもRefresh slotsを実行します。そのbodyには固定値 `こちらは別の本文です。` のTextを追加します。
+3. bodyを右クリックして `Add view → Tag` から `p` を追加し、Styleタブで `panel-body` を適用します。`p` の子に `Add view → Text content` で固定値 `こちらは最初のパネルの本文です。` を追加します。
+4. 2つ目のPanel使用要素でもRefresh slotsを実行し、同じ方法でbodyに `p` を置きます。Textの固定値は `こちらは別の本文です。` にします。
 5. 再びPreviewを開き、各見出しの後に異なる本文が表示されることを確認します。
+
+![同じPanelを2回使ったPreview。1つ目と2つ目で見出しと本文が異なる](/images/reuse-panel-preview.png)
 
 ```text
 Panelの定義                         Mainで使う場所
 ├─ Props / title                    ├─ Component Use: Panel
 ├─ Slots / body                     │  ├─ Props欄 title: 1つ目のパネル
-└─ Elements                         │  └─ Slots / body / Text: 最初の本文
+└─ Elements                         │  └─ Slots / body / p / Text: 最初の本文
    ├─ h2 / Text: $props.title       └─ Component Use: Panel
    └─ Slot Use: body                   ├─ Props欄 title: 2つ目のパネル
-                                      └─ Slots / body / Text: 別の本文
+                                      └─ Slots / body / p / Text: 別の本文
 ```
 
 定義側のbodyは「領域の契約」、Slot Useは「表示位置」、使用箇所側のbodyは「実際の内容」です。画面上では似た名前でも別の要素です。
@@ -89,7 +97,7 @@ $props.title + 'の内容'
 $var.captionText
 ```
 
-6. Mainの1つ目のPanel使用箇所の `Slots / body` にあるTextをModifyします。固定値から式モードへ切り替え、次を入力して更新します。2つ目の本文も同じ式に変更します。
+6. Mainの1つ目のPanel使用箇所の `Slots / body / p` にあるTextをModifyします。固定値から式モードへ切り替え、次を入力して更新します。2つ目の本文も同じ式に変更します。
 
 ```ts
 $props.caption

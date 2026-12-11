@@ -36,6 +36,7 @@ export default defineConfig({
           { slug: 'guides/resources-storage', label: 'ResourceとStorage' },
           { slug: 'guides/debug', label: 'デバッグする' },
           { slug: 'guides/distribute', label: 'アプリを配布する' },
+          { slug: 'guides/transfer', label: 'Appと共通定義を移す' },
         ] },
         { label: 'リファレンス', items: [
           { slug: 'reference', label: 'リファレンス概要' },
@@ -108,7 +109,7 @@ export default defineConfig({
             { slug: 'reference/elements/function-return', label: 'Return' },
             { slug: 'reference/elements/block', label: 'Block' },
           ] },
-          { label: 'ResourceとStorage', collapsed: true, items: [
+          { label: 'Resource・Asset・Storage', collapsed: true, items: [
             { slug: 'reference/elements/imports', label: 'Import' },
             { slug: 'reference/elements/transitions', label: 'Transitions' },
             { slug: 'reference/elements/resources', label: 'Resources' },
@@ -116,6 +117,9 @@ export default defineConfig({
             { slug: 'reference/elements/text-resource', label: 'Text Resource' },
             { slug: 'reference/elements/sqlite-resource', label: 'SQLite Resource' },
             { slug: 'reference/elements/resource-imports', label: 'Resource Imports' },
+            { slug: 'reference/elements/assets', label: 'Assets' },
+            { slug: 'reference/elements/asset', label: 'Asset' },
+            { slug: 'reference/elements/asset-imports', label: 'Asset Imports' },
             { slug: 'reference/elements/storage', label: 'Storage' },
             { slug: 'reference/elements/key-value', label: 'Key Value' },
             { slug: 'reference/elements/storage-imports', label: 'Storage Imports' },

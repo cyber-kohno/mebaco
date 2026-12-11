@@ -12,3 +12,4 @@ description: 目的別にMebacoの機能を使う手順を紹介します。
 - [ResourceとStorage](/guides/resources-storage/)
 - [デバッグする](/guides/debug/)
 - [アプリを配布する](/guides/distribute/)
+- [Appと共通定義を移す](/guides/transfer/)

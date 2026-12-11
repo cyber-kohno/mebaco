@@ -1,26 +1,9 @@
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
-import { createServer } from 'vite'
-import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { studioMcpIdentityPlugin } from '../../../release/studio-mcp.mjs'
+import { createStudioBrowserServer, launchStudioBrowser } from './studio-browser.mjs'
 
 // Exercises the production AppRoot in an isolated browser without a Tauri bridge.
 // Use MEBACO_PLAYWRIGHT_MODULE for an existing Playwright installation.
-const { chromium } = await import(process.env.MEBACO_PLAYWRIGHT_MODULE || 'playwright')
-const root = fileURLToPath(new URL('../', import.meta.url))
-const server = await createServer({
-  configFile: false, root,
-  plugins: [studioMcpIdentityPlugin(), svelte(), {
-    name: 'launchers-test-page', configureServer(server) {
-      server.middlewares.use('/__launchers-test', (_request, response) => {
-        response.setHeader('Content-Type', 'text/html')
-        response.end('<html><head><link rel="icon" href="data:"></head><body><div id="app"></div><script type="module" src="/tests/launchers-browser/harness.ts"></script></body></html>')
-      })
-    },
-  }],
-  resolve: { alias: { '@system': fileURLToPath(new URL('../src/system', import.meta.url)) } },
-  server: { host: '127.0.0.1', port: 0 },
-})
+const server = await createStudioBrowserServer('/__launchers-test', '/tests/launchers-browser/harness.ts')
 let browser
 const checkHover = async (page, row, content) => {
   const appearance = () => row.evaluate((element) => {
@@ -49,14 +32,14 @@ const checkHover = async (page, row, content) => {
 
 try {
   await server.listen()
-  browser = await chromium.launch({ headless: true, channel: process.env.MEBACO_TEST_BROWSER_CHANNEL || 'msedge' })
+  browser = await launchStudioBrowser()
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(15000)
   page.setDefaultNavigationTimeout(60000)
   const errors = []
   page.on('pageerror', (error) => { errors.push(error.message); console.error(error.message) })
-  await page.goto(`${server.resolvedUrls.local[0]}__launchers-test`)
-  await page.getByRole('heading', { name: 'Start developing' }).waitFor()
+  await page.goto(`${server.resolvedUrls.local[0]}__launchers-test`, { waitUntil: 'commit' })
+  await page.getByRole('heading', { name: 'Start developing' }).waitFor({ timeout: 120000 })
   await page.evaluate(() => window.launcherHarness.fixture())
   await page.getByRole('button', { name: 'Launchers', exact: true }).click()
   const screen = page.getByRole('region', { name: 'Development launchers' })

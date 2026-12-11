@@ -62,3 +62,27 @@ Bundle の `Display name` を設定すると、書き出した EXE のウィン�
 設定済みのLauncherは **Create Shortcut** から `.lnk` を作成できます。`.lnk` を開くと、指定されたLauncherが直接起動します。ショートカットは作成時のEXEの場所を参照するため、EXEを移動・改名した場合は、移動先で作り直してください。
 
 同じBundle EXEは複数起動でき、Resource設定とStorageを共有します。複数のアプリでHTTPサーバーを起動する場合は、各サーバーに別々のポートを指定してください。
+
+## 入門ガイドのスクリーンショット
+
+依存関係を `npm ci --prefix code` で用意し、Microsoft Edgeが入った環境でリポジトリのルートから実行します。
+
+```powershell
+npm --prefix code/apps/studio run capture:docs -- first-project
+```
+
+`code/apps/studio/target/docs-screenshots/first-project/` に `project-tree.png` と `counter-preview.png` が出力されます。日本語のStudioで入門ガイドのProjectを組み立て、Command Consoleの `run` でPreviewを開きます。Counterが `0 → 1 → 2 → 3` と変化したことを確認してから両方の画像を書き出します。
+
+Chromeを使う場合は、実行前にPowerShellで `$env:MEBACO_TEST_BROWSER_CHANNEL = 'chrome'` を設定します。
+
+トップページの画像を更新するには `npm --prefix code/apps/studio run capture:docs -- properties-editor` を実行します。`data/properties-editor.mbc` をStudioで開き、開発ツリーの文言を撮影用に置き換えます。開発ツリーと、変換を実行したPreviewを `code/apps/homepage/public/images/` に出力します。
+
+MCPガイドの画像は `npm --prefix code/apps/studio run capture:docs -- mcp` で同じ画像フォルダーに出力します。Studioの画面と読み取り処理を使い、撮影用のセッションと診断情報はブラウザー内で用意します。
+
+配布ガイドの画像は `npm --prefix code/apps/studio run capture:docs -- distribute` で出力します。サンプルのBundleを作成してビルドし、生成したパッケージをブラウザー内のClientで開きます。
+
+移行ガイドの画像は `npm --prefix code/apps/studio run capture:docs -- transfer` で出力します。Appと共通定義をそれぞれ書き出して空のProjectに取り込み、結果を撮影します。書き出したファイルは撮影中のブラウザーが保持します。
+
+Component再利用ガイドの画像は `npm --prefix code/apps/studio run capture:docs -- reuse-components` で出力します。Panelの定義と、同じPanelに異なる見出しと本文を渡したPreviewを撮影します。
+
+Styleガイドの画像は `npm --prefix code/apps/studio run capture:docs -- style` で出力します。Propertiesを設定し、同じStyleを適用したTagをPreviewで撮影します。

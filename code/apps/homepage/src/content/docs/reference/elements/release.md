@@ -7,7 +7,7 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-`release` はProjectの配布定義の入口です。配下のBundlesから、Clientへ渡すApplication Packageの構成を管理します。
+`release` はProjectの配布定義の入口です。配下のBundlesから、Application PackageやWindows実行ファイルの構成を管理します。
 
 ## 配置場所と操作
 
@@ -27,7 +27,7 @@ Release自体の編集可能な設定値はありません。Bundle Idや対象L
 
 ## 実行時の動作
 
-Release ManagerはRuntime実行時の動作を持ちません。Terminalの`build <bundle-id>`がBundleを検証してRevisionを記録し、`release <bundle-id>`が検証済み内容を`.mbcapp`として書き出します。
+Terminalの `build <bundle-id>` がBundleを検証してRevisionを記録します。Projectを保存してから `release <bundle-id>` で `.mbcapp`、`release <bundle-id> --exe` でWindows x64用の `.exe` を書き出せます。
 
 ## 最小例
 
