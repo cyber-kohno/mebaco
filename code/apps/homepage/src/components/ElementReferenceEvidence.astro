@@ -8,7 +8,7 @@ if (!reference) throw new Error(`Missing reference evidence for ${kind}`);
 
 <p>実装照合日: {reference.reviewedAt}。現行ソースをもとに記載しています。初版配布ビルドでの操作確認は公開前に行います。導入バージョン: {reference.introducedVersion ?? '未確定'}。</p>
 <details>
-  <summary>実装照合の根拠ソース</summary>
+  <summary>{reference.title}の実装照合に使ったソース</summary>
   <ul>
     {reference.sources.map((source) => <li><code>{source}</code></li>)}
   </ul>

@@ -1,13 +1,13 @@
 ---
 title: Styleを適用する
-description: Style、Parameter、継承、状態別ルールで見た目を再利用します。
+description: ボタンにStyleを適用し、同じ見た目を共有しながら背景色だけを変えます。
 ---
 
-StyleはCSS値をProject内で再利用する仕組みです。まず通常の宣言を適用し、必要になったら状態別宣言・Parameter・継承・Animationを足します。
+「保存する」と「公開する」のボタンに、同じ文字色・余白・角丸を使い、背景色だけを変えます。まず「保存する」に共通のStyleを適用し、次に背景色をTagごとに指定できるようにします。
 
 ## 1. Styleを作る
 
-Projectの **Common > Declares > Styles** を右クリックして **Add style** を選び、Idを `primary-button` にします。CategoryはStyle一覧を整理する任意のラベルで、CSSクラス名ではありません。
+Projectの **Common > Declares > Styles** を右クリックして **Add style** を選び、Idを `primary-button` にします。
 
 **Properties** タブの **Default** で **Add** を押し、PropertyとValueを1行ずつ入力します。この例ではすべて固定値を使います。
 
@@ -22,37 +22,46 @@ border-radius: 8px;
 
 ![StudioのCreate Style画面。PropertiesのDefaultに余白、背景色、文字色、文字サイズ、枠線、角丸を設定している](/images/style-properties.png)
 
+**Create** を押して作成します。
+
 ## 2. Tagに適用する
 
-「保存する」と表示する `button` Tagを `Modify` で開きます。**Style** タブの **Styles** で **Add** を押し、`primary-button` を選んで更新します。Previewを開き、青い背景と白い文字が表示されることを確認します。
+`button` Tagを作り、子のTextに「保存する」と入力します。Tag自体を `Modify` で開き、**Style** タブの **Styles** で **Add** を押して `primary-button` を選び、更新します。Previewを開き、青い背景と白い文字が表示されることを確認します。
 
 ![Previewでprimary-buttonを適用した「保存する」ボタン。青い背景に白い文字が表示されている](/images/style-tag-preview.png)
 
-複数Styleを適用した場合、同じCSSプロパティは解決順や状態によって上書きされます。大きな共通Styleと画面固有Styleを分け、重複宣言を意識しておきます。
+TagとTextを追加する操作は[UIを組み立てる](/guides/build-ui/)にあります。
 
-## 3. 値をParameterにする
+## 3. 背景色をTagごとに変える
 
-複数のTagで値だけ変えたい場合、Style ParametersにParameterを追加し、Propertiesの式から`$param.<id>`で参照します。適用するTag側で値をBindingします。String、Number、Boolean、Color型を使えます。
+### Styleに背景色のParameterを追加する
+
+1. `Common / Declares / Styles / primary-button` を右クリックし、`Use parameters` を選びます。
+2. 作られた `Parameters` を右クリックし、`Add parameter` を選びます。`Create Style Parameter` でIdを `surface`、Value Typeを `color` にします。`Use Default Value` はオフのまま、「作成（Create）」を押します。
+
+   ![StudioのCreate Style Parameter画面。Idはsurface、Value Typeはcolor、Use Default Valueはオフ](/images/style-color-parameter-definition.png)
+
+3. `primary-button` を `Modify` で開きます。`Properties` タブの `Default` にある `background-color` の値を `Use formula` で式モードに切り替え、次を入力して「更新（Update）」を押します。
 
 ```ts
 $param.surface
 ```
 
-式欄の期待型とColorの入力形式はStudioのフィールド診断を確認してください。Styleに必須Parameterが増えると、既存の適用箇所もBindingの見直しが必要です。
+`background-color` には、Styleを適用したTagから受け取る `surface` の値が入ります。次に「保存する」と「公開する」の両方に、表示したい色を設定します。
 
-## 4. Base Styleで共通化する
+### 2つのTagから色を渡す
 
-StyleのInheritanceでBase Styleを追加すると、基底の宣言を再利用できます。引数を直接渡すか、公開ParameterとしてTag側へ委譲します。Style MonitorでResolved Styleとエラーを確認してください。
+1. 「保存する」の `button` を `Modify` で開き、`Style` タブの `primary-button` を確認します。`surface` の `Binding` を `Set Value` にし、固定値モードの `Value` 欄に `#2563eb` を入力して更新します。
+2. 同じ親の下にもう1つ `button` を追加し、その子のTextに固定値 `公開する` を入れます。Styleタブで `Add` を押して `primary-button` を選び、同じ `surface` に固定値 `#15803d` を入力して確定します。
 
-循環継承、存在しないStyle参照、同じ公開Parameterの競合は解決エラーになります。小さな単方向の継承から始めます。
+   ![Studioの「公開する」ボタンのStyleタブ。primary-buttonのsurfaceをSet Valueにし、固定値に#15803dを入力している](/images/style-color-parameter-binding.png)
 
-## 5. 状態とAnimationを加える
+3. Previewを開き、「保存する」が青、「公開する」が緑になり、白い文字、余白、角丸が両方に適用されていることを確認します。
 
-hover、focus、focus-visible、checked、active、disabledの状態別Propertiesを設定できます。Style KeyframesをLocalsに作り、Animationsから再生条件とAnimation設定を結びます。状態別ルールとAnimationを同時に使う場合は、Previewで各状態と解除後の見た目を確認します。
-
-KeyframesはそのStyleのローカルスコープに属します。CSS値の診断は全ブラウザー構文を保証するものではありません。
+![StudioのPreview。同じprimary-buttonを使った2つのボタンが並び、「保存する」は青、「公開する」は緑で表示されている](/images/style-color-parameter-preview.png)
 
 ## 関連リファレンス
 
-- [Style](/reference/elements/style/)、[Style Parameters](/reference/elements/style-params/)、[Style Parameter](/reference/elements/style-param/)
-- [Style Locals](/reference/elements/style-locals/)、[Style Keyframes](/reference/elements/style-keyframes/)、[Tag](/reference/elements/tag/)
+- 定義できる場所と各タブの設定は[Style](/reference/elements/style/)を参照してください。
+- 複数のStyleや適用条件の設定は[Tagへの適用](/reference/elements/style/#tagへの適用)、引数の型と既定値は[Style Parameter](/reference/elements/style/#style-parameter)にあります。
+- 共通の宣言を別のStyleから引き継ぐ場合は[継承](/reference/elements/style/#継承)、操作に応じて見た目を変える場合は[状態別のProperties](/reference/elements/style/#状態別のproperties)、動きを付ける場合は[Keyframes](/reference/elements/style/#keyframes)を参照してください。

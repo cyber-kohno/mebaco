@@ -1,0 +1,73 @@
+---
+title: Launcher
+description: 起動するAppと起動時に渡す値の組み合わせを保存し、繰り返し使う方法。
+---
+
+import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
+
+## 概要
+
+Launcherは、起動するAppと、そのAppが定義した[起動引数](/reference/elements/launch-argument/)に渡す値をひとまとめにして保存する設定です。同じAppに対してLauncherを複数作ると、環境ごとの設定ファイルを選ぶように、Appの接続先や起動時の動作を切り替えられます。
+
+| Launcher | 起動するApp | `dbTarget` | `adminMode` | 起動時の動作 |
+| --- | --- | --- | --- | --- |
+| `test` | `inventory` | `test` | `true` | テストDBを選び、管理操作を表示する |
+| `production` | `inventory` | `production` | `false` | 本番DBを選び、通常操作の画面で開く |
+
+配布時は、利用者に提供するLauncherをBundleで選びます。
+
+起動引数を入力する操作は[Launcherで起動引数を指定する手順](/guides/launch-arguments/#3-launcherで起動引数を指定する)、配布の流れは[アプリを配布する](/guides/distribute/)を参照してください。
+
+## Launchers
+
+`Project / Launchers` は、起動設定を管理する一覧です。開発用と配布用で起動時に渡す値を変えたい場合は、同じAppに対してLauncherを複数登録できます。
+
+`Launchers` を右クリックして `Add launcher` を選びます。既存のLauncherを編集するときは、対象のLauncherの右クリックメニューから `Modify` を選びます。
+
+![Studioの開発ツリーでProject直下のLaunchersを右クリックし、Add launcherを選択している](/images/reference-launchers-add-menu.png)
+
+登録した起動設定を選んで開く操作は、[ランチャー一覧から起動する](/guides/debug/#ランチャー一覧から起動する)にあります。
+
+## 設定項目
+
+| 項目 | 内容 |
+| --- | --- |
+| Id | 同じLaunchers内で一意な1〜32文字のIdentifier |
+| Name | 任意の表示名。最大64文字 |
+| App | Project内の起動対象App |
+| Arguments | 対象Appが定義するLaunch ArgumentへのBinding |
+
+![Studioのテスト用Launcher。Appはinventory、dbTargetはtest、adminModeはtrue](/images/launch-arguments-launcher.png)
+
+![Studioの本番用Launcher。同じinventoryを選び、dbTargetはproduction、adminModeはfalseにしている](/images/launch-arguments-production-launcher.png)
+
+## 参照とスコープ
+
+`App` 欄で選んだAppが定義している引数ごとに、`Arguments` に値の入力欄が表示されます。受け取る値の追加や型の変更はApp側の[Launch Arguments](/reference/elements/launch-argument/#launch-arguments)で行います。起動引数のないAppを選んだ場合は、値の割当ては不要です。
+
+## 実行時の動作
+
+起動時にBindingが評価され、対象Appの起動引数として渡されます。Appの最初の画面でも、その値を `$launch` から直接読めます。Workspace Debug ShortcutとClient Launch SetupはLauncherを参照します。Bundleは選択LauncherからApp依存を解析します。
+
+## 最小例
+
+`inventory` を選んで `run test` または `run production` を実行すると、同じAppがそれぞれの起動引数を受け取ります。受け取った値を確認するには、[Launcherを指定してPreviewを開く手順](/guides/launch-arguments/#4-launcherを指定してpreviewを開く)を参照してください。
+
+## 制約と注意点
+
+- Appは必須です。未設定のLauncherをBundleに含めるとBuildでエラーになります。
+- Appを変更するとArguments Binding候補が変わり、既存Bindingがリセットまたは再検証されます。
+- 参照されているLauncherの削除は構造参照ポリシーによりブロックされる場合があります。
+- Appの引数定義を変更したらLauncherだけでなくTransition等の他の呼出元も確認してください。
+
+## 関連項目
+
+- [起動引数でテスト環境と本番環境を切り替える](/guides/launch-arguments/)
+- [App](/reference/elements/app/)
+- [Launch Argument](/reference/elements/launch-argument/)、[Debug Launch Shortcuts](/reference/elements/debug/#launch-shortcuts)
+- [Bundle](/reference/elements/bundle/)
+
+## 実装照合・バージョン
+
+<ElementReferenceEvidence kind="launcher" />
+<ElementReferenceEvidence kind="launchers" />

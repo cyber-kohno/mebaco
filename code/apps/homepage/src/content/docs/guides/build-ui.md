@@ -12,20 +12,27 @@ TagはHTMLの要素に対応し、`Tag name` で `div`、`p`、`button` など�
 ```text
 Component / Elements
 ├─ Tag: p
-│  └─ Text: 説明文
+│  └─ Text: String($state.count)（式）
 └─ Tag: button
-   └─ Text: 実行
+   └─ Text: +1（固定値）
 ```
 
 親にしたい要素を右クリックし、`Add view → Tag` または `Add view → Text content` を選びます。Elementsを右クリックすれば画面直下、Tagを右クリックすればそのTagの中に追加します。Tag nameによっては子を持てないため、使える追加操作は対象によって変わります。
 
 ## 固定の文字を表示する
 
-1. 親のTagを右クリックし、`Add view → Text content` を選びます。
-2. `Create Text` の `Text` 欄を固定値モードのままにして、表示したい文字を入力します。
+Counterの `Main / Elements` に `button` のTagがある状態から、ボタンのラベルを追加します。
+
+1. ツリーの `Tag <button>` を右クリックし、`Add view → Text content` を選びます。
+
+   ![StudioでTag <button>を右クリックし、Add viewのサブメニューでText contentを選んでいる](/images/build-ui-add-text-menu.png)
+
+2. `Create Text` の `Text` 欄を固定値モードのままにして、`+1` と入力します。引用符は付けません。
 3. 「作成（Create）」を押します。
 
-固定値には引用符を付けません。例えば `実行` と入力すれば、そのまま「実行」と表示されます。
+ツリーで `Text` が `Tag <button>` より一段深く表示されていれば、ボタンのラベルとして配置できています。
+
+![StudioのElementsツリー。pの子に数値表示用のTextがあり、buttonの子に固定値「+1」のTextがある](/images/build-ui-button-tree.png)
 
 ## Stateに応じて文字を変える
 
@@ -50,7 +57,11 @@ Tagの作成・変更ダイアログにある `Attribute` タブで設定しま�
 
 ## 配置を確認する
 
-作成後はツリーの親子関係を確認し、Appを選択して `T → run → Enter` でPreviewを開きます。追加した内容が見えない場合は、実行するAppのEntryがそのComponentを参照しているかも確認してください。
+ツリーで `counter` Appを選択し、`T → run → Enter` でPreviewを開きます。ボタンに「+1」と表示されることを確認します。Counterのclick Actionも設定してあれば、1回押すと上の数値が `0` から `1` に変わります。
+
+![StudioのCounter Preview。「+1」ボタンを1回押すと、ボタンの上に1が表示される](/images/build-ui-counter-preview.png)
+
+追加した内容が見えない場合は、実行するAppのEntryがそのComponentを参照しているかも確認してください。
 
 ## 関連項目
 

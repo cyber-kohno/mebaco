@@ -58,11 +58,17 @@ Previewを閉じてから操作します。
 
 `Common / Declares / Styles` に `panel-body` を作り、Propertiesで `font-size` を固定値 `16px`、`margin` を `0 16px 18px` に設定します。
 
-1. Mainに置いた1つ目のPanel使用要素を右クリックして `Refresh slots` を選びます。
-2. 使用要素の下に表示される `Slots / body` を展開します。
-3. bodyを右クリックして `Add view → Tag` から `p` を追加し、Styleタブで `panel-body` を適用します。`p` の子に `Add view → Text content` で固定値 `こちらは最初のパネルの本文です。` を追加します。
-4. 2つ目のPanel使用要素でもRefresh slotsを実行し、同じ方法でbodyに `p` を置きます。Textの固定値は `こちらは別の本文です。` にします。
-5. 再びPreviewを開き、各見出しの後に異なる本文が表示されることを確認します。
+1. `Main / Elements` に並んだ2つの `Component [Panel]` をそれぞれ右クリックして、`Refresh slots` を選びます。Panelで定義した `body` に対応する `Slot body` が、各使用箇所の `Slots` の中に作られます。
+2. 上にある1つ目の `Component [Panel]` とその `Slots` を展開します。`Slot body` を右クリックし、`Add view → Tag` を選びます。
+
+   ![Studioの呼出側のツリー。Mainの1つ目のComponent Panelの下でSlot bodyを右クリックし、Add viewからTagを選んでいる](/images/reuse-panel-caller-slot-menu.png)
+
+3. `Create Tag` の `Tag name` を `p` にし、`Style` タブで `panel-body` を適用して作成します。`body` の下にできた `p` を右クリックし、`Add view → Text content` で固定値 `こちらは最初のパネルの本文です。` を入力して作成します。
+4. 下にある2つ目の `Component [Panel]` を展開し、そちらの `Slots / body` にも同じ手順で `p` とTextを追加します。2つ目のTextには固定値 `こちらは別の本文です。` を入力します。
+
+   ![Studioの呼出側の完成ツリー。Mainの2つのComponent PanelにそれぞれSlots / body / p / Textがあり、Textの内容が異なる](/images/reuse-panel-caller-slot-tree.png)
+
+5. `reuse-demo` AppでPreviewを開きます。1つ目の見出しの後に「こちらは最初のパネルの本文です。」、2つ目の見出しの後に「こちらは別の本文です。」が表示されることを確認します。
 
 ![同じPanelを2回使ったPreview。1つ目と2つ目で見出しと本文が異なる](/images/reuse-panel-preview.png)
 
@@ -76,7 +82,7 @@ Panelの定義                         Mainで使う場所
                                       └─ Slots / body / p / Text: 別の本文
 ```
 
-定義側のbodyは「領域の契約」、Slot Useは「表示位置」、使用箇所側のbodyは「実際の内容」です。画面上では似た名前でも別の要素です。
+Panelの `Slots / body` で差し込み先の名前を定義し、`Slot Use: body` で見出しの後に表示位置を置いています。Previewでは、各Panelの使用箇所にある `Slot body` の内容が、その位置に表示されます。
 
 ## 4. Retentionで計算した値をSlotへ渡す
 

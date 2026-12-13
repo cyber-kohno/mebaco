@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.38.0",
-    "astro": "^6.0.8"
+    "astro": "^6.0.8",
+    "github-slugger": "^2.0.0"
   }
 }

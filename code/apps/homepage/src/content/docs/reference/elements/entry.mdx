@@ -1,0 +1,53 @@
+---
+title: Entry
+description: Appを起動したときに最初に表示するComponentを登録します。
+---
+
+import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
+
+## 概要
+
+Entryでは、Appを起動したときに最初に表示するComponentを選びます。Appに複数のComponentがあっても、起動時はEntryに登録したComponentから表示が始まります。例えば、`counter` のEntryに `Main` を登録すると、起動時にCounterの画面が開きます。
+
+## Appの追加時にMainを自動登録する
+
+Projectの `Apps` を右クリックし、`Add app` でAppを作ります。「Main Componentを自動生成しますか？」と表示されたら、「はい」を選びます。
+
+![StudioのApp作成直後に表示される確認画面。Main Componentを自動生成するには「はい」を押す](/images/reference-apps-main-confirmation.png)
+
+Studioは `Declares / Components` に `Main` を作り、同じAppのEntryに自動で登録します。ツリーに `Entry component: [Main]` と表示されたら、MainのElementsを編集して最初の画面を作れます。
+
+![Studioのcounter App。DeclaresのComponentsにMainがあり、EntryがMainを参照している](/images/project-structure-counter-tree.png)
+
+Appを作ってPreviewを開くまでの操作は、[最初のProject](/start/first-project/)にあります。
+
+## 最初の画面を手動で選ぶ
+
+Mainの自動生成で「いいえ」を選んだ場合や、起動時に別の画面を開きたい場合は、App直下の `Entry` を右クリックして `Modify` を選びます。`Component` 欄で、同じApp内の通常のComponentから最初に表示するものを選び、「更新（Update）」を押します。画面専用のMainでは、通常はこの欄だけを設定します。
+
+![StudioのUpdate Entry画面。Component欄はMainで、MainにValue Propsがないことが表示されている](/images/project-structure-entry-main.png)
+
+## 最初の画面でAppの起動引数を使う
+
+起動引数はApp全体が受け取る設定値です。例えば在庫管理Appでは、Mainの式から `$launch.dbTarget` と `$launch.adminMode` を直接読みます。テスト用と本番用のLauncherは同じMainを開き、Mainが読む値はLauncherごとに変わります。[Mainで起動引数を読む手順](/guides/launch-arguments/#2-mainで起動引数を読む)
+
+## Props付きのComponentを最初に表示する場合
+
+ComponentのPropsは、再利用する部品が呼び出し側から値を受け取るための項目です。Propsを持つ既存のComponentを最初の画面に選んだ場合は、Entryの `Props` 欄で、そのComponentが必要とする値を設定できます。参照先のComponentを切り替えたときは、選び直したComponentに合わせて設定します。[Value Propの設定項目](/reference/elements/value-prop/#設定項目)
+
+## 起動時にEntryのエラーが出たとき
+
+| 診断 | 確認する場所 |
+| --- | --- |
+| `Entry is not configured.` | 対象Appの直下にEntryがあるか確認します。 |
+| `Entry component is not configured.` | Entryの `Component` 欄で最初の画面を選びます。 |
+| `The configured Entry component was not found.` | 対象AppにあるComponentをEntryで選び直します。 |
+
+## 関連項目
+
+- [Projectの構造](/concepts/project-model/)
+- [App](/reference/elements/app/)・[Component](/reference/elements/component/)
+
+## 実装照合・バージョン
+
+<ElementReferenceEvidence kind="entry" />

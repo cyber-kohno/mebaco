@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { createStudioBrowserServer, launchStudioBrowser, runStudioCommand } from './studio-browser.mjs'
 
-export async function captureDistributionGuide() {
+export async function captureDistributionGuide({ revisionImages = false } = {}) {
   const route = '/__docs-distribute'
   const server = await createStudioBrowserServer(route, '/tests/docs-browser/distribute.ts')
   let browser
@@ -47,15 +47,43 @@ export async function captureDistributionGuide() {
     }
     await page.evaluate(() => document.fonts.ready)
     await page.mouse.move(0, 0)
-    const bundleImage = await bundle.screenshot({ animations: 'disabled' })
+    const bundleImage = revisionImages ? null : await bundle.screenshot({ animations: 'disabled' })
     await bundle.getByRole('button', { name: '作成', exact: true }).click()
     await bundle.waitFor({ state: 'hidden' })
 
     const terminal = await runStudioCommand(page, 'build desktop')
-    await terminal.getByText("Bundle 'desktop' was built as Revision 1.", { exact: true }).waitFor()
+    const success = terminal.getByText("Bundle 'desktop' was built as Revision 1.", { exact: true })
+    await success.waitFor()
+    const buildImage = revisionImages ? await captureThrough(page, terminal, success) : null
     await page.keyboard.press('Escape')
     await terminal.waitFor({ state: 'hidden' })
-    assert.equal(await page.evaluate(() => window.distributionGuide.installBundle()), 2)
+
+    await tree.locator('.bundle-name').filter({ hasText: /^desktop$/ }).click({ button: 'right' })
+    await page.getByRole('menu').getByText('Modify', { exact: true }).click()
+    const updateBundle = page.locator('section.dialog[aria-label="Update Bundle"]')
+    await updateBundle.getByRole('tab', { name: 'Revision', exact: true }).click()
+    const revisionField = (label) => updateBundle.locator('label')
+      .filter({ has: page.getByText(label, { exact: true }) }).locator('input')
+    const generation = Number(await revisionField('Generation').inputValue())
+    const contentHash = await revisionField('Content hash').inputValue()
+    const builtAt = await revisionField('Built at').inputValue()
+    assert.equal(generation, 1)
+    assert.match(contentHash, /^[a-f0-9]{64}$/i)
+    assert.ok(Number.isFinite(Date.parse(builtAt)), 'The Build timestamp must be visible.')
+    const revisionImage = revisionImages ? await captureThrough(page, updateBundle, revisionField('Built at')) : null
+    await updateBundle.getByRole('button', { name: 'キャンセル', exact: true }).click()
+    await updateBundle.waitFor({ state: 'hidden' })
+
+    await page.keyboard.press('Control+s')
+    await page.getByRole('button', { name: '保存', exact: true }).and(page.locator('button:disabled')).waitFor()
+    const releaseTerminal = await runStudioCommand(page, 'release desktop')
+    await releaseTerminal.getByText('Release package saved as desktop.mbcapp.', { exact: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await releaseTerminal.waitFor({ state: 'hidden' })
+    const revision = { generation, contentHash, builtAt }
+    assert.deepEqual(await page.evaluate(() => window.distributionGuide.installBundle()), {
+      savedRevision: revision, packagedRevision: revision, launcherCount: 2,
+    })
     await page.getByRole('tab', { name: 'クライアント', exact: true }).click()
     await page.getByRole('button', { name: '起動設定', exact: true }).click()
     const setup = page.getByRole('region', { name: 'Application launch setup' })
@@ -65,15 +93,19 @@ export async function captureDistributionGuide() {
     await setup.getByText('Ready', { exact: true }).waitFor()
     assert.equal(await setup.getByRole('button', { name: 'Launch', exact: true }).isEnabled(), true)
     await page.mouse.move(0, 0)
-    const setupImage = await setup.screenshot({ animations: 'disabled' })
+    const setupImage = revisionImages ? null : await setup.screenshot({ animations: 'disabled' })
     assert.deepEqual(errors, [], 'Studio raised an error during distribution guide capture.')
 
     const output = new URL('../../homepage/public/images/', import.meta.url)
     await mkdir(output, { recursive: true })
-    for (const [name, image] of [
+    const screenshots = revisionImages ? [
+      ['distribution-build-success.png', buildImage],
+      ['distribution-bundle-revision.png', revisionImage],
+    ] : [
       ['distribution-bundle.png', bundleImage],
       ['distribution-launch-setup.png', setupImage],
-    ]) {
+    ]
+    for (const [name, image] of screenshots) {
       const path = new URL(name, output)
       await writeFile(path, image)
       console.log(fileURLToPath(path))
@@ -85,4 +117,12 @@ export async function captureDistributionGuide() {
       await server.close()
     }
   }
+}
+
+async function captureThrough(page, panel, field) {
+  await page.mouse.move(0, 0)
+  const [bounds, last] = await Promise.all([panel.boundingBox(), field.boundingBox()])
+  assert.ok(bounds && last, 'The Build result and its panel must be visible.')
+  const height = Math.min(bounds.height, last.y + last.height - bounds.y + 18)
+  return page.screenshot({ animations: 'disabled', clip: { ...bounds, height } })
 }

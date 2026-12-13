@@ -1,13 +1,15 @@
 ---
 title: Text
-description: 固定文字列と式によるテキスト表示、入力上限、型検証、実行時のエラー表示。
+description: ボタン名や説明文をそのまま表示し、StateやPropsで変わる文字を式で表示する方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Text（kind: `text`）は、画面に文字を表示する要素です。固定の文字列、または文字列を返す式を設定します。HTMLタグやCSSを記述する要素ではありません。
+Textは、ボタンのラベルや、値に応じて変わるメッセージを画面に出すために使います。Counterでは、いつも「+1」と表示するラベルは固定値にし、クリックするたびに変わる数値は `String($state.count)` の式で表示します。見出しや段落として表示するときは、Textを対応するTagの中に置きます。
+
+入力モードの切り替えとPreviewでの確認は[UIを組み立てる](/guides/build-ui/)、Textの置き場所によって参照できる値が変わる理由は[式とスコープ](/concepts/expressions-and-scope/)にあります。
 
 ## 配置場所と操作
 
@@ -62,11 +64,13 @@ Tag: button
 └─ Text: 固定値 +1
 ```
 
-number型のState countを表示する式:
+number型のState `count` を表示するには、Textを式モードにして次を入力します。
 
 ```ts
 String($state.count)
 ```
+
+![StudioのCreate Text画面から開いた式エディター。数値のStateを文字列に変換するString($state.count)を入力している](/images/first-project-text-formula.png)
 
 式に `return` は不要です。式全体を引用符で囲むと、計算するコードではなく固定の文字列になるため注意してください。
 

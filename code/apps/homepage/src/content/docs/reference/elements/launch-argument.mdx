@@ -1,0 +1,73 @@
+---
+title: 起動引数
+description: Appが起動時に受け取る値と、Launch・Arguments・個々の引数の設定。
+---
+
+import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
+
+## 概要
+
+起動引数は、呼び出し元がAppの動作の一部を指定するための設定値です。App側は受け取る項目と型を定義し、その値を接続先の選択や表示の切り替えに使います。呼び出し元は起動するたびに値を選べるので、環境ごとの設定ファイルと同じように、同じAppを異なる設定で動かせます。
+
+例えば、在庫管理の `inventory` Appは、`dbTarget` でテストDBと本番DBを選び、`adminMode` で管理操作の表示を切り替えます。Appがこの2つの項目を定義しておくと、[Launcher](/reference/elements/launcher/)にテスト用と本番用の値を別々に保存できます。実際の管理者権限は、利用者のログイン情報とDB・API側のアクセス権に基づいて確認します。
+
+同じAppを2つのLauncherで開く通し手順は、[起動引数でテスト環境と本番環境を切り替える](/guides/launch-arguments/)にあります。
+
+## Launch Options
+
+Studioの開発ツリーでは、App直下に `Launch` と表示されます。その中の `Arguments` で、Appが起動時に受け取る値を定義します。
+
+![Studioのinventory AppのLaunch / ArgumentsにdbTargetとadminModeが並んでいる](/images/reference-launch-options-tree.png)
+
+| やりたいこと | 設定する場所 |
+| --- | --- |
+| Appが何を受け取るか決める | [AppのArgumentsに引数を追加する](#launch-arguments) |
+| 起動時に渡す値を決める | [Launcherで値を指定する手順](/guides/launch-arguments/#3-launcherで起動引数を指定する) |
+| 最初の画面で値を使う | [Mainで起動引数を読む手順](/guides/launch-arguments/#2-mainで起動引数を読む) |
+
+## Launch Arguments
+
+Appの `Arguments` は、起動元から受け取りたい値の一覧です。`App / Launch / Arguments` を右クリックして `Add argument` を選び、受け取りたい値を1件ずつ追加します。既存の引数は対象の右クリックメニューの `Modify` で編集できます。引数は一覧の中で並べ替えられます。
+
+![Studioのinventory AppでLaunchの下にあるArgumentsを右クリックし、Add argumentを選択している](/images/reference-launch-arguments-add-menu.png)
+
+Launcherの対象Appを選ぶと、この一覧にある引数が値の入力欄に表示されます。別のAppからTransitionで開くときも、遷移先の一覧が使われます。
+
+## 設定項目
+
+Launch Argumentは、起動引数1件の定義です。
+
+| 項目 | 内容 |
+| --- | --- |
+| Id | 1〜32文字のJavaScript Identifier。同じ一覧で一意 |
+| Value Type | Primitive、Object、Unionなどの型式。配列・Null許容を含む |
+| Default Value | 省略時に使う値。設定する場合は固定値または型の既定値を選ぶ |
+
+次の例では接続先の識別子 `dbTarget` を `string` 型にし、`Use Default Value` をオフにしています。起動元で `test` または `production` を明示的に指定します。管理操作の表示には、もう1件 `boolean` 型の `adminMode` を追加します。
+
+![StudioのCreate Launch Argument画面。IdはdbTarget、Value Typeはstring、Use Default Valueはオフ](/images/reference-launch-argument-definition.png)
+
+## 参照とスコープ
+
+Appの式では、起動時に渡された値を `$launch.<Id>` で参照できます。例えば、テスト用Launcherで起動すると、最初の画面を作るMainからも `$launch.dbTarget` を直接読め、その値は `test` になります。
+
+## 実行時の動作
+
+Runtime launchは各引数をValue Prop契約に変換します。引数に明示的な既定値がなければ、Nullableの場合はNullの既定値、非Nullableの場合は必須値として扱われます。
+
+## 制約と注意点
+
+- Default Valueは式ではなく、Literalまたは型の既定値です。
+- Idの変更は各LauncherやTransitionでの参照名に影響します。
+- 型を変更すると呼出元Bindingが無効になることがあります。診断を解消してからPreview／Buildしてください。
+
+## 関連項目
+
+- [起動引数でテスト環境と本番環境を切り替える](/guides/launch-arguments/)
+- [Launcher](/reference/elements/launcher/)、[Entry](/reference/elements/entry/)、[型システム](/reference/types/)
+
+## 実装照合・バージョン
+
+<ElementReferenceEvidence kind="launch-argument" />
+<ElementReferenceEvidence kind="launch-options" />
+<ElementReferenceEvidence kind="launch-arguments" />

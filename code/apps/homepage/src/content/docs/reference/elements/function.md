@@ -7,15 +7,19 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-Function（kind: `function`）は、入力引数を受け取って処理や値の計算を行う定義です。可視範囲から `$fn.<Id>(...)` で呼び出します。表示されるElementsを持つComponentとは別の仕組みです。
+Functionは、入力を変えて同じ計算や処理を繰り返したいときに使います。例えば、注文画面と確認画面がそれぞれ数量と単価を渡し、同じFunctionで小計を計算できます。作ったFunctionは `$fn.<Id>(...)` で呼び出します。
 
 ## 配置場所と操作
 
-通常は `Common / Declares / Functions` または `App / Declares / Functions` に置きます。Retentionなどローカル宣言できる位置にも追加できます。作成・変更ダイアログにはInfo、Signature、Implementationの設定があります。
+### Functions
+
+`Functions` は再利用する処理の定義をまとめる一覧です。複数のAppで共有する処理は `Common / Declares / Functions` に、そのAppで使う処理は `App / Declares / Functions` に置きます。Retentionなどにも、その範囲で使うFunctionを追加できます。
+
+一覧を右クリックして `Add function` を選びます。作成するFunctionの `Info` で名前、`Signature` で引数と戻り値、`Implementation` で処理の内容を設定します。式からは、そのFunctionのIdを指定して呼び出します。
 
 ## 子要素
 
-Code Implementationでは本文を直接記述します。Procedure ImplementationではFunction Procedureが作られ、Variable、Action、条件、Promise、Returnなどを順に組み立てます。
+Code Implementationでは本文を直接記述します。Procedure Implementationでは[Function Procedure](/reference/elements/function-procedure/)が作られ、Variable、Action、条件、Promise、Returnなどを順に組み立てます。
 
 ## 設定項目
 
@@ -44,13 +48,17 @@ Async FunctionはPromiseを返し、対応する呼出し文脈が結果を待�
 
 ## 最小例
 
-number引数 `value`、number戻り値のFunction `double` を作り、Return式に設定します。
+`Info` のIdを `calculateSubtotal` にします。`Signature` は `Inline` にして、`quantity` と `unitPrice` を `number` 型の引数として追加します。戻り値も `number` にします。
+
+![StudioのCreate FunctionのSignatureタブ。calculateSubtotalはquantityとunitPriceをnumberで受け取り、numberを返す](/images/type-definitions-function.png)
+
+`Implementation` のModeに `Code` を選び、処理を書きます。
 
 ```ts
-$args.value * 2
+return quantity * unitPrice;
 ```
 
-見える式から `$fn.double($state.count)` のように呼び出せます。
+Textの式に `String($fn.calculateSubtotal(2, 3000)) + '円'` を入力すると、「6000円」と表示できます。
 
 ## 制約と注意点
 
@@ -59,9 +67,11 @@ $args.value * 2
 - 戻り値型の定義と、Code内のTypeScript変換は別です。Runtimeは引数・戻り値の適合性も確認します。
 - Function Procedure内のActionで `return` 文を使ってFunctionから値を返すのではなく、Function Return要素を使います。
 - Promiseを返すAsync Functionやawaitは、呼び出し側の文脈にも制約されます。
+- FunctionのIdを変更・削除するときは、呼び出している式やコードも確認してください。
 
 ## 関連項目
 
+- [Declares](/reference/elements/declares/)
 - [Signature Type](/reference/elements/signature-type/)
 - [Variable](/reference/elements/variable/)
 - [Action](/reference/elements/action/)
@@ -70,4 +80,5 @@ $args.value * 2
 
 ## 実装照合・バージョン
 
+<ElementReferenceEvidence kind="functions" />
 <ElementReferenceEvidence kind="function" />

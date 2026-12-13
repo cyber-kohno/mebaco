@@ -1,17 +1,17 @@
 ---
 title: Effect
-description: 初回表示と依存値の変化で実行される非同期Action。
+description: 画面を開いたときや、監視する値が変わったときに処理を実行する方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Effect（kind: `effect`）は、Runtime上の表示が始まったときと、指定した依存式の値が変わったときにActionを実行します。画面表示前に毎回値を準備するRetentionとは使い分けます。
+Effectは、画面が開いたときや、指定した値が変わったときに自動で処理を実行します。例えば、カテゴリを切り替える操作が複数あっても、カテゴリの値を監視するEffectを一つ作れば、そのたびに前のカテゴリの検索語を消せます。
 
 ## 配置場所と操作
 
-AppまたはComponentの `Store / Effects` に追加します。既存Effectを右クリックして `Modify` / `Delete` で編集します。Effectは無効化できます。
+Appの `Store / Effects` またはComponentの `Local store / Effects` を右クリックして `Add effect` を選びます。`Info` タブの `Dependencies` に監視する式を追加し、`Action` タブに実行するコードを書きます。既存のEffectは右クリックの `Modify` で編集できます。
 
 ## 子要素
 
@@ -39,13 +39,23 @@ Effect Actionには `$effect.signal` があり、非同期処理の中止を伝�
 
 ## 最小例
 
-Dependencyに式を登録します。
+カテゴリを表す文字列のState `category` と、検索欄の文字列を持つState `query` を作ります。Effectの `Info` タブで `Dependencies` の `Add` を押し、次の式を登録します。
 
 ```ts
-$state.userId
+$state.category
 ```
 
-Actionでは、そのUserIdを用いた非同期処理を行い、結果をStateへ設定します。実際のAPIやエラー処理はアプリに合わせて構成します。
+![StudioのCreate EffectのInfoタブ。Dependenciesに$state.categoryを設定している](/images/values-actions-effect-dependencies.png)
+
+`Action` タブで検索語を空にする処理を設定します。
+
+```ts
+$state.query = '';
+```
+
+![StudioのCreate EffectのActionタブ。queryに空文字列を設定している](/images/values-actions-effect-code.png)
+
+検索欄の `value` 属性には式 `$state.query` を設定し、`input` イベントで入力値をそのStateに戻します。例えば、カテゴリのボタンで `$state.category = 'stationery';` として別のカテゴリに切り替えると、Effectが実行されて検索欄が空になります。画面を開いた直後にも同じActionが実行されます。
 
 ## 制約と注意点
 

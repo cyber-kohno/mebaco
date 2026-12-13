@@ -7,11 +7,11 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-`block` は子要素を階層的にまとめるグループです。Function ProcedureやRetention内の処理、表示Content内で利用できます。
+Blockは、関係のある手順をひとまとまりにして、長いツリーを読みやすくするために使います。例えば送料計算のProcedureで、送料無料の条件とその結果を「送料無料の判定」としてまとめると、その後の料金選択と見分けやすくなります。
 
 ## 配置場所と操作
 
-Function ProcedureやProcedure枝のAdd block、RetentionなどのContent追加メニューで作成します。Block自体に編集ダイアログはなく、子を追加・移動して構成します。
+Procedureやその枝などを右クリックして `Add block` を選びます。Blockの `Modify` で `Label` を付け、Blockの下にまとめたい要素を追加、または移動します。画面の表示要素やRetention内の手順も、配置先に応じてまとめられます。
 
 ## 子要素
 
@@ -19,7 +19,9 @@ Function ProcedureやProcedure枝のAdd block、RetentionなどのContent追加�
 
 ## 設定項目
 
-固有設定はありません。
+`Label` に、ひとまとまりの内容を示す名前を付けられます。
+
+![StudioのUpdate Block画面。Labelに「送料無料の判定」を設定している](/images/control-elements-block.png)
 
 ## 参照とスコープ
 
@@ -31,7 +33,17 @@ FunctionRunnerはBlockの子をその位置で順番に実行し、Returnやエ�
 
 ## 最小例
 
-関連する入力検査VariableとActionをBlockにまとめ、その後に処理本体を配置します。順序とスコープはBlockの内外で連続します。
+### 表示要素をまとめる
+
+Componentの `Elements` に「一覧の案内」というBlockを作り、見出しのTagと説明文のTagをその下に置きます。ツリーでは、案内に属する見出しと説明文を一緒にたどれます。
+
+![表示側の開発ツリー。Elements直下の「一覧の案内」Blockに、見出しのh2と説明文のpが並び、それぞれにTextがある。](/images/control-elements-view-block-tree.png)
+
+### Procedureの手順をまとめる
+
+送料計算のProcedureにBlockを作り、Labelを「送料無料の判定」にします。Block内にConditionalを置き、宅配で注文額が5,000円以上なら `Return 0` にします。Blockの次に、受け取り方法別のSwitchを置きます。
+
+[送料計算のProcedure全体をツリーで見る](/reference/elements/function-procedure/#最小例)
 
 ## 制約と注意点
 
@@ -44,7 +56,7 @@ FunctionRunnerはBlockの子をその位置で順番に実行し、Returnやエ�
 - [Procedure](/reference/elements/function-procedure/)
 - [Retention](/reference/elements/retention/)
 - [Variable](/reference/elements/variable/)
-- [Conditional（Procedure）](/reference/elements/control-conditional/)
+- [Conditional（Procedure）](/reference/elements/conditional/#procedureで処理を切り替える)
 
 ## 実装照合・バージョン
 

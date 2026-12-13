@@ -1,63 +1,58 @@
 ---
 title: Bundle
-description: 配布するLauncher、App、Resourceの構成とBuild Revision。
+description: 配布するLauncherの選択、App・Resourceの依存関係、BuildとReleaseの条件を説明します。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
-## 概要
+Bundleは、Projectから配布するLauncherを選んでまとめる設定です。例えば在庫一覧と集計レポートを一緒に届けるときは、両方のLauncherを一つのBundleに登録します。選んだLauncherとその依存関係から、Client用パッケージやWindows実行ファイルに含まれる範囲が決まります。
 
-`bundle` は `.mbcapp` とWindows実行ファイルの配布構成です。選択したLauncherから必要なApp・Common・Resourceを解析し、Build／Releaseします。
+## Release
 
-## 配置場所と操作
+Project直下の `Release` は配布設定の入口です。配下の `Bundles` とともにProject作成時に用意されます。
 
-Release > Bundlesから作成・編集・削除します。Modify画面にはTargetsとRevisionがあります。TargetsでIdとLaunchersを設定し、RevisionはBuild結果を確認します。
+![開発ツリーのReleaseを展開した画面。Releaseの下にBundlesがあり、その下に在庫ツール用のdesktop Bundleがある。](/images/reference-bundle-tree.png)
 
-## 子要素
+### Bundles
 
-Bundleは子要素を持ちません。対象Launcher、App、Resourceなどは識別子でProject内の定義を参照します。
+`Bundles` は個別のBundleをまとめる一覧です。右クリックして `Add bundle` を選びます。配布先や用途によってLauncherの組み合わせを変えたい場合は、同じProjectに別のBundleを作れます。作成したBundleは一覧内で並べ替えでき、個別に編集・削除できます。
 
-## 設定項目
+## Targetsの設定
+
+作成したBundleを右クリックして `Modify` を開きます。`Targets` タブでは、コマンドで指定するId、配布先で使う表示名、対象のLauncherを設定します。選んだLauncherから導出されたAppとResourceは、右側の `Dependency preview` に表示されます。
+
+![Bundle作成画面のTargetsタブ。IdとDisplay nameの下で在庫一覧と集計レポートを選び、右のDependency previewで対象Appを確認している。](/images/distribution-bundle.png)
 
 | 項目 | 内容 |
 | --- | --- |
-| Id | 同一Bundles内で一意な識別子。1〜32文字のIdentifier |
-| Launchers | Packageに含めるLauncher。少なくとも1つ必要 |
-| Generation | Buildで作られたRevision番号。読み取り専用 |
-| Content hash | Build内容のハッシュ。読み取り専用 |
-| Built at | Revisionを生成した日時。読み取り専用 |
+| Id | コマンドでBundleを指定する識別子。1〜32文字で、同じBundles内で一意 |
+| Display name | 配布したBundleの表示名。任意で最大64文字 |
+| Launchers | 配布するLauncher。同じProjectから少なくとも1つ選ぶ |
+| Dependency preview | 選んだLauncherから配布に含まれるAppとResourceを確認する表示欄 |
 
 ## 参照とスコープ
 
-Launcherが指定するAppを起点に、そのAppのTransitions Importに列挙されたAppも再帰的に含まれます。実際にTransition Element／`$transition`の呼び出しが存在するAppだけに絞る処理ではありません。各AppのResource Importsから参照Resourceを集め、Storage Importsは参照先の存在を検証します。Componentや式の検証対象は含まれるAppとCommonです。
+配布範囲は、選んだLauncherの起動先Appと、そのAppが宣言している依存関係で決まります。例えば、在庫一覧から別Appの詳細画面へ遷移できるようにするには、在庫一覧のAppのTransitionsに詳細画面のAppを登録します。登録したAppは遷移先の候補として配布に含まれます。
 
-## 実行時の動作
+| 参照元 | 依存関係の扱い |
+| --- | --- |
+| Launcher | 起動先のAppを含める |
+| AppのTransitions | 登録されたAppと、そのAppからの遷移先も再帰的に含める |
+| AppのResource Imports | 参照するResourceの定義を含める。実ファイルやフォルダーは配布先で割り当てる |
+| AppのStorage Imports | 参照するStorageの定義が存在するかを検証する。保存値は実行環境で管理する |
+| AppのAsset Imports | 対象Assetとファイル内容を含める |
+| AppとCommon | 配布対象のAppとCommonの宣言や式を検証する |
 
-`build <id>`はBundle依存を解析し、参照・Binding・式を検証します。内容が前回Buildから変わったときGenerationを1増やし、Content hashとBuilt atを更新します。同一内容ならRevisionは増えません。
+## BuildとRelease
 
-`release <id>` は現在の内容を再検証し、RevisionのContent hashと一致する場合に `.mbcapp` を生成します。`release <id> --exe` は同じBundleをWindows x64用の実行ファイルに埋め込みます。配布内容にはLauncher、到達可能なApp、参照するResourceの定義、Commonの宣言、Asset Importsで選ばれたAssetとその内容が含まれます。
+Buildは参照・Binding・式を検証し、結果をRevisionとして記録します。Launcherが未選択の場合や、参照先の欠落、Bindingや式のエラーがある場合は、指摘された設定を修正して再Buildします。
 
-## 最小例
+`Revision` タブのGeneration、Content hash、Built atは、Build結果の確認に使います。Releaseは保存済みのProjectを再検証し、現在の配布内容が記録済みのRevisionと一致していれば、`.mbcapp` またはWindows x64用の `.exe` を出力します。
 
-1. Bundle `desktop`を作成し、`Main` Launcherを選びます。
-2. Terminalで`build desktop`を実行し、エラーを解消します。
-3. Projectを保存してdirty状態をなくし、`release desktop`で`.mbcapp`を保存します。
-4. ClientでInstall後、LauncherとResource Pathを設定して起動します。
-
-## 制約と注意点
-
-- Launcherが0件、参照先App／Resourceの欠落、不正なTransitionやComponent参照、式検証エラーはBuildを止めます。
-- `release`前にProjectが保存済みで、Build後に変更されていない必要があります。変更した場合は再Buildし、保存します。
-- PackageはProject全体のコピーではなく、選択LauncherとImportで宣言した依存範囲です。Transitions Importに余分なAppを入れると、そのAppもPackageに入ります。ResourceもResource Importに基づいて含まれます。
-- Bundle RevisionはReleaseの手動入力値ではなくBuildから設定されます。
-- Studio Debug Resource BindingはPackageに引き継がれず、Client側で個別に設定します。
-
-## 関連項目
-
-- [Release](/reference/elements/release/)、[Bundles](/reference/elements/bundles/)
-- [ResourceとStorage](/guides/resources-storage/)、[アプリを配布する](/guides/distribute/)
-- [保存形式とBundle](/reference/project-files/)
+[Buildと出力の操作](/guides/distribute/) · [Revisionの見方とパッケージの更新条件](/reference/project-files/#bundleとrevision) · [コマンドの書式](/reference/command-console/)
 
 ## 実装照合・バージョン
 
+<ElementReferenceEvidence kind="release" />
+<ElementReferenceEvidence kind="bundles" />
 <ElementReferenceEvidence kind="bundle" />

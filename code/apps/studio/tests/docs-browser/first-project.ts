@@ -7,10 +7,8 @@ import { setLanguagePreview } from '@system/application/localization'
 import App from '@system/model/app/app'
 import Component from '@system/model/component/component'
 import TreeNode from '@system/model/tree/tree-node'
-import State from '@system/model/variable/state'
 import Style from '@system/model/view/style/style'
 import Tag from '@system/model/view/tag'
-import Text from '@system/model/view/text'
 import TreeStore from '@system/workspace/tree/state'
 
 const child = (parentId: number, kind: TreeNode.Node['element']['kind']) => {
@@ -34,12 +32,6 @@ const populateCounter = () => {
 
   const store = child(mainId, 'store')
   const states = child(store.id, 'states')
-  const stateId = TreeStore.addChildAndGetId(states.id, State.create({
-    id: 'count',
-    valueType: { type: 'number' },
-    nullable: false,
-    initial: { type: 'literal', value: '0' },
-  }))
   const elements = child(mainId, 'elements')
   const common = child(root.id, 'common')
   const commonDeclares = child(common.id, 'declares')
@@ -56,18 +48,9 @@ const populateCounter = () => {
     arguments: [],
   })
   const paragraphId = TreeStore.addChildAndGetId(elements.id, Tag.create('p', '', [textStyle()]))
-  const valueId = TreeStore.addChildAndGetId(paragraphId, Text.createFormula('String($state.count)'))
-  const buttonId = TreeStore.addChildAndGetId(elements.id, Tag.create('button', '', [textStyle()], [{
-    type: 'event',
-    name: 'click',
-    preventDefault: false,
-    stopPropagation: false,
-    action: { type: 'script', source: '$state.count += 1;' },
-  }]))
-  const labelId = TreeStore.addChildAndGetId(buttonId, Text.createLiteral('+1'))
   const expandedIds = new Set([
     root.id, apps.id, appId, declares.id, components.id, mainId, store.id,
-    states.id, elements.id, paragraphId, buttonId,
+    states.id, elements.id, paragraphId,
   ])
   const setExpansion = (node: TreeNode.Node): TreeNode.Node => ({
     ...node,
@@ -76,8 +59,33 @@ const populateCounter = () => {
   })
   TreeStore.rootNode.update(setExpansion)
   TreeStore.selectedNodeId.set(appId)
-  return { appId, mainId, stateId, valueId, labelId, entryId: entry.id }
+  return {
+    projectId: root.id, appsId: apps.id, appId, declaresId: declares.id, componentsId: components.id,
+    mainId, storeId: store.id, statesId: states.id, elementsId: elements.id, paragraphId, entryId: entry.id,
+  }
 }
+
+const prepareCounterButton = (elementsId: number) => {
+  const button = TreeNode.findNode(get(TreeStore.rootNode), elementsId)?.children.find(({ element }) => (
+    element.kind === 'tag' && element.tagName === 'button'
+  ))
+  if (button == null || button.element.kind !== 'tag') throw new Error('Expected the Counter button.')
+  const common = child(get(TreeStore.rootNode).id, 'common')
+  const styles = child(child(common.id, 'declares').id, 'styles')
+  const style = child(styles.id, 'style').element
+  if (style.kind !== 'style') throw new Error('Expected the Counter text style.')
+  TreeStore.updateElement(button.id, {
+    ...button.element,
+    styles: [{ referenceId: crypto.randomUUID(), styleId: style.styleId, arguments: [] }],
+  })
+  return button.id
+}
+
+const getCounterRows = (statesId: number, paragraphId: number, buttonId: number) => ({
+  stateId: child(statesId, 'state').id,
+  valueId: child(paragraphId, 'text').id,
+  labelId: child(buttonId, 'text').id,
+})
 
 mockIPC((command) => {
   switch (command) {
@@ -93,4 +101,4 @@ mockIPC((command) => {
 document.documentElement.lang = 'ja'
 setLanguagePreview('ja')
 mount(AppRoot, { target: document.getElementById('app')! })
-Object.assign(window, { populateCounter })
+Object.assign(window, { populateCounter, prepareCounterButton, getCounterRows })

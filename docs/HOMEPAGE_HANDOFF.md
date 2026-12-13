@@ -62,8 +62,14 @@ npm --prefix code/apps/studio run capture:docs -- style
 
 トップは紹介文の右隣に2枚を縦積みし、小さい画面では1列になります。キャプションは「開発画面」「Mebacoで開発したアプリ」です。開発ツリー内の固有名は撮影用の表示に差し替えています。下段では `data/properties-editor.mbc` のアプリを実際に実行し、元の文言と変換結果を表示しています。
 
+## ガイドとリファレンスの役割
+
+- ガイドには、具体的な作業の準備、操作、結果の確認を記載します。操作に必要な設定値やコマンドは例に含めます。
+- リファレンスには、設定項目、コマンドやAPIの書式、既定値、利用条件、互換性を記載します。複数の要素にまたがる仕様は機能のまとまりで掲載します。
+- 機能台帳の `page` は案内先、`reference` は仕様を掲載するページと見出しです。網羅チェックでは要素の掲載先と分けて、配布・保存・移行、Command Consoleと対象APIの仕様の掲載先を確認します。
+
 ## 実装と文書を照合するとき
 
-- `npm --prefix code run check:docs` はStudioのElement Registryと要素台帳を照合します。執筆時点で85種類すべての個別ページが揃っています。機能台帳は [`docs/bak/homepage-feature-catalog.mjs`](bak/homepage-feature-catalog.mjs) を参照します。
-- 自動照合の対象はページ・必須見出し・根拠ファイルです。本文の操作や互換性は、Studio／MCPの現行実装と個別に照合します。MCPの製品バージョンと通信世代の正本は [`code/release/studio-mcp.json`](../code/release/studio-mcp.json) です。
+- `npm --prefix code run check:docs` はStudioのElement Registryと要素台帳を照合します。各要素種別に説明先を登録し、ページを共有するときは、台帳の `pageKind` に掲載先、`section` にMarkdownの見出しを指定します。例えば `apps` はAppページの `Apps` 節を指します。統合前のURLから、その節へのリダイレクトも台帳から生成します。機能台帳は [`docs/bak/homepage-feature-catalog.mjs`](bak/homepage-feature-catalog.mjs) を参照します。
+- 自動照合の対象は全要素種別の説明先、指定された見出し、種別ごとの根拠コンポーネントと根拠ファイルです。コンテナなど、親の操作と一緒に説明すると理解しやすいものは同じページにまとめます。本文の操作や互換性は、Studio／MCPの現行実装と個別に照合します。MCPの製品バージョンと通信世代の正本は [`code/release/studio-mcp.json`](../code/release/studio-mcp.json) です。
 - ブラウザーで再現した画面は操作説明用です。Windowsのネイティブダイアログ、EXEの出力と配布先での起動、外部AIクライアントから実際のStudioへの接続は、必要に応じてデスクトップ版で確認します。ダウンロード・互換性・リリースノートの公開情報もリリース時に確認してください。

@@ -7,7 +7,7 @@ Bundleには配布対象のLauncherと、その起動に必要なApp・Common・
 
 ## 1. Launcherを準備する
 
-Projectに配布したいAppとLauncherを用意します。Launcherの対象App、Launch ArgumentsとBindingを確認します。Bundleは対象AppのTransitions Importに列挙されたAppを再帰的に含めます。Transition Elementや`$transition`を実際に使うかどうかだけでは選別しないため、Import一覧も見直してください。Resourceは各AppのResource Importsを基に含まれます。
+Projectに配布したいAppとLauncherを用意します。Launcherの対象Appと起動引数を確認し、配布に必要な遷移先やResourceがImportに登録されているかを確認します。[Bundleに含まれる範囲](/reference/elements/bundle/#参照とスコープ)
 
 ## 2. Bundleを作成する
 
@@ -15,29 +15,39 @@ Projectの **Release > Bundles** を右クリックして **Add bundle** を選�
 
 ![StudioのCreate Bundle画面。Idにdesktopを設定し、2つのLauncherを選んだ状態](/images/distribution-bundle.png)
 
-Bundleの範囲は選択Launcherから到達するAppとTransition先、Appが参照するResourceです。共通Moduleも含まれますが、Common配下のResourcesフォルダーは別途必要なResourceだけが対象になります。無関係なAppは含まれません。
-
 ## 3. BuildしてRevisionを作る
 
-WorkspaceのTerminalでBundle Idを指定してBuildします。
+Workspaceで `T` を押してTerminalを開き、作ったBundleのIdを指定してBuildします。この例では `desktop` を指定し、`Enter` で実行します。
 
 ```text
 build desktop
 ```
 
-BuildはLauncher・App・Transition・Component参照、Resource/Storage Importと式検証などを確認します。エラーがあれば表示されたElementや参照を直して再実行してください。成功するとGeneration、Content hash、Built atがRevision欄に記録されます。同じ内容ならGenerationは増えません。
+初回のBuildに成功すると、Terminalに `Bundle 'desktop' was built as Revision 1.` と表示されます。エラーが出た場合は、指摘された要素や参照を修正してBuildし直します。
+
+![StudioのTerminal。build desktopの実行後に、Bundle 'desktop' was built as Revision 1. と表示されている](/images/distribution-build-success.png)
+
+### BundleのRevisionを確認する
+
+`Esc` でTerminalを閉じ、開発ツリーの `Release / Bundles / desktop` を右クリックして `Modify` を選びます。`Update Bundle` の `Revision` タブを開き、Terminalで報告された番号と `Generation` が一致していることを確認します。この例では `1` です。
+
+![StudioのUpdate BundleのRevisionタブ。Generationが1で、Content hashとBuilt atが記録されている](/images/distribution-bundle-revision.png)
+
+確認後は「キャンセル」で画面を閉じます。[Revisionの項目と更新条件](/reference/project-files/#bundleとrevision)
 
 ## 4. 保存して出力形式を選ぶ
 
-Build後にProjectを保存します。Build後にBundleの内容が変わった場合は、Buildし直してもう一度保存してください。
+Revisionを確認したら `Ctrl+S` でProjectを保存します。初回は `.mbc` の保存先を選びます。Build後に配布内容を変更した場合は、もう一度BuildしてRevisionを確認し、Projectを保存してから出力します。
 
 ### Client用のパッケージを出力する
+
+再び `T` でTerminalを開き、Buildしたときと同じBundle Idを指定します。
 
 ```text
 release desktop
 ```
 
-保存先を選ぶと `.mbcapp` が出力されます。配布先では[Clientにインストールして起動](#clientにインストールして起動する)します。
+保存ダイアログで `desktop.mbcapp` の保存先を選びます。Terminalに `Release package saved as desktop.mbcapp.` と出たら、確認したRevisionのパッケージが出力されています。配布先では[Clientにインストールして起動](#clientにインストールして起動する)します。
 
 ### Windows実行ファイルを出力する
 
@@ -49,14 +59,9 @@ release desktop --exe
 
 ソースからStudioを起動していてBundle Runnerが見つからない場合は、`code/apps/studio` で `npm run build:bundle-runner` を実行してStudioを再ビルドします。
 
-WebView2が入ったWindows x64で、出力した `.exe` を開きます。Launch SetupでLauncherを選び、Resourceがある場合は配布先PC上のファイルやフォルダを割り当てます。準備ができたら **Launch** を押します。
+出力した `.exe` を開きます。Launch SetupでLauncherを選び、Resourceがある場合は配布先PC上のファイルやフォルダを割り当てます。準備ができたら **Launch** を押します。
 
-| オプション | 用途と条件 |
-| --- | --- |
-| `--icon <asset-id>` | EXEとウィンドウのアイコンを設定します。`Common > Assets` の [File Asset](/reference/elements/asset/) のIdを指定します。空でない8 MiB以下のファイルで、正方形の静止PNG（1辺256〜2048 px）または正方形の画像を1枚以上含むICO（1辺256 px以下）を使えます。 |
-| `--direct-launch` | EXEを開くとすぐにアプリが起動します。BundleのLauncherが1つで、遷移先のAppも含めてResource依存がない場合に使えます。 |
-
-両方のオプションを組み合わせる場合は、たとえば `release desktop --exe --icon app-icon --direct-launch` と入力します。
+対応環境、アイコン指定、Launch Setupを省略するための条件は[Windows実行ファイルの出力条件](/reference/project-files/#windows実行ファイルの出力条件)を参照してください。
 
 ## Clientにインストールして起動する
 
@@ -64,16 +69,16 @@ ClientのPackage画面でInstallから`.mbcapp`を選びます。インストー
 
 ![配布先のLaunch Setup画面。左側で「在庫一覧」が選ばれ、右側にReadyとLaunchボタンが表示されている](/images/distribution-launch-setup.png)
 
-Client側のResource PathとStudioのDebug Bindingは別設定です。配布先のパス・アクセス権・ファイルの存在を確認してください。StorageもPackage単位の実行データであり、開発環境の保存値が自動で配布されるわけではありません。
+起動できない場合は、配布先のパス、アクセス権、ファイルの存在を確認します。[配布後のResourceとStorage](/reference/project-files/#clientのインストールと更新)
 
 Launchすると、同じMebacoウィンドウ内の専用実行画面に切り替わります。固定ヘッダーの「アプリを終了」からLaunch Setupへ戻ると、選択したLauncherが保持されています。
 
 ## 更新時
 
-Projectを変更したら、Buildで新しいRevisionを作り、保存後に同じBundleをReleaseします。Clientでは対象Packageを選んでUpdateから新しい`.mbcapp`を指定します。更新・ダウングレードの確認ダイアログに表示されるRevisionを見て、意図した版か確かめてください。
+Projectを変更したら、Buildで新しいRevisionを作り、保存後に同じBundleをReleaseします。Clientでは対象Packageを選んでUpdateから新しい `.mbcapp` を指定し、表示されたRevisionを確認します。[更新とダウングレードの判定](/reference/project-files/#clientのインストールと更新)
 
 ## 関連リファレンス
 
-- [Release](/reference/elements/release/)、[Bundles](/reference/elements/bundles/)、[Bundle](/reference/elements/bundle/)
-- [ResourceとStorage](/guides/resources-storage/)、[保存形式とBundle](/reference/project-files/)
+- [Bundle](/reference/elements/bundle/)
+- [Command Console](/reference/command-console/)、[保存形式とBundle](/reference/project-files/)
 - [Appと共通定義を移す](/guides/transfer/)

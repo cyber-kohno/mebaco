@@ -1,19 +1,27 @@
 ---
 title: Component
-description: 画面部品の定義、Props・Store・Retention・Elements、Root Partialとインスタンスの仕様。
+description: 起動時に表示する画面や、繰り返し使える画面部品を作る方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Component（kind: `component`）は、画面部品の定義です。入力として受け取るProps、実行中のState、描画時の処理、表示するElementsをまとめます。定義を作るだけでは表示されず、EntryやComponentの使用要素から参照します。
+Componentは、画面とその振る舞いをまとめる単位です。Counterの `Main` のようにAppの最初の画面を作るときや、`Panel` のように同じ見た目の部品を繰り返し使うときに定義します。最初の画面にするにはEntryで選び、別の画面に部品として置くにはComponent Useを追加します。
+
+例えば、同じPanelを2つ並べるときは、見出しの文字をPropsで渡し、本文の表示内容をSlotに差し込めます。定義側と呼び出し側の操作は、[Componentを再利用する](/guides/reuse-components/)で確認できます。
 
 ## 配置場所と操作
 
-`App / Declares / Components` または `Common / Declares / Components` に定義します。Componentsを右クリックして `Add component`、定義を変更するときはComponentを右クリックして `Modify` を選びます。
+### Components
 
-通常のComponentの定義と、画面に置く `component-use`（`Add view → Component`）は異なる要素です。このページは定義側を扱います。
+`Components` は画面や部品の定義をまとめる一覧です。一つのAppで使う定義は `App / Declares / Components` に、複数のAppで使う定義は `Common / Declares / Components` に置きます。
+
+Componentsを右クリックして `Add component` を選びます。IdやRoot Partialは、作成した子のComponentごとに設定します。定義を変更するときはComponentを右クリックして `Modify` を選びます。
+
+### 画面で使う
+
+定義済みの部品を画面に置くときは、配置先で `Add view → Component` を選びます。[Component Useの設定項目](/reference/elements/component-use/#設定項目)を参照してください。
 
 ## 子要素
 
@@ -24,6 +32,8 @@ Component（kind: `component`）は、画面部品の定義です。入力とし
 | Retention | 自動作成、空 | 描画に使う処理・値を準備する |
 | Elements | 自動作成、空 | Tag、Text、Component使用、制御要素などの表示内容 |
 | Slots | 初期状態ではなし | 差し込み領域の定義。`Use slots` で追加する |
+
+![StudioのPanel定義ツリー。Propsにtitle、Slotsにbodyがあり、Elementsには見出しのTagとbodyの表示位置がある](/images/reuse-panel-tree.png)
 
 Slotsを追加した後は `Remove slots` で取り除く操作もあります。差し込みを利用している箇所は、変更前に確認してください。
 
@@ -75,6 +85,7 @@ AppのEntryからMainを選べば、このComponentを最初の画面として�
 
 ## 関連項目
 
+- [Declares](/reference/elements/declares/)
 - [Entry](/reference/elements/entry/)
 - [Props](/reference/elements/props/) / [Value Prop](/reference/elements/value-prop/)
 - [Component Use](/reference/elements/component-use/)
@@ -86,4 +97,5 @@ AppのEntryからMainを選べば、このComponentを最初の画面として�
 
 ## 実装照合・バージョン
 
+<ElementReferenceEvidence kind="components" />
 <ElementReferenceEvidence kind="component" />

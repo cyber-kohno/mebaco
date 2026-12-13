@@ -20,7 +20,7 @@ const child = (parentId: number, kind: TreeNode.Node['element']['kind']) => {
   return result
 }
 
-const populateStyleExample = () => {
+const populateStyleExample = (twoButtons = false) => {
   const rootId = get(TreeStore.rootNode).id
   const apps = child(rootId, 'apps')
   const appId = TreeStore.addChildAndGetId(apps.id, App.create('style-demo'))
@@ -35,12 +35,14 @@ const populateStyleExample = () => {
   const common = child(rootId, 'common')
   const commonDeclares = child(common.id, 'declares')
   const styles = child(commonDeclares.id, 'styles')
+  const alignment = twoButtons
+    ? [['display', 'flex'], ['align-items', 'center'], ['justify-content', 'center'], ['gap', '16px']]
+    : [['display', 'grid'], ['place-items', 'center']]
   const layout = Style.create('example-layout', [
-    { type: 'declaration', property: 'display', value: { type: 'literal', value: 'grid' } },
-    { type: 'declaration', property: 'place-items', value: { type: 'literal', value: 'center' } },
-    { type: 'declaration', property: 'min-height', value: { type: 'literal', value: '100%' } },
-    { type: 'declaration', property: 'background-color', value: { type: 'literal', value: '#f4f8ff' } },
-  ])
+    ...alignment,
+    ['min-height', '100%'],
+    ['background-color', '#f4f8ff'],
+  ].map(([property, value]) => ({ type: 'declaration', property, value: { type: 'literal', value } })))
   TreeStore.addChild(styles.id, layout)
   const elements = child(mainId, 'elements')
   const layoutId = TreeStore.addChildAndGetId(elements.id, Tag.create('div', '', [{
@@ -48,6 +50,8 @@ const populateStyleExample = () => {
   }]))
   const buttonId = TreeStore.addChildAndGetId(layoutId, Tag.create('button', ''))
   TreeStore.addChild(buttonId, Text.createLiteral('保存する'))
+  const publishButtonId = twoButtons ? TreeStore.addChildAndGetId(layoutId, Tag.create('button', '')) : undefined
+  if (publishButtonId != null) TreeStore.addChild(publishButtonId, Text.createLiteral('公開する'))
 
   const expanded = new Set([
     rootId, apps.id, appId, appDeclares.id, components.id, mainId, elements.id,
@@ -60,7 +64,7 @@ const populateStyleExample = () => {
   })
   TreeStore.rootNode.update(frame)
   ReferenceGraphController.close()
-  return { stylesId: styles.id, buttonId }
+  return { stylesId: styles.id, buttonId, publishButtonId }
 }
 
 mockIPC((command) => {

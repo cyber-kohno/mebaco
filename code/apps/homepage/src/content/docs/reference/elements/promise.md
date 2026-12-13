@@ -1,66 +1,81 @@
 ---
 title: Promise
-description: Function ProcedureでPromiseの成功・失敗後の処理を記述する非同期要素。
+description: Function Procedureで非同期処理を始め、ThenとCatchで結果を扱う方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
-## 概要
+Promiseは、ファイルやデータを取得した後に、結果に応じた処理を行うときに使います。例えば、出荷予定を取得できたら画面に表示し、取得に失敗したら案内を出します。取得する式をPromise、成功後の処理をThen、失敗時の処理をCatchに置きます。
 
-`promise` はFunction Procedureの式を評価し、返されたPromiseの解決後にThen、拒否時に任意のCatchを処理します。Promise自体は関数呼び出し元へPromiseを返す構文ではなく、Procedure内の非同期ステップです。
+![loadEstimateのProcedureツリー。Promiseの下にThenとCatchが並び、それぞれにActionがある。](/images/control-elements-promise-tree.png)
 
-## 配置場所と操作
+## Promiseを設定する
 
-Function Procedureまたは対応する処理枝の `Add statement > Promise` で追加します。Modifyで結果モード、型、式を設定し、メニューでCatchを追加・削除できます。Promiseは無効化できます。
-
-## 子要素
-
-Thenは必須で初期作成されます。Catchは任意で、Use catchから追加します。各枝には宣言、Action、Promise、Transition、Conditional/Switch/Block等を配置できますが、Returnは追加できません。
-
-## 設定項目
+FunctionのProcedureなどを右クリックして `Add statement → Promise` を選びます。作成時にThenが付き、失敗時の処理が必要なら親のPromiseで `Use catch` を選びます。枝の下には宣言、Action、Promise、Transition、Conditional、Switch、Blockなどを置けます。ReturnはFunction本体の処理を終えるために使います。Then・Catch内には追加できません。
 
 | 項目 | 内容 |
 | --- | --- |
-| Result | VoidまたはValue |
-| Result Id | Value時に解決値を束縛する識別子（1〜32文字） |
-| Value Type | 解決値の期待型 |
-| Promise | Promise<T>を返す必須式（最大4,000文字） |
+| Result | 結果を使わない場合はVoid、Thenで結果を受け取る場合はValue |
+| Result Id | Valueの場合にThenで結果を参照する名前。1〜32文字の識別子 |
+| Value Type | Valueの場合に解決値が満たす型 |
+| Promise | Promiseを返す必須の式。最大4,000文字 |
 
-Voidの場合はResult IdとValue Typeを使いません。
-
-## 参照とスコープ
-
-式はFunctionの呼び出しContextで評価され、Promiseを返す必要があります。ValueモードのResult IdはThen枝だけで利用できます。CatchのError IdはCatch枝内でエラー値を参照するための名前です。
-
-## 実行時の動作
-
-式を同期評価してPromiseであることを確認し、解決後に解決値の型を検査してThenを実行します。拒否時はCatchがあればエラーを束縛して実行し、なければ失敗として報告します。Promise枝は非同期で継続し、枝処理の失敗も関数処理エラーとして報告されます。
+式はFunctionの呼び出し文脈で同期的に評価されます。非同期処理は、そこで返したPromiseが完了してから続きます。枝内の宣言はFunctionのスコープ規則に従います。呼び出し元の後続処理が、ThenやCatchの完了を待つことを前提にせず組み立てます。
 
 ## 最小例
 
+戻り値なしのProcedure Function `loadEstimate` に、boolean型の引数 `fail` を用意します。ResultをValue、Result Idを `estimate`、Value Typeをstringにし、次の式を設定します。通信なしで成功と失敗を試せます。
+
 ```ts
-fetchRecord(recordId)
+$args.fail
+  ? Promise.reject(new Error('見積もりを取得できませんでした'))
+  : Promise.resolve('出荷予定: 金曜日')
 ```
 
-ValueモードでResult Idを `record`、Value Typeを取得対象型にし、Then内で `record` をAction等に渡します。失敗を扱うならCatchのError Idを設定します。
+![Update Promise画面。結果名をestimate、型をstringに設定し、failで成功と失敗を切り替える式を入れている。](/images/control-elements-promise.png)
 
-## 制約と注意点
+Appにstring型のState `estimateMessage` を作り、Textの式で `$state.estimateMessage` を読みます。ボタンのActionから `$fn.loadEstimate(false)` を呼ぶとThen、`$fn.loadEstimate(true)` を呼ぶとCatchへ進みます。各分岐のActionで表示用のStateを更新します。
 
-- Promise式は実際にPromiseを返す必要があります。同期値は無効です。
-- Promise式の評価自体はawaitなしの同期評価です。非同期処理は返したPromiseで表現します。
-- Catchなしで拒否されると失敗が報告されます。必要な回復・ユーザー通知をCatchに配置してください。
-- Then/Catch内ではReturnを使用できません。非同期枝の完了はFunction全体の戻り値とは別です。
-- Async Function内ではPromise枝でawaitを使える範囲があります。同期Functionでは利用できません。
-- Promise枝は呼び出しContextから派生したフレームで動きます。呼び出し元の後続処理との時間順を前提にしないでください。
+### Then
+
+Promiseが解決すると、Then内の処理を順に実行します。ResultがValueの場合は、解決値がValue Typeに適合してから処理が始まり、その枝の中で `$var.<Result Id>` を参照できます。Voidの場合はThenで作業だけを行います。
+
+出荷予定の例ではThenを右クリックし、`Add statement → Action` で受け取った結果を表示用のStateに代入します。
+
+```ts
+$state.estimateMessage = $var.estimate;
+```
+
+![Thenの下のAction設定。受け取った$var.estimateを表示用Stateに代入している。](/images/control-elements-then-action.png)
+
+### Catch
+
+Promiseが拒否された場合に実行する任意の分岐です。親のPromiseで `Use catch` を選び、Catchの `Modify` で `Error Id` に1〜32文字のJavaScript識別子を指定します。拒否時に渡された値を、その分岐内の `$var.<Error Id>` から参照できます。
+
+![Update Promise Catch画面。拒否時の値を受け取るError Idにerrorを設定している。](/images/control-elements-catch.png)
+
+出荷予定の例ではError Idを `error` にし、Catchの下のActionに次のコードを置きます。
+
+```ts
+$state.estimateMessage = $var.error instanceof Error
+  ? $var.error.message
+  : '見積もりを取得できませんでした';
+```
+
+## エラーと非同期処理
+
+- Promise欄はPromiseを返す式を受け付けます。式の評価エラーや、解決値の型がValue Typeに合わない場合はエラーになります。
+- Catchを置かずにPromiseが拒否されると、失敗が報告されます。ThenやCatchで実行した処理自体の失敗も報告されます。
+- 枝内の処理で `await` を使う場合は、親のFunctionをAsyncにしたうえで、各入力欄で許可されているかを確認してください。
 
 ## 関連項目
 
 - [Function](/reference/elements/function/)
-- [Procedure](/reference/elements/function-procedure/)
-- [Then](/reference/elements/promise-then/)
-- [Catch](/reference/elements/promise-catch/)
+- [ProcedureとReturn](/reference/elements/function-procedure/)
 - [Action](/reference/elements/action/)
 
 ## 実装照合・バージョン
 
 <ElementReferenceEvidence kind="promise" />
+<ElementReferenceEvidence kind="promise-then" />
+<ElementReferenceEvidence kind="promise-catch" />

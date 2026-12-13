@@ -7,11 +7,15 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-Constant（kind: `constant`）は、式から値を計算し、Appの実行中に `$const.<Id>` で読む宣言です。StateやRetention Variableのようにユーザー操作で値を更新する用途ではありません。
+Constantは、同じ基準額や設定値を複数の画面・式で使うときに定義します。例えば、注文画面と確認画面で同じ送料無料の基準を参照すれば、基準額を変えるときに一か所の編集で済みます。値は起動時に式から求め、`$const.<Id>` で読みます。
 
 ## 配置場所と操作
 
-`Common / Declares / Constants` または `App / Declares / Constants` に置きます。Constantsを右クリックして `Add constant`、既存項目の `Modify` / `Delete` で編集します。
+### Constants
+
+`Constants` は定数の定義をまとめる一覧です。複数のAppで共有する定数は `Common / Declares / Constants` に、そのAppで使う定数は `App / Declares / Constants` に置きます。同じ参照範囲では、定数ごとに一意のIdを使います。
+
+一覧を右クリックして `Add constant` を選びます。型や値の式は、作成した子のConstantごとに設定します。既存の定数を変更・削除するときは、対象を右クリックして `Modify` または `Delete` を選びます。
 
 ## 子要素
 
@@ -35,13 +39,17 @@ App起動時に可視なConstantを順に評価します。式の評価に失敗
 
 ## 最小例
 
-Constantsへ `WELCOME_MESSAGE` を追加し、Initialを式モードにして設定します。
+注文AppのConstantsで `Add constant` を選び、Idを `FREE_SHIPPING_THRESHOLD` にします。`Specify Value Type` をオンにして `number` を選び、Initialに式 `5000` を入力します。
+
+![StudioのCreate Constant画面。FREE_SHIPPING_THRESHOLDにnumber型と式5000を設定している](/images/type-definitions-constant.png)
+
+小計をState `subtotal` に持つ画面では、送料無料の案内を出すIfの条件を次のように設定できます。
 
 ```ts
-'こんにちは'
+$state.subtotal >= $const.FREE_SHIPPING_THRESHOLD
 ```
 
-Textなどの式から `$const.WELCOME_MESSAGE` と参照します。
+小計が5,000円以上になると案内が表示されます。
 
 ## 制約と注意点
 
@@ -53,6 +61,7 @@ Textなどの式から `$const.WELCOME_MESSAGE` と参照します。
 
 ## 関連項目
 
+- [Declares](/reference/elements/declares/)
 - [型システム](/reference/types/)
 - [式・コード](/reference/expressions/)
 - [App](/reference/elements/app/)
@@ -60,4 +69,5 @@ Textなどの式から `$const.WELCOME_MESSAGE` と参照します。
 
 ## 実装照合・バージョン
 
+<ElementReferenceEvidence kind="constants" />
 <ElementReferenceEvidence kind="constant" />

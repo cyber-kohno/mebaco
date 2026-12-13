@@ -1,50 +1,42 @@
 ---
 title: Signature Type
-description: Function値やCallbackの引数、戻り値、非同期型を定義する。
+description: 関数が何を受け取り、何を返すかを名前付きの型として共有する方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Signature Type（kind: `signature-type`）は、Function値の引数と戻り値を型として定義します。Callbackなどの値を型付けするときに使います。
+Signature Typeは、複数の関数に同じ引数と戻り値の型を使わせたいときに使います。例えば、画面ごとに金額の書式が違っても、どの整形関数も「数値を一つ受け取り、文字列を返す」と決めておけば、呼び出し側で同じように扱えます。Callbackを受け取る場所でも、そのCallbackに求める入出力の型を指定できます。
 
 ## 配置場所と操作
 
-通常は `Common / Declares / Types` または `App / Declares / Types` に置き、Typesを右クリックして `Add signature` を選びます。Retentionなどローカルな宣言位置からも作成できます。右クリックの `Modify` で定義を変更します。
-
-## 子要素
-
-子要素はありません。引数・戻り値・Asyncは編集欄で設定します。
+[`Types` の追加メニュー](/reference/types/#types)で `Add signature` を選びます。既存の定義は、右クリックして `Modify` で編集します。
 
 ## 設定項目
 
 | 項目 | 内容 |
 | --- | --- |
-| Id | 大文字始まりの型名。1〜32文字で、同じ見える範囲に重複できません |
+| Id | 型の名前。[名前と参照範囲のルール](/reference/types/#定義場所と選べる範囲) |
 | Parameters | 引数名、Value Type、Nullableを順に定義 |
 | Return Type | 戻り値のValue TypeとNullable。未指定ならvoid |
 | Async | 非同期Functionかを指定。戻り値型をPromiseで包む |
 
 引数名はFunction内のコードから参照する識別子です。引数一覧や戻り値に選ぶ型は現在の型スコープで利用可能である必要があります。
 
-## 参照とスコープ
-
-型名の候補はCommon、所属App、囲むローカル宣言から決まります。Signature Typeは引数や戻り値の型として使えます。定義自体が `$fn` の関数を作るわけではありません。
-
-## 実行時の動作
-
-Signature Typeは型宣言です。Function値の実体はCallbackを設定する欄などから渡します。Mebaco Functionを呼び出すには `$fn.<Id>` を使いますが、それはSignature Typeの定義とは異なる仕組みです。
-
 ## 最小例
 
-`NumberFormatter` を同期Signatureとして定義します。
+Typesを右クリックして `Add signature` を選び、Idを `PriceFormatter` にします。`Add Parameter` で `amount` を追加し、型を `number` にします。ツリーの戻り値の行を選び、`Void` をオフにして戻り値を `string` にします。
 
-```ts
-(value: number) => string
-```
+![StudioのCreate Signature Type画面。PriceFormatterはnumber型のamountを受け取り、stringを返す](/images/type-definitions-signature.png)
 
-Asyncを有効にすると戻り値は `Promise<string>` のようになります。
+## Functionで使う
+
+Functionの `Signature` タブで、Modeを `Refer` にして `PriceFormatter` を選びます。例えば `formatPrice` では、`PriceFormatter` の引数 `amount` と戻り値 `string` がそのまま使われます。
+
+![Create FunctionのSignatureタブ。ModeでReferを選び、SignatureにPriceFormatterを指定すると、引数と戻り値の型が表示される。](/images/reference-type-signature-refer.png)
+
+実際の整形処理はFunctionの `Implementation` に設定し、呼び出す側は `$fn.formatPrice(...)` を使います。Callbackとして渡す関数の値にも、対応する設定欄でSignature Typeを指定できます。[Functionの実装モードと呼び出し](/reference/elements/function/)
 
 ## 制約と注意点
 

@@ -1,26 +1,58 @@
 ---
 title: ComponentとRetention
-description: Component定義、利用箇所、Props、Slot、ローカルな宣言領域を説明します。
+description: Componentの表示をTagのツリーで組み立て、Retentionでその部分が使う値を準備する考え方。
 ---
 
-Componentは、UIと振る舞いをまとめて複数箇所から利用するための定義です。Component定義と、画面上に配置するComponent Useは別の要素です。共有する内容は定義側に置き、利用箇所固有の入力はProps Bindingで渡します。
+Componentは、画面やその一部分を組み立てる単位です。何を表示するかは、`Elements` の下にTagやTextを置いてツリーで表します。その表示に使う値や処理は、隣の `Retention` で準備できます。
+
+例えば、注文欄の `Retention` で「数量 × 単価」を計算しておくと、注文欄の `Elements` にある小計表示と送料無料の判定で、同じ計算結果を使えます。Componentには最初から `Retention` と `Elements` があり、注文欄のような一部分にも必要に応じて同じ組を作れます。
 
 ## Componentの基本構造
 
+Component直下の `Elements` は、表示ツリーの根です。画面直下に置くTagは `Elements` の子に、あるTagの中に表示したいものは、そのTagの子にします。例えば注文欄は、外側の `div` の中にもう一つ `div` を置き、その下に見出しの `h2`、小計の `p`、送料無料の案内を出すConditionalを並べます。
+
 ```text
-Component
-├─ Props       外部から受け取る値
-├─ Slots       差し込み領域の定義（必要な場合に追加）
-├─ Store       ComponentのStateとEffect
-├─ Retention   表示部分に属する宣言や振る舞い
-└─ Elements    描画される内容
+Component: Main
+├─ Retention（Componentの表示に使う値や処理）
+└─ Elements
+   └─ Tag: div（画面全体）
+      └─ Tag: div（注文欄）
+         ├─ Tag: h2
+         │  └─ Text: ご注文内容
+         ├─ Tag: p
+         │  └─ Text: 小計を表示する式
+         └─ Conditional（送料無料の案内）
 ```
 
-Retentionは画面に描画されない宣言・定義・処理の領域です。表示前に値を計算し、Elementsから変数を `$var` で参照します。描画中のStateは読み取り用で、クリックによる更新はイベントActionに分けます。[Retentionの仕様](/reference/elements/retention/)で評価順とスコープを説明しています。
+StudioでTagやTextを追加する操作は、[UIを組み立てる](/guides/build-ui/#tagとtextの役割)にあります。
+
+## Tagの表示内容とRetentionを分ける
+
+注文欄のように、一つの表示部分で同じ計算結果を何箇所かで使う場合は、注文欄の `div` を右クリックして `Use retention` を選びます。
+
+**操作前**は、`h2`、`p`、`Conditional` が注文欄のTagの直下にあります。
+
+![Use retentionの前。注文欄のdivの下にh2、p、Conditionalが並ぶStudioのツリー](/images/order-summary-before-retention.png)
+
+**操作後**は、注文欄のTagの直下に `Retention` と `Elements` が並びます。元の子要素は順序を保ったまま、注文欄のElementsの下へ移ります。この操作の直後は、Previewに同じ注文欄が表示されます。
+
+![Use retentionの後。注文欄のdivの下にRetentionとElementsが並び、h2、p、ConditionalがそのElements内にあるStudioのツリー](/images/order-summary-after-retention.png)
+
+元のツリーに戻す操作と、解除できる状態は、[Remove retentionの画面付き手順](/reference/elements/retention/#remove-retentionで元に戻す)を参照してください。
+
+## 注文欄で同じ計算結果を使う
+
+小計の表示と送料無料の判定には、どちらも「数量 × 単価」が必要です。注文欄のRetentionに変数 `subtotal` を作ると、式を一か所にまとめて、その値を注文欄の表示で使えます。
+
+1. MainのStateに `quantity`（数量、初期値 `2`）と `unitPrice`（単価、初期値 `3000`）を数値で用意します。[Stateの設定手順](/guides/state-and-actions/#stateを定義する)
+2. 注文欄の `Retention` を右クリックして `Add declare → Variable` を選びます。Idを `subtotal` にし、Initialに式 `$state.quantity * $state.unitPrice` を設定します。
+3. 隣の `Elements` で、小計のTextに式 `'小計: ' + String($var.subtotal) + '円'` を設定します。ConditionalのIfには式 `$var.subtotal >= 5000` を設定し、その中に「送料無料」のTextを置きます。
+
+この値でPreviewすると「小計: 6000円」と「送料無料」が表示されます。数量や単価が変わって表示を再評価すると、小計の表示と送料無料の判定に同じ計算結果が使われます。変数が使える範囲や評価順は、[Retentionのリファレンス](/reference/elements/retention/)にあります。
 
 ## 値と表示内容を受け渡す
 
-Propsは値を受け取る契約、Slotは表示内容を受け取る契約です。Slotには「定義」「表示位置」「呼出側の内容」があり、それぞれSlot、Slot Use、Slot Contentという別の要素で扱います。手順付きの例は[Componentを再利用する](/guides/reuse-components/)を参照してください。
+作ったComponentは、別の表示ツリーにComponent Useとして配置できます。配置する場所ごとに値を変えるにはProps、差し込む表示内容を変えるにはSlotを使います。Slotの定義、表示位置、呼び出し側で用意する内容は、それぞれSlot、Slot Use、Slot Contentで設定します。手順付きの例は[Componentを再利用する](/guides/reuse-components/)を参照してください。
 
 差し込み内容のStateは呼出側、PropsはSlotから渡された値です。PanelのローカルStateやPropsがすべて自動で見えるという仕組みではありません。現行実装ではSlotの深い配置にも制約があります。[Slot Useの仕様](/reference/elements/slot-use/)で境界を確認してください。
 

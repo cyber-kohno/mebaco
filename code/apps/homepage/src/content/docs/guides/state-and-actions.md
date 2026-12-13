@@ -16,6 +16,8 @@ Component自身が使う値は、そのComponentの `Store / States` に追加�
 | Array Depth | `0` | 配列ではなく単一の値 |
 | Initial | `Set Value`、固定値 `0` | 実行開始時の値 |
 
+![Create State画面。Idはcount、Value Typeはnumber、InitialはSet Valueで固定値0を入力している](/images/first-project-create-state.png)
+
 Value Typeを変えるとInitialがリセットされるため、型を先に選んでください。AppにもStoreがありますが、CounterではMain ComponentのStoreを使います。
 
 ## 式で値を読む
@@ -26,6 +28,8 @@ Textの式モードでは、Stateを `$state` から参照できます。
 String($state.count)
 ```
 
+![Create Textから開いた式エディター。TypeScript Expression欄にString($state.count)が入力されている](/images/first-project-text-formula.png)
+
 これは「countを文字列にして表示する」という式です。表示のための式でcountを増やすのではなく、値の変更はイベント側に置きます。
 
 ## Actionで値を変える
@@ -35,6 +39,8 @@ buttonのTagを右クリックして `Modify` を選び、`Attribute` タブの 
 ```ts
 $state.count += 1;
 ```
+
+![ボタンの作成時に開いたAttributeタブ。イベント名clickのTypeScript Action欄に$state.count += 1;が入力されている](/images/first-project-click-action.png)
 
 Textとは異なり、Actionには処理を書きます。ボタンを押すたびにcountが更新され、その値を読むTextの表示も変わります。
 

@@ -25,7 +25,7 @@ App > Importの下に初期配置されます。Modifyから候補Appを選択�
 
 ## 参照とスコープ
 
-Transitionsは所有Appの依存関係です。配下に置くTransition ElementはImport済みAppだけを選択でき、遷移先のLaunch ArgumentsがBinding契約になります。
+Transitionsへの登録はAppごとに行います。同じAppのFunction ProcedureやRetentionに置く[Transition](/reference/elements/transition/)では、登録済みのAppを遷移先として選びます。渡す値は遷移先AppのLaunch Argumentsに合わせます。
 
 ## 実行時の動作
 
@@ -46,6 +46,7 @@ Runtime Transition Executorは対象AppがImport済みか検証し、引数Bindi
 
 ## 関連項目
 
+- [App間の遷移](/guides/app-transitions/)
 - [Import](/reference/elements/imports/)、[Transition](/reference/elements/transition/)
 - [Launch Argument](/reference/elements/launch-argument/)、[Bundle](/reference/elements/bundle/)
 

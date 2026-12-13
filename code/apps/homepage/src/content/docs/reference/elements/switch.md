@@ -1,58 +1,66 @@
 ---
-title: Switch（表示）
-description: 式の値に一致するCaseの表示内容を選ぶ要素。
+title: Switch
+description: 一つの値を調べて表示や処理を切り替えるSwitchと、Case・Defaultの設定。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
-## 概要
+Switchは、一つの値に対応する表示や処理が決まっているときに使います。例えば、店頭受け取りと宅配で案内を変えたり、送料を選んだりできます。注文額も含めて複数の条件を組み合わせたい場合は[Conditional](/reference/elements/conditional/)を使います。
 
-`switch` は式の値とCase値を比較し、一致したCaseの内容を表示します。Function Procedure向けの `control-switch` とは異なり、表示要素です。
+![受け取り方法のツリー。Switchの下にpickupとcourierのCaseがあり、その後ろにDefaultがある。各分岐の下に案内用のTagとTextを置いている。](/images/control-elements-switch-tree.png)
 
-## 配置場所と操作
+## 調べる値と分岐を設定する
 
-表示要素を追加できる場所に作成します。Modifyで値型と式を編集し、Add caseでCase、Use defaultで任意のDefaultを追加します。Switch自身は無効化できます。
+配置先を右クリックして `Add directive → Switch` を選びます。`Value Type` にString、Number、またはLiteral Unionを指定し、`Expression` にその型の値を返す式を入れます。式は必須で、最大4,000文字です。
 
-## 子要素
+### Case
 
-Caseを複数持てます。Defaultは任意で最大1つ、末尾に置きます。Case/Defaultは任意のRetentionを持ち、選択時の表示内容を定義します。
+親の `Add case` で追加し、`Value` に一致させたい固定値を入れます。Literal Unionの場合は定義済みの候補から選びます。複数のCaseを置けます。すでにある値を変更するときは、Caseの `Modify` を開きます。
 
-## 設定項目
+![Update Case画面。受け取り方法のCase値にpickupを設定している。](/images/control-elements-case.png)
 
-Value TypeはString、Number、またはLiteral Unionです。Expressionは必須の式（最大4,000文字）で、選択した型の値を返します。
+### Default
 
-## 参照とスコープ
+どのCaseにも一致しないときの分岐です。親の `Use default` で追加し、Caseより後ろに一つ置きます。例えば、受け取り方法がまだ選ばれていないときに、選択を促す案内を表示できます。
 
-Expressionは表示側のFormulaContextで評価されます。Case値は選択したValue Typeに合わせて入力し、Literal Unionの場合は許可されたリテラルから選択します。
+<span id="最小例"></span>
 
-## 実行時の動作
+## 表示を切り替える
 
-式を評価し、値が完全一致するCaseを選択します。一致がなければDefaultを選び、Defaultもなければ何も表示しません。数値型は有限値のみ有効です。
+`Elements` や子を持てるTagにSwitchを追加し、各CaseやDefaultに表示するTagやTextを置きます。分岐で `Use retention` を使う場合は、その分岐のElementsに置きます。Expressionでは配置先のStateなどを参照できます。
 
-## 最小例
+この例ではSwitchの型をStringにし、Expressionを `$state.delivery` に設定します。`pickup` なら店頭受け取り、`courier` なら配送先住所の案内が表示されます。空文字列ならDefaultの案内が表示されます。
 
-Value TypeがStringの場合:
+![表示用のUpdate Switch画面。Value TypeをStringにし、Expressionで受け取り方法のStateを参照している。](/images/control-elements-switch.png)
 
-```ts
-$state.status
-```
+## Procedureで処理を切り替える
 
-Case `ready` と `error` を作り、それぞれのRetentionに表示内容を配置します。
+FunctionのProcedureやその中のBlockにSwitchを追加し、各分岐に宣言、Action、Promise、Transition、Conditional、Switch、Blockなどを置きます。ReturnはFunctionの処理を終えるときに使います。PromiseのThen・Catchの中に置いた分岐ではReturnを使えません。
 
-## 制約と注意点
+送料計算のFunction `deliveryFee` では、[送料無料の条件](/reference/elements/conditional/#procedureで処理を切り替える)を確認した後、SwitchでString型の引数 `$args.method` を調べます。
 
-- Case値の型はSwitchの型と一致させます。重複Case値はエラーです。
-- Literal Unionでは定義外のCase値・評価結果は許可されません。
-- Defaultは1つだけで末尾に必要です。
-- 比較は値の完全一致です。範囲条件やパターン照合ではありません。
+![Procedure内のUpdate Switch画面。受け取り方法の引数$args.methodを調べる設定。](/images/control-elements-procedure-switch.png)
+
+Case `pickup` に `Return 0`、Case `courier` に `Return 500`、Defaultに `Return -1` を置きます。例えば `$fn.deliveryFee(3000, 'courier')` は `500` を返します。[各Caseの下にReturnを置いたProcedureのツリー](/reference/elements/function-procedure/#最小例)
+
+Procedureでは、式は関数呼び出しの文脈で評価され、分岐内の宣言はFunctionのスコープに従います。
+
+## 一致の判定とエラー
+
+- 式とCaseの値は、型と値が一致したときにその分岐が選ばれます。実行・表示するのは選ばれた一つの分岐です。
+- 一致するCaseもDefaultもない場合、表示は空になり、ProcedureではSwitchの後の処理へ進みます。
+- 有効なCaseの値が重複する場合や、Expression・Caseの値が指定の型に合わない場合はエラーです。数値には有限値、Literal Unionには定義済みの値を使います。
+- 無効化されたCaseとDefaultは判定の対象から外れます。
 
 ## 関連項目
 
-- [Case](/reference/elements/case/)
-- [Default](/reference/elements/default/)
-- [Switch（Procedure）](/reference/elements/control-switch/)
+- [Conditional](/reference/elements/conditional/)
 - [Union Type](/reference/elements/union-type/)
+- [ProcedureとReturn](/reference/elements/function-procedure/)
 
 ## 実装照合・バージョン
 
 <ElementReferenceEvidence kind="switch" />
+<ElementReferenceEvidence kind="control-switch" />
+<ElementReferenceEvidence kind="case" />
+<ElementReferenceEvidence kind="default" />

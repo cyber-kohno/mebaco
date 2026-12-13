@@ -7,11 +7,27 @@ DebugはProject内のPreviewやWorkspace起動を助けます。Resourceの開�
 
 ## Resourceの開発パスを設定する
 
-1. ProjectのDebug > Configurationsを開きます。Default ConfigurationはProject作成時に用意され、Configuration自体の名称や削除はできません。
-2. Resource Bindingsで対象Resourceの実行時パスを設定します。SQLiteならSQLiteファイル、Directoryならルートディレクトリ、Textなら対象ファイルを指定します。
-3. Resourceを使うAppをPreviewし、読み書き権限とパスの両方が合っていることを確認します。
+### 1. 起動時の警告でResourceを特定する
 
-現在のStudio Runtimeの既定Preview経路は、Debug Configurationsの先頭にあるBindingを使います。複数Configurationを追加しても、選択中のものがPreviewに使われるとは限りません。利用前に順序と実機の挙動を確認してください。
+[ResourceとStorage](/guides/resources-storage/)の `text-reader` を使います。`messageFile` がAppにImportされていて、Debugでパスが空欄の状態から始めます。パスを設定済みのサンプルで再現する場合は、`Resource bindings` の `messageFile` の `Path` を空欄にして更新します。
+
+`text-reader` を選択し、`T → run → Enter` でPreviewを起動します。「リソースのパスを確認してください」に `messageFile — 未設定` と出たら、確認するのは `messageFile` のパスです。「キャンセル」を押し、端末が開いたままなら `Esc` で閉じます。
+
+![Studioの起動時警告。「リソースのパスを確認してください」に「messageFile — 未設定」と表示されている](/images/debug-resource-path-warning.png)
+
+### 2. Debugで実ファイルのパスを設定する
+
+開発ツリーの `Debug / Configurations / Configuration default / Resource bindings` を右クリックし、`Modify` を選びます。`messageFile` の `Path` が空欄であることを確認し、保存した `message.txt` の絶対パスをファイル名まで入力して「更新（Update）」を押します。
+
+![StudioのUpdate Resource Bindings画面。messageFileのPathにmessage.txtの絶対パスを入力している](/images/debug-resource-path-binding.png)
+
+`default` はProject作成時に用意され、名前の変更や削除はできません。通常のPreviewは `Configurations` の先頭にある構成のパスを使います。複数の構成がある場合は、先頭の構成に設定してください。Directory Resourceではルートフォルダー、SQLite ResourceではSQLiteファイルを指定します。
+
+### 3. Previewで読み込みを確認する
+
+`text-reader` を選び直し、再び `T → run → Enter` を実行します。警告が出ずにPreviewが開いたら「読み込む」を押します。「未読み込み」が `message.txt` の内容に変われば復旧です。
+
+![パス設定後のStudio Preview。「読み込む」ボタンの下に「週末の営業時間は10時から17時です。」が表示されている](/images/debug-resource-preview.png)
 
 ## WorkspaceからAppを起動する
 
@@ -40,7 +56,7 @@ $log.warn('unexpected value')
 $log.error('operation failed')
 ```
 
-Levelは最低表示レベルです。WarnならWarnとError、Offならすべてのレベルを抑止します。ログ項目にはレベル・日時・Node IDが含まれるため、該当するElementを探して式や入力値を調べます。
+Log levelは既定の最低出力レベルです。WarnではWarnとErrorが出ます。Local log levelsを設定すると、調べたい要素の出力レベルを個別に変えられます。ログに表示されたレベル・日時・Node IDを手がかりに、該当する要素の式や入力値を調べます。[Log Settingsの設定項目](/reference/elements/debug/#log-settings)
 
 ## Clientとは別設定
 
@@ -48,5 +64,5 @@ Debug Resource BindingはStudioでの開発用です。配布後はClientにPack
 
 ## 関連リファレンス
 
-- [Debug](/reference/elements/debug/)、[Debug Configurations](/reference/elements/debug-configurations/)、[Debug Configuration](/reference/elements/debug-configuration/)
-- [Resource Bindings](/reference/elements/debug-resource-bindings/)、[Launch Shortcuts](/reference/elements/debug-launch-shortcuts/)、[Log Settings](/reference/elements/debug-log/)
+- [Debug](/reference/elements/debug/)
+- [Resource Bindings](/reference/elements/debug/#resource-bindings)、[Launch Shortcuts](/reference/elements/debug/#launch-shortcuts)、[Log Settings](/reference/elements/debug/#log-settings)

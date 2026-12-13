@@ -1,6 +1,9 @@
+import { slug } from 'github-slugger';
+
 const studio = (path) => `apps/studio/src/system/${path}`;
-const reference = (kind, title, sources) => ({
-  kind, title, page: `/reference/elements/${kind}/`,
+const elementPage = (kind) => `/reference/elements/${kind}/`;
+const reference = (kind, title, sources, { pageKind = kind, page = elementPage(pageKind), section } = {}) => ({
+  kind, title, page, section,
   reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
   sources: sources.map(studio),
 });
@@ -12,12 +15,12 @@ export const elementReferences = [
   ]),
   reference('asset', 'Asset', [
     'model/asset/asset.ts', 'workspace/element-definition/asset/asset-element-definition.ts',
-    'project/asset-content.ts', 'runtime/asset/asset-runtime.ts',
-  ]),
+    'project/asset-import.ts', 'project/asset-content.ts', 'runtime/asset/asset-runtime.ts',
+  ], { pageKind: 'assets', section: 'Asset' }),
   reference('asset-imports', 'Asset Imports', [
     'model/app/import/asset-imports.ts', 'model/app/import/asset-import-catalog.ts',
     'workspace/element-definition/app/import/asset-imports-element-definition.ts',
-  ]),
+  ], { pageKind: 'imports', section: 'Asset Imports' }),
   reference('declares', 'Declares', [
     'model/declaration/declares.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/declaration/declares-element-definition.ts',
@@ -28,22 +31,22 @@ export const elementReferences = [
     'model/declaration/constants.ts', 'model/declaration/constant-scope.ts',
     'workspace/element-definition/declaration/constants-element-definition.ts',
     'project/project-tree-factory.ts', 'workspace/element-definition/app/app-element-definition.ts',
-  ]),
+  ], { pageKind: 'constant', section: 'Constants' }),
   reference('types', 'Types', [
     'model/declaration/types.ts', 'workspace/element-definition/declaration/types-element-definition.ts',
     'model/type-system/type-catalog.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/app/app-element-definition.ts',
-  ]),
+  ], { page: '/reference/types/', section: 'Types' }),
   reference('functions', 'Functions', [
     'model/declaration/functions.ts', 'workspace/element-definition/declaration/functions-element-definition.ts',
     'workspace/tree/context-menu/function-actions.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/app/app-element-definition.ts',
-  ]),
+  ], { pageKind: 'function', section: 'Functions' }),
   reference('components', 'Components', [
     'model/declaration/components.ts', 'workspace/element-definition/declaration/components-element-definition.ts',
     'workspace/element-definition/component/component-element-definition.ts',
     'project/project-tree-factory.ts', 'workspace/element-definition/app/app-element-definition.ts',
-  ]),
+  ], { pageKind: 'component', section: 'Components' }),
   reference('elements', 'Elements', [
     'model/component/elements.ts', 'workspace/element-definition/component/elements-element-definition.ts',
     'workspace/tree/context-menu/content-actions.ts',
@@ -60,7 +63,7 @@ export const elementReferences = [
     'workspace/element-definition/variable/store/states-element-definition.ts',
     'workspace/element-definition/variable/store/state-element-definition.ts',
     'runtime/runtime-state.ts',
-  ]),
+  ], { pageKind: 'state', section: 'States' }),
   reference('effects', 'Effects', [
     'model/variable/effects.ts', 'workspace/element-definition/variable/store/effects-element-definition.ts',
     'workspace/element-definition/variable/store/effect-element-definition.ts',
@@ -74,7 +77,8 @@ export const elementReferences = [
   reference('imports', 'Import', [
     'model/app/import/imports.ts', 'workspace/element-definition/app/import/imports-element-definition.ts',
     'model/app/import/transitions.ts', 'model/app/import/resource-imports.ts',
-    'model/app/import/storage-imports.ts', 'workspace/element-definition/app/app-element-definition.ts',
+    'model/app/import/storage-imports.ts', 'model/app/import/asset-imports.ts',
+    'workspace/element-definition/app/app-element-definition.ts',
   ]),
   reference('transitions', 'Transitions', [
     'model/app/import/transitions.ts', 'model/app/import/transition-import-catalog.ts',
@@ -91,12 +95,12 @@ export const elementReferences = [
     'model/project/apps.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/project/apps-element-definition.ts',
     'workspace/element-definition/app/app-element-definition.ts',
-  ]),
+  ], { pageKind: 'app', section: 'Apps' }),
   reference('launchers', 'Launchers', [
     'model/project/launchers.ts', 'project/project-tree-factory.ts',
     'workspace/element-definition/project/launchers-element-definition.ts',
     'workspace/element-definition/project/launcher-element-definition.ts',
-  ]),
+  ], { pageKind: 'launcher', section: 'Launchers' }),
   reference('launcher', 'Launcher', [
     'model/project/launcher.ts', 'model/app/launch-argument-value-prop.ts',
     'workspace/element-definition/project/launcher-element-definition.ts',
@@ -107,13 +111,13 @@ export const elementReferences = [
     'model/app/launch-options.ts', 'model/app/launch-arguments.ts',
     'workspace/element-definition/app/launch-options-element-definition.ts',
     'workspace/element-definition/app/launch-arguments-element-definition.ts',
-  ]),
+  ], { pageKind: 'launch-argument', section: 'Launch Options' }),
   reference('launch-arguments', 'Launch Arguments', [
     'model/app/launch-arguments.ts', 'model/app/launch-argument.ts',
     'workspace/element-definition/app/launch-arguments-element-definition.ts',
     'workspace/element-definition/app/launch-argument-element-definition.ts',
     'model/project/launcher.ts',
-  ]),
+  ], { pageKind: 'launch-argument', section: 'Launch Arguments' }),
   reference('launch-argument', 'Launch Argument', [
     'model/app/launch-argument.ts', 'model/app/launch-argument-value-prop.ts',
     'workspace/element-definition/app/launch-argument-element-definition.ts',
@@ -176,6 +180,8 @@ export const elementReferences = [
       'ui/input/ValueSourceField.svelte', 'runtime/runtime-state.ts',
       'runtime/runtime-state.test.ts', 'runtime/state/state-view.ts',
       'runtime/retention/retention-resolver.ts',
+      'runtime/runtime-state-dependency.ts', 'runtime/view/RuntimeView.svelte',
+      'runtime/render/RenderTag.svelte', 'runtime/render/RenderText.svelte',
     ].map(studio),
   },
   {
@@ -314,22 +320,22 @@ export const elementReferences = [
     'model/directive/control-conditional.ts', 'workspace/element-definition/directive/control-conditional-element-definition.ts',
     'workspace/tree/context-menu/function-actions.ts', 'runtime/function/function-runner.ts',
     'runtime/conditional/conditional-resolver.ts', 'model/function/function-scope.ts',
-  ]),
+  ], { pageKind: 'conditional', section: 'Procedureで処理を切り替える' }),
   reference('if', 'If', [
     'model/directive/if.ts', 'workspace/element-definition/directive/if-element-definition.ts',
     'runtime/conditional/conditional-resolver.ts', 'runtime/render/RenderConditional.svelte',
     'runtime/function/function-runner.ts',
-  ]),
+  ], { pageKind: 'conditional', section: 'If' }),
   reference('else-if', 'Else If', [
     'model/directive/else-if.ts', 'workspace/element-definition/directive/else-if-element-definition.ts',
     'runtime/conditional/conditional-resolver.ts', 'workspace/element-definition/directive/conditional-element-definition.ts',
     'workspace/element-definition/directive/control-conditional-element-definition.ts',
-  ]),
+  ], { pageKind: 'conditional', section: 'Else If' }),
   reference('else', 'Else', [
     'model/directive/else.ts', 'workspace/element-definition/directive/else-element-definition.ts',
     'runtime/conditional/conditional-resolver.ts', 'workspace/element-definition/directive/conditional-element-definition.ts',
     'workspace/element-definition/directive/control-conditional-element-definition.ts',
-  ]),
+  ], { pageKind: 'conditional', section: 'Else' }),
   reference('switch', 'Switch', [
     'model/directive/switch.ts', 'model/directive/switch-value-type.ts',
     'workspace/element-definition/directive/switch-element-definition.ts',
@@ -339,15 +345,15 @@ export const elementReferences = [
     'model/directive/control-switch.ts', 'workspace/element-definition/directive/control-switch-element-definition.ts',
     'workspace/tree/context-menu/function-actions.ts', 'runtime/function/function-runner.ts',
     'runtime/switch/switch-resolver.ts', 'model/type-system/union/union-definition.ts',
-  ]),
+  ], { pageKind: 'switch', section: 'Procedureで処理を切り替える' }),
   reference('case', 'Case', [
     'model/directive/case.ts', 'workspace/element-definition/directive/case-element-definition.ts',
     'runtime/switch/switch-resolver.ts', 'workspace/element-definition/directive/switch-element-definition.ts',
-  ]),
+  ], { pageKind: 'switch', section: 'Case' }),
   reference('default', 'Default', [
     'model/directive/default.ts', 'workspace/element-definition/directive/default-element-definition.ts',
     'runtime/switch/switch-resolver.ts', 'workspace/element-definition/directive/switch-element-definition.ts',
-  ]),
+  ], { pageKind: 'switch', section: 'Default' }),
   reference('loop', 'Loop', [
     'model/directive/loop.ts', 'workspace/element-definition/directive/loop-element-definition.ts',
     'runtime/loop/loop-resolver.ts', 'runtime/render/RenderLoop.svelte',
@@ -362,12 +368,12 @@ export const elementReferences = [
     'model/promise/promise-then.ts', 'workspace/element-definition/promise/promise-then-element-definition.ts',
     'runtime/function/function-runner.ts', 'model/function/function-scope.ts',
     'workspace/tree/context-menu/function-actions.ts',
-  ]),
+  ], { pageKind: 'promise', section: 'Then' }),
   reference('promise-catch', 'Promise Catch', [
     'model/promise/promise-catch.ts', 'workspace/element-definition/promise/promise-catch-element-definition.ts',
     'runtime/function/function-runner.ts', 'model/function/function-scope.ts',
     'workspace/tree/context-menu/function-actions.ts',
-  ]),
+  ], { pageKind: 'promise', section: 'Catch' }),
   reference('function-procedure', 'Function Procedure', [
     'model/function/function-procedure.ts', 'workspace/element-definition/function/function-procedure-element-definition.ts',
     'workspace/tree/context-menu/function-actions.ts', 'runtime/function/function-runner.ts',
@@ -377,7 +383,7 @@ export const elementReferences = [
     'model/function/function-return.ts', 'workspace/element-definition/function/function-return-element-definition.ts',
     'workspace/tree/context-menu/function-actions.ts', 'runtime/function/function-runner.ts',
     'model/function/function-definition.ts', 'model/function/function-scope.ts',
-  ]),
+  ], { pageKind: 'function-procedure', section: 'Return' }),
   reference('block', 'Block', [
     'model/block/block.ts', 'workspace/tree/context-menu/function-actions.ts',
     'runtime/function/function-runner.ts', 'runtime/retention/retention-resolver.ts',
@@ -389,7 +395,7 @@ export const elementReferences = [
     'runtime/resource/resource-runtime.ts', 'project/project-tree-factory.ts',
   ]),
   {
-    kind: 'directory-resource', title: 'Directory Resource', page: '/reference/elements/directory-resource/',
+    kind: 'directory-resource', title: 'Directory Resource', page: elementPage('resources'), section: 'Directory Resource',
     reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
     sources: [
       'model/resource/directory-resource.ts', 'model/resource/resource-definition.ts',
@@ -398,7 +404,7 @@ export const elementReferences = [
     ].map((path) => path.startsWith('apps/') ? path : studio(path)),
   },
   {
-    kind: 'text-resource', title: 'Text Resource', page: '/reference/elements/text-resource/',
+    kind: 'text-resource', title: 'Text Resource', page: elementPage('resources'), section: 'Text Resource',
     reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
     sources: [
       'model/resource/text-resource.ts', 'model/resource/resource-definition.ts',
@@ -407,7 +413,7 @@ export const elementReferences = [
     ].map((path) => path.startsWith('apps/') ? path : studio(path)),
   },
   {
-    kind: 'sqlite-resource', title: 'SQLite Resource', page: '/reference/elements/sqlite-resource/',
+    kind: 'sqlite-resource', title: 'SQLite Resource', page: elementPage('resources'), section: 'SQLite Resource',
     reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
     sources: [
       'model/resource/sqlite-resource.ts', 'model/resource/resource-definition.ts',
@@ -419,7 +425,7 @@ export const elementReferences = [
     'model/app/import/resource-imports.ts', 'model/app/import/resource-import-catalog.ts',
     'workspace/element-definition/app/import/resource-imports-element-definition.ts',
     'runtime/view/RuntimeView.svelte', 'runtime/resource/resource-runtime.ts',
-  ]),
+  ], { pageKind: 'imports', section: 'Resource Imports' }),
   {
     kind: 'storage', title: 'Storage', page: '/reference/elements/storage/',
     reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
@@ -430,7 +436,7 @@ export const elementReferences = [
     ].map((path) => path.startsWith('apps/') ? path : studio(path)),
   },
   {
-    kind: 'key-value', title: 'Key Value', page: '/reference/elements/key-value/',
+    kind: 'key-value', title: 'Key Value', page: elementPage('storage'), section: 'Key Value',
     reviewedAt: '2026-10-02', status: 'source-reviewed', introducedVersion: null,
     sources: [
       'model/storage/storage-item.ts', 'workspace/element-definition/storage/storage-item-element-definition.ts',
@@ -443,11 +449,11 @@ export const elementReferences = [
     'model/app/import/storage-imports.ts', 'model/app/import/storage-import-catalog.ts',
     'workspace/element-definition/app/import/storage-imports-element-definition.ts',
     'runtime/storage/storage-runtime.ts', 'runtime/view/RuntimeView.svelte',
-  ]),
+  ], { pageKind: 'imports', section: 'Storage Imports' }),
   reference('styles', 'Styles', [
     'model/declaration/styles.ts', 'workspace/element-definition/declaration/styles-element-definition.ts',
     'project/project-tree-factory.ts', 'workspace/element-definition/view/style/style-element-definition.ts',
-  ]),
+  ], { pageKind: 'style', section: 'Styles' }),
   reference('style', 'Style', [
     'model/view/style/style.ts', 'workspace/element-definition/view/style/style-element-definition.ts',
     'workspace/element-definition/view/tag-element-definition.ts',
@@ -457,21 +463,21 @@ export const elementReferences = [
   reference('style-params', 'Style Parameters', [
     'model/view/style/style-params.ts', 'workspace/element-definition/view/style/style-params-element-definition.ts',
     'workspace/element-definition/view/style/style-element-definition.ts',
-  ]),
+  ], { pageKind: 'style', section: 'Parameters' }),
   reference('style-param', 'Style Parameter', [
     'model/view/style/style-param.ts', 'workspace/element-definition/view/style/style-param-element-definition.ts',
     'model/view/style/style-parameter-value.ts', 'model/view/style/style-parameter-catalog.ts',
     'workspace/element-definition/view/style/style-parameter-deletion.ts',
-  ]),
+  ], { pageKind: 'style', section: 'Style Parameter' }),
   reference('style-locals', 'Style Locals', [
     'model/view/style/style-locals.ts', 'workspace/element-definition/view/style/style-locals-element-definition.ts',
     'model/view/style/style-local-scope.ts', 'runtime/style/style-declaration-resolver.ts',
-  ]),
+  ], { pageKind: 'style', section: 'Locals' }),
   reference('style-keyframes', 'Style Keyframes', [
     'model/view/style/style-keyframes.ts', 'workspace/element-definition/view/style/style-keyframes-element-definition.ts',
     'workspace/element-definition/view/style/style-element-definition.ts',
     'runtime/style/style-declaration-resolver.ts',
-  ]),
+  ], { pageKind: 'style', section: 'Keyframes' }),
   reference('debug', 'Debug', [
     'model/debug/debug.ts', 'workspace/element-definition/debug/debug-element-definition.ts',
     'project/project-tree-factory.ts', 'runtime/preview/preview-controller.ts',
@@ -479,31 +485,31 @@ export const elementReferences = [
   reference('debug-configurations', 'Debug Configurations', [
     'model/debug/debug-configurations.ts', 'workspace/element-definition/debug/debug-configurations-element-definition.ts',
     'model/debug/debug-configuration.ts', 'runtime/resource/resource-runtime.ts',
-  ]),
+  ], { pageKind: 'debug', section: 'Configurations' }),
   reference('debug-configuration', 'Debug Configuration', [
     'model/debug/debug-configuration.ts', 'workspace/element-definition/debug/debug-configuration-element-definition.ts',
     'model/debug/debug-resource-bindings.ts', 'runtime/resource/resource-runtime.ts',
-  ]),
+  ], { pageKind: 'debug', section: 'Configuration' }),
   reference('debug-resource-bindings', 'Debug Resource Bindings', [
     'model/debug/debug-resource-bindings.ts', 'workspace/element-definition/debug/debug-resource-bindings-element-definition.ts',
     'model/debug/debug-resource-binding-sync.ts', 'runtime/resource/resource-runtime.ts',
-  ]),
+  ], { pageKind: 'debug', section: 'Resource Bindings' }),
   reference('debug-launch-shortcuts', 'Debug Launch Shortcuts', [
     'model/debug/debug-launch-shortcuts.ts', 'workspace/element-definition/debug/debug-launch-shortcuts-element-definition.ts',
     'model/debug/debug-launch-shortcut-sync.ts', 'model/project/launcher.ts',
-  ]),
+  ], { pageKind: 'debug', section: 'Launch Shortcuts' }),
   reference('debug-log', 'Debug Log', [
     'model/debug/debug-log.ts', 'workspace/element-definition/debug/debug-log-element-definition.ts',
     'runtime/log/runtime-log.ts', 'runtime/formula/formula-context.ts',
-  ]),
+  ], { pageKind: 'debug', section: 'Log Settings' }),
   reference('release', 'Release', [
     'model/release/release.ts', 'workspace/element-definition/release/release-element-definition.ts',
     'project/project-tree-factory.ts', 'project/release/release-package.ts',
-  ]),
+  ], { pageKind: 'bundle', section: 'Release' }),
   reference('bundles', 'Bundles', [
     'model/release/bundles.ts', 'workspace/element-definition/release/bundles-element-definition.ts',
     'workspace/element-definition/release/bundle-element-definition.ts', 'terminal/catalog/build-catalog.ts',
-  ]),
+  ], { pageKind: 'bundle', section: 'Bundles' }),
   reference('bundle', 'Bundle', [
     'model/release/bundle.ts', 'workspace/element-definition/release/bundle-element-definition.ts',
     'project/release/release-bundle.ts', 'project/release/release-package.ts',
@@ -514,7 +520,9 @@ export const elementReferences = [
 
 export const getElementReference = (kind) => elementReferences.find((entry) => entry.kind === kind);
 
-export const requiredReferenceSections = [
-  '概要', '配置場所と操作', '子要素', '設定項目', '参照とスコープ',
-  '実行時の動作', '最小例', '制約と注意点', '関連項目', '実装照合・バージョン',
-];
+export const getElementReferenceHref = ({ page, section }) => section ? `${page}#${slug(section)}` : page;
+
+export const elementReferenceRedirects = Object.fromEntries(
+  elementReferences.filter(({ kind, page }) => page !== elementPage(kind))
+    .map((entry) => [elementPage(entry.kind).slice(0, -1), getElementReferenceHref(entry)]),
+);

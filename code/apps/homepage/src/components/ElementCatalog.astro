@@ -1,9 +1,9 @@
 ---
 import { elementCatalog } from '../data/element-catalog.mjs';
-import { elementReferences, getElementReference } from '../data/element-reference-catalog.mjs';
+import { elementReferences, getElementReference, getElementReferenceHref } from '../data/element-reference-catalog.mjs';
 ---
 
-<p>Studioの要素Registryに登録されている要素の一覧です。{elementReferences.length}要素に個別リファレンスを用意しています。その他のリンクは分野別のガイド・索引です。</p>
+<p>Studioに登録されている{elementReferences.length}種類の要素から、説明があるページや節を探せます。</p>
 
 {elementCatalog.map((group) => (
   <section>
@@ -11,7 +11,7 @@ import { elementReferences, getElementReference } from '../data/element-referenc
     <ul class="element-kind-list">
       {group.kinds.map((kind) => {
         const reference = getElementReference(kind);
-        return <li><code>{kind}</code> · <a href={reference?.page ?? group.page}>{reference ? `${reference.title}の仕様` : '分野ガイド・索引'}</a></li>;
+        return <li><code>{kind}</code> · <a href={reference ? getElementReferenceHref(reference) : group.page}>{reference ? reference.title : '分野ガイド・索引'}</a></li>;
       })}
     </ul>
   </section>

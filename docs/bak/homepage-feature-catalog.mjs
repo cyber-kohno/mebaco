@@ -11,6 +11,7 @@ export const featureCatalog = [
   },
   {
     id: 'project-format-migration', title: 'Project形式・検証・移行', implementation: 'observed', publication: 'review-before-v1', page: '/reference/project-files/',
+    reference: { page: '/reference/project-files/', section: 'Projectファイルと世代の互換性' },
     sources: ['apps/studio/src/system/project/project-file.ts', 'apps/studio/src/system/version.ts'],
     note: 'MBCアーカイブとManifestを扱う。サポートする旧形式、移行方針、互換性保証を確認する。',
   },
@@ -36,6 +37,7 @@ export const featureCatalog = [
   },
   {
     id: 'command-console', title: 'Command Consoleと組み込みコマンド', implementation: 'observed', publication: 'review-before-v1', page: '/guides/',
+    reference: { page: '/reference/command-console/', section: 'コマンド一覧' },
     sources: ['apps/studio/src/system/terminal/console/CommandConsoleLayer.svelte', 'apps/studio/src/system/terminal/command-registry.ts', 'apps/studio/src/system/terminal/provider/project-provider.ts', 'apps/studio/src/system/terminal/provider/app-provider.ts'],
     note: 'help / save / verify / run / release / build / history / mcpなどを提供。入力補完、対話プロンプト、実行条件を一覧化する。',
   },
@@ -76,18 +78,27 @@ export const featureCatalog = [
   },
   {
     id: 'style-system', title: 'Style・Parameter・継承・Animation', implementation: 'observed', publication: 'candidate-v1', page: '/guides/style-app/',
+    reference: { page: '/reference/elements/style/', section: 'Styleの設定項目' },
     sources: ['apps/studio/src/system/model/view/style/style.ts', 'apps/studio/src/system/runtime/style/style-declaration-resolver.ts', 'apps/mcp/resources/styles.md'],
     note: 'ルール評価、Parameter既定値、Base Style、状態別ルール、Animationを確認する。',
   },
   {
     id: 'resource-access', title: 'Resource・ファイルアクセス', implementation: 'observed', publication: 'review-before-v1', page: '/guides/resources-storage/',
+    reference: { page: '/reference/elements/resources/', section: '共通設定' },
     sources: ['apps/studio/src/system/runtime/resource/resource-runtime.ts', 'apps/studio/src/system/model/resource/directory-resource.ts', 'apps/studio/src/system/model/resource/text-resource.ts', 'apps/studio/src/system/model/resource/sqlite-resource.ts'],
     note: '読取・書込の可否、参照パス、Debug/Clientでの指定方法、権限境界を確認する。',
   },
   {
     id: 'storage', title: 'アプリ内Storage', implementation: 'observed', publication: 'review-before-v1', page: '/guides/resources-storage/',
+    reference: { page: '/reference/elements/storage/', section: '保存値が共有される範囲' },
     sources: ['apps/studio/src/system/runtime/storage/storage-runtime.ts', 'apps/studio/src/system/model/storage/storage.ts', 'apps/studio/src/system/model/storage/storage-item.ts'],
     note: '保存スコープ、永続化場所、データ寿命、複数Appでの分離条件を確認する。',
+  },
+  {
+    id: 'asset', title: '同梱するファイルとフォルダー', implementation: 'observed', publication: 'candidate-v1', page: '/reference/elements/assets/',
+    reference: { page: '/reference/elements/assets/', section: 'Asset' },
+    sources: ['apps/studio/src/system/project/asset-import.ts', 'apps/studio/src/system/project/asset-content.ts', 'apps/studio/src/system/runtime/asset/asset-runtime.ts', 'apps/studio/src/system/project/release/release-bundle.ts'],
+    note: 'アセットの取り込み、Appごとの利用対象、実行時API、配布時の同梱条件を扱う。',
   },
   {
     id: 'debug-preview', title: 'Preview・Debug・ログ', implementation: 'observed', publication: 'candidate-v1', page: '/guides/debug/',
@@ -96,21 +107,31 @@ export const featureCatalog = [
   },
   {
     id: 'launcher', title: 'Launcherと起動引数', implementation: 'observed', publication: 'review-before-v1', page: '/guides/distribute/',
+    reference: { page: '/reference/elements/launcher/', section: '設定項目' },
     sources: ['apps/studio/src/system/model/project/launcher.ts', 'apps/studio/src/system/model/app/launch-argument.ts', 'apps/studio/src/system/runtime/runtime-launch.ts'],
     note: '開発時と配布後での起動値、Launcher選択、引数の型・既定値を確認する。',
   },
   {
     id: 'release-bundle', title: 'Release・Bundle生成', implementation: 'observed', publication: 'review-before-v1', page: '/guides/distribute/',
+    reference: { page: '/reference/project-files/', section: 'BundleとRevision' },
     sources: ['apps/studio/src/system/project/release/release-bundle.ts', 'apps/studio/src/system/project/release/release-package.ts', 'apps/studio/src/system/project/release/release-content-hash.ts'],
     note: 'Bundleに含まれるApp/Resource、Revision、ハッシュ、再生成時の扱いを説明する。',
   },
   {
+    id: 'windows-executable', title: 'Windows実行ファイル出力', implementation: 'observed', publication: 'review-before-v1', page: '/guides/distribute/',
+    reference: { page: '/reference/project-files/', section: 'Windows実行ファイルの出力条件' },
+    sources: ['apps/studio/src/system/terminal/catalog/release-catalog.ts', 'apps/studio/src/system/project/release/release-icon.ts', 'apps/studio/src-tauri/src/bundle_executable.rs'],
+    note: 'Windows実行ファイルの出力形式、アイコン、直接起動の条件を扱う。',
+  },
+  {
     id: 'client-packages', title: 'Clientのパッケージ管理と起動', implementation: 'observed', publication: 'review-before-v1', page: '/guides/distribute/',
+    reference: { page: '/reference/project-files/', section: 'Clientのインストールと更新' },
     sources: ['apps/studio/src/system/client/client-package-controller.ts', 'apps/studio/src/system/client/client-package-repository.ts', 'apps/studio/src/system/client/client-launcher.ts', 'apps/studio/src/system/client/screen/ClientHomeScreen.svelte'],
     note: 'Install/Update/Delete/Rename、起動設定、Resource path、ショートカットの実動作を確認する。',
   },
   {
     id: 'direct-launch', title: 'ショートカットからの直接起動', implementation: 'observed', publication: 'review-before-v1', page: '/guides/distribute/',
+    reference: { page: '/reference/project-files/', section: 'Clientのショートカット起動' },
     sources: ['apps/studio/src/system/AppRoot.svelte', 'apps/studio/src/system/client/client-direct-launcher.ts', 'apps/studio/src/system/infra/tauri/client-launch.ts'],
     note: 'OS起動要求からStudio UIを介さずRuntimeを開く条件、失敗時の復帰先を確認する。',
   },
@@ -143,5 +164,17 @@ export const featureCatalog = [
     id: 'license-privacy-support', title: 'ライセンス・プライバシー・問い合わせ窓口', implementation: 'not-code-derived', publication: 'review-before-v1', page: '/legal/license/',
     sources: ['apps/studio/package.json', 'apps/studio/src-tauri/Cargo.toml', 'apps/mcp/Cargo.toml'],
     note: '依存ライセンス、データ保存・通信、問い合わせ先はソース確認だけで断定せず、配布物と運用方針を確認する。',
+  },
+  {
+    id: 'project-transfer', title: 'Project間のインポートとエクスポート', implementation: 'observed', publication: 'candidate-v1', page: '/guides/transfer/',
+    reference: { page: '/reference/project-files/', section: 'Project間のインポートとエクスポート' },
+    sources: ['apps/studio/src/system/project/export-archive.ts', 'apps/studio/src/system/project/app-transfer-file.ts', 'apps/studio/src/system/project/common-declare-file.ts'],
+    note: '編集用の移行形式と、取り込み時の互換性、ID衝突、反映範囲を扱う。',
+  },
+  {
+    id: 'http-server', title: 'ローカルHTTPサーバ', implementation: 'observed', publication: 'candidate-v1', page: '/reference/http-server/',
+    reference: { page: '/reference/http-server/', section: '起動と設定' },
+    sources: ['apps/studio/src/system/runtime/http/http-server-runtime.ts', 'apps/studio/src-tauri/src/http_server/mod.rs'],
+    note: 'スクリプトから起動するHTTPサーバの構成、応答、静的配信、トークンを扱う。',
   },
 ];

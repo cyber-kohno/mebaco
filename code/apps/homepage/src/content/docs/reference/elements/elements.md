@@ -1,43 +1,27 @@
 ---
 title: Elements
-description: Componentの表示内容・Directive・Blockを配置する領域。
+description: ComponentやRetention付きのTagで、表示ツリーの根になる場所。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-`elements`はComponentの表示内容を保持する領域です。Tag／TextなどのContent、表示Directive、Blockを追加して画面を組み立てます。
+Mebacoでは、画面をTagの親子関係で組み立てます。Component直下のElementsは、その表示ツリーの根です。画面直下に並べるTagはElementsの子にし、枠の中に入れるTagやTextはその枠のTagの子にします。[注文欄の表示ツリーを読む](/concepts/component/#componentの基本構造)
 
 ## 配置場所と操作
 
-Component作成時に初期配置されます。コンテキストメニューからContent、Directive、Blockの各追加メニューを利用します。
+Componentを作るとElementsが用意されます。画面直下にTagを置くには、Elementsを右クリックして `Add view → Tag` を選びます。[TagやTextを追加する操作](/guides/build-ui/#tagとtextの役割)
+
+子を持てるTagで `Use retention` を選ぶと、そのTagの中にもElementsが作られます。元のTagやTextは、そのElementsの下に移ります。[同じTagの操作前後を見比べる](/concepts/component/#tagの表示内容とretentionを分ける)
 
 ## 子要素
 
-利用可能な子はTag、Text、Conditional、Loop、Switch、Blockなどです。Element Registryの親子制約とContent Placementに従います。
+ボタンや段落にはTag、その中の文字にはTextを置きます。条件に応じて表示するにはConditional、一覧の項目ごとに表示するにはLoopを使います。選べる子要素は配置先によって変わります。
 
 ## 設定項目
 
 Elements自体に設定値はありません。表示内容や属性、イベントは子Elementで編集します。
-
-## 参照とスコープ
-
-子Elementの式はComponentのState／Props／Retentionおよび該当ローカルスコープを参照します。Componentから外へ出る値の寿命はRetention設定と合わせて考えます。
-
-## 実行時の動作
-
-RuntimeのElement Dispatcherが各子Elementを対応する表示・制御Rendererへ振り分けます。Elementsフォルダー自身はDOMを描画しません。
-
-## 最小例
-
-ElementsにTagを追加し、その子にTextを置いて固定文言を表示します。数式や表示条件は必要に応じてExpression／Directiveを使います。
-
-## 制約と注意点
-
-- すべてのElementがすべての親の下に置けるわけではありません。
-- Void TagやContent Hostなど、HTML要素別の子配置制約があります。
-- Component表示全体の保持値やStateはElementsの外側にある対応コンテナで設定します。
 
 ## 関連項目
 

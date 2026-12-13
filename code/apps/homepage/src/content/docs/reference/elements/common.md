@@ -1,13 +1,13 @@
 ---
 title: Common
-description: App間で共有する宣言・Resource・StorageをまとめるProject領域。
+description: 複数のAppで使う定義、ファイル、保存先をまとめる場所。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-`common`はProject内で共有する定義の領域です。Commonに置いた宣言やCapabilityは、個々のAppのローカル定義とは異なる共有スコープを持ちます。
+Commonは、同じProjectの複数のAppで使う定義をまとめる場所です。例えば、HomeとSettingsに同じ見た目の見出しを置くなら、共通のStyleをここに定義し、両方のAppから使えます。使うAppが1つなら、そのAppのDeclaresに定義すると利用範囲が分かりやすくなります。
 
 ## 配置場所と操作
 
@@ -15,7 +15,16 @@ Project直下に初期配置されます。Common自身に追加・削除の操�
 
 ## 子要素
 
-標準構造はDeclares、Resources、Storageです。DeclaresにはConstants、Styles、Types、Functions、Componentsなどの定義コンテナを持ちます。
+共有したいものに応じて置き場所を選びます。
+
+| 共有したいもの | 開く場所 |
+| --- | --- |
+| 定数、Style、型、関数、画面部品 | [Declares](/reference/elements/declares/) |
+| Appから開く外部ファイルなどの利用設定 | [Resources](/guides/resources-storage/#resourceを使う) |
+| Projectに取り込む画像などの素材 | [Assets](/reference/elements/assets/) |
+| Appからデータを読み書きする保存先の設定 | [Storage](/guides/resources-storage/#storageを使う) |
+
+![Studioの開発ツリー。Common直下のDeclares、Resources、Assets、Storageと、展開したDeclaresの定義コンテナが見えている](/images/reference-common-tree.png)
 
 ## 設定項目
 
@@ -31,7 +40,7 @@ Commonは単体実行されません。App RuntimeやBundleが必要な定義を
 
 ## 最小例
 
-複数Appから使うColor型や共通ComponentをCommonのDeclaresに定義し、ResourceやStorageを必要なAppでImportします。
+例えば、同じテキストファイルを使うAppが2つあるときは、CommonのResourcesで定義を1件作り、両方のAppでImportします。ファイルの指定から読み込みまでの操作は、[ResourceとStorage](/guides/resources-storage/#resourceを使う)にあります。
 
 ## 制約と注意点
 

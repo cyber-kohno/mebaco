@@ -1,13 +1,15 @@
 ---
 title: Tag
-description: HTML要素の配置、対応タグ、属性・イベント・Style、RefとPartialの仕様。
+description: ボタンや入力欄などを置き、見た目や操作時の動作を設定する方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Tag（kind: `tag`）は、画面にHTML要素を表示する要素です。Tag nameで種類を選び、子の表示内容、Style、属性、イベントを組み合わせます。文字そのものは子の[Text](/reference/elements/text/)で指定します。
+Tagは、ボタン、見出し、入力欄などの画面要素を置くために使います。例えばCounterでは、`button` のTagが押せるボタンを作り、子のTextが「+1」を表示し、`click` のActionが値を増やします。色や余白を変えるときはStyle、押したときの動作を変えるときはイベントを設定します。
+
+ボタンとラベルを組み立てる操作は、[UIを組み立てる](/guides/build-ui/)にあります。
 
 ## 配置場所と操作
 
@@ -19,7 +21,7 @@ ComponentのElements、子を持てるTag、表示用の条件分岐・繰り返
 
 子を持てるTagには、Tag、Text、Component使用、表示用の制御要素などを追加できます。`input`、`img`、`br` は子を持てません。既に子があるTagの編集では、子を持てないTag nameは選択対象から除外されます。
 
-`Use retention` でRetentionとElementsの構造に切り替えられます。元の表示内容はElementsへ移されます。Retentionを外せるかどうかは、その内容と子構造によって決まります。
+Tagの内側で使う変数をまとめたいときは、子を持てるTagを右クリックして `Use retention` を選びます。Tagの下にRetentionとElementsが並び、元の子要素はElementsへ移ります。[注文欄のツリーで操作前後を見比べる](/concepts/component/#tagの表示内容とretentionを分ける)
 
 ## 設定項目
 
@@ -32,6 +34,8 @@ ComponentのElements、子を持てるTag、表示用の条件分岐・繰り返
 | Style / Styles | なし | 適用するStyle、条件、Parameterの割当て |
 | Monitor / Resolved Style | 設定から算出 | Style解決結果の確認欄 |
 | Attribute / Attributes | なし | HTML属性とイベントAction |
+
+`Style` タブの適用条件とParameterの割当ては、[Tagへの適用](/reference/elements/style/#tagへの適用)を参照してください。2つのボタンに同じStyleを適用して色を変える操作は、[TagからStyle Parameterの値を渡す手順](/guides/style-app/#2つのtagから色を渡す)にあります。
 
 ### 対応するTag name
 
@@ -64,6 +68,10 @@ Mebacoが管理する属性は予約されています。`class` / `className`�
 | prevent default | オフ | Actionの実行前に標準のイベント動作を抑止する |
 | stop propagation | オフ | Actionの実行前にイベント伝播を止める |
 | TypeScript Action | 空 | イベント時に実行する処理。`await`を利用できる |
+
+![StudioのCreate Tag画面。Attributeタブでclickイベントを追加し、TypeScript Actionに$state.count += 1;を入力している](/images/first-project-click-action.png)
+
+Counterの動作を設定する操作は、[ボタンのTagとActionを設定する手順](/start/first-project/#ボタンのtagとactionを設定する)にあります。
 
 イベント候補にはマウス、ポインター、タッチ、キーボード、フォームなどの分類があります。未知の名前は `Unknown event` と表示され、型情報はEventとして扱われます。
 
@@ -100,6 +108,7 @@ Main / Elements
 
 ## 関連項目
 
+- [ツリー要素の無効化](/reference/disable-elements/)
 - [Text](/reference/elements/text/)
 - [State](/reference/elements/state/)
 - [Component](/reference/elements/component/)

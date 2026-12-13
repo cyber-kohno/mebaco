@@ -46,7 +46,7 @@ const populatePanels = () => {
     return style.styleId
   }
   const headingStyle = defineStyle('panel-heading', { 'font-size': '20px', margin: '16px 16px 6px' })
-  const bodyStyle = defineStyle('panel-body', { 'font-size': '16px', margin: '0 16px 18px' })
+  defineStyle('panel-body', { 'font-size': '16px', margin: '0 16px 18px' })
   const useStyle = (styleId: string): Tag.StyleApplication[] => [{
     referenceId: crypto.randomUUID(), styleId, arguments: [],
   }]
@@ -56,28 +56,22 @@ const populatePanels = () => {
   const props = child(panelId, 'props')
   const title = ValueProp.create('title', { type: 'string' })
   const titleId = TreeStore.addChildAndGetId(props.id, title)
-  const slotsId = TreeStore.addChildAndGetId(panelId, Slots.create(), 1)
-  const body = Slot.create('body')
-  const slotId = TreeStore.addChildAndGetId(slotsId, body)
   const elements = child(panelId, 'elements')
   const headingId = TreeStore.addChildAndGetId(elements.id, Tag.create('h2', '', useStyle(headingStyle)))
   TreeStore.addChild(headingId, Text.createFormula('$props.title'))
-  const slotUseId = TreeStore.addChildAndGetId(elements.id, SlotUse.create(body.slotId))
 
   const mainElements = child(mainId, 'elements')
-  for (const [titleValue, content] of [
-    ['1つ目のパネル', 'こちらは最初のパネルの本文です。'],
-    ['2つ目のパネル', 'こちらは別の本文です。'],
-  ]) {
-    const useId = TreeStore.addChildAndGetId(mainElements.id, {
+  const useIds = ['1つ目のパネル', '2つ目のパネル'].map((titleValue) => (
+    TreeStore.addChildAndGetId(mainElements.id, {
       kind: 'component-use',
       componentId: panel.componentId,
       propBindings: [{ kind: 'value', propId: title.propId, source: { type: 'literal', value: titleValue } }],
     })
-    const slotContent = child(child(useId, 'slot-contents').id, 'slot-content')
-    const paragraphId = TreeStore.addChildAndGetId(slotContent.id, Tag.create('p', '', useStyle(bodyStyle)))
-    TreeStore.addChild(paragraphId, Text.createLiteral(content))
-  }
+  ))
+  const slotsId = TreeStore.addChildAndGetId(panelId, Slots.create(), 1)
+  const body = Slot.create('body')
+  const slotId = TreeStore.addChildAndGetId(slotsId, body)
+  const slotUseId = TreeStore.addChildAndGetId(elements.id, SlotUse.create(body.slotId))
 
   const expandedIds = new Set([panelId, props.id, slotsId, elements.id, headingId])
   const frame = (node: TreeNode.Node): TreeNode.Node => ({
@@ -89,8 +83,31 @@ const populatePanels = () => {
   TreeViewportController.setViewRootNodeId(get(TreeStore.rootNode), panelId)
   TreeStore.selectedNodeId.set(panelId)
   ReferenceGraphController.close()
-  return { panelId, titleId, slotId, slotUseId }
+  return { definitionIds: [panelId, titleId, slotId, slotUseId], mainId, mainElementsId: mainElements.id, useIds }
 }
+
+const showPanelCallers = (mainId: number) => {
+  const elements = child(mainId, 'elements')
+  TreeStore.transformNode(mainId, (node) => {
+    node.isOpen = true
+    return true
+  })
+  TreeStore.transformNode(elements.id, (node) => {
+    node.isOpen = true
+    return true
+  })
+  TreeStore.selectedNodeId.set(mainId)
+  TreeViewportController.setViewRootNodeId(get(TreeStore.rootNode), mainId)
+}
+
+const getCallerSlot = (useId: number) => {
+  const slots = child(useId, 'slot-contents')
+  return { slotsId: slots.id, bodyId: child(slots.id, 'slot-content').id }
+}
+
+const getCallerParagraphId = (bodyId: number) => child(bodyId, 'tag').id
+
+const getCallerTextId = (paragraphId: number) => child(paragraphId, 'text').id
 
 mockIPC((command) => {
   switch (command) {
@@ -106,4 +123,4 @@ mockIPC((command) => {
 document.documentElement.lang = 'ja'
 setLanguagePreview('ja')
 mount(AppRoot, { target: document.getElementById('app')! })
-Object.assign(window, { populatePanels })
+Object.assign(window, { populatePanels, showPanelCallers, getCallerSlot, getCallerParagraphId, getCallerTextId })

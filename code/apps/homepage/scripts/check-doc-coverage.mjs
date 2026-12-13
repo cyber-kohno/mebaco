@@ -1,7 +1,7 @@
 import { readFile, access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { allElementKinds, elementCatalog } from '../src/data/element-catalog.mjs';
-import { elementReferences, requiredReferenceSections } from '../src/data/element-reference-catalog.mjs';
+import { elementReferences, getElementReferenceHref } from '../src/data/element-reference-catalog.mjs';
 import { featureCatalog } from '../../../../docs/bak/homepage-feature-catalog.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
@@ -20,10 +20,15 @@ const stale = catalogKinds.filter((kind) => !registeredKinds.includes(kind));
 const routes = [...new Set(elementCatalog.map((group) => group.page))];
 const referenceErrors = [];
 const referenceKinds = new Set();
-const referenceRoutes = new Set();
+const referencePages = new Map();
 const missingRoutes = [];
 const missingFeatureRoutes = [];
 const missingFeatureSources = [];
+const featureReferenceErrors = [];
+const requiredFeatureReferences = [
+  'project-format-migration', 'command-console', 'resource-access', 'storage', 'asset', 'launcher',
+  'release-bundle', 'windows-executable', 'client-packages', 'direct-launch', 'project-transfer', 'http-server',
+];
 const duplicateFeatureIds = featureCatalog
   .filter((feature, index) => featureCatalog.findIndex((candidate) => candidate.id === feature.id) !== index)
   .map((feature) => feature.id);
@@ -56,6 +61,11 @@ const findContentPage = async (route) => {
 
 const contentPageExists = async (route) => await findContentPage(route) !== null;
 
+const readHeadings = (content) => {
+  const prose = content.replace(/^(`{3,}|~{3,})[^\r\n]*\r?\n[\s\S]*?^\1[ \t]*$/gm, '');
+  return [...prose.matchAll(/^#{2,6} +(.+?)[ \t]*$/gm)].map(([, heading]) => heading);
+};
+
 for (const route of routes) {
   if (!await contentPageExists(route)) missingRoutes.push(route);
 }
@@ -63,20 +73,21 @@ for (const route of routes) {
 for (const reference of elementReferences) {
   if (!registeredKinds.includes(reference.kind)) referenceErrors.push(`Unknown reference kind: ${reference.kind}`);
   if (referenceKinds.has(reference.kind)) referenceErrors.push(`Duplicate reference kind: ${reference.kind}`);
-  if (referenceRoutes.has(reference.page)) referenceErrors.push(`Duplicate individual reference route: ${reference.page}`);
   referenceKinds.add(reference.kind);
-  referenceRoutes.add(reference.page);
   if (reference.status !== 'source-reviewed') referenceErrors.push(`Invalid review status: ${reference.kind}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(reference.reviewedAt)) referenceErrors.push(`Missing review date: ${reference.kind}`);
   if (!reference.sources?.length) referenceErrors.push(`No source evidence: ${reference.kind}`);
-  const page = await findContentPage(reference.page);
-  if (!page) {
-    referenceErrors.push(`Missing individual reference page: ${reference.kind} → ${reference.page}`);
+  if (!referencePages.has(reference.page)) {
+    const page = await findContentPage(reference.page);
+    referencePages.set(reference.page, page ? await readFile(page, 'utf8') : null);
+  }
+  const content = referencePages.get(reference.page);
+  if (content === null) {
+    referenceErrors.push(`Missing reference page: ${reference.kind} → ${reference.page}`);
   } else {
-    const content = await readFile(page, 'utf8');
-    for (const section of requiredReferenceSections) {
-      if (!content.split(/\r?\n/).includes(`## ${section}`)) {
-        referenceErrors.push(`Missing reference section: ${reference.kind} → ${section}`);
+    if (reference.section) {
+      if (!readHeadings(content).includes(reference.section)) {
+        referenceErrors.push(`Missing reference section: ${reference.kind} → ${getElementReferenceHref(reference)}`);
       }
     }
     if (!content.includes(`<ElementReferenceEvidence kind="${reference.kind}" />`)) {
@@ -92,6 +103,16 @@ for (const reference of elementReferences) {
   }
 }
 
+for (const kind of registeredKinds) {
+  if (!referenceKinds.has(kind)) referenceErrors.push(`Missing reference destination for registered kind: ${kind}`);
+}
+
+for (const id of requiredFeatureReferences) {
+  if (!featureCatalog.some((feature) => feature.id === id && feature.reference != null)) {
+    featureReferenceErrors.push(`Missing specification destination for feature: ${id}`);
+  }
+}
+
 for (const feature of featureCatalog) {
   if (!validImplementationStatuses.has(feature.implementation)) {
     console.error(`Invalid implementation status for ${feature.id}: ${feature.implementation}`);
@@ -100,6 +121,13 @@ for (const feature of featureCatalog) {
     console.error(`Invalid publication status for ${feature.id}: ${feature.publication}`);
   }
   if (!await contentPageExists(feature.page)) missingFeatureRoutes.push(`${feature.id} → ${feature.page}`);
+  if (feature.reference != null) {
+    const { page, section } = feature.reference;
+    const path = page?.startsWith('/reference/') ? await findContentPage(page) : null;
+    if (path == null || !readHeadings(await readFile(path, 'utf8')).includes(section)) {
+      featureReferenceErrors.push(`Missing specification section for ${feature.id}: ${page} → ${section}`);
+    }
+  }
   for (const source of feature.sources) {
     try {
       await access(resolve(repoRoot, source));
@@ -118,7 +146,7 @@ if (
   duplicates.length || missing.length || stale.length || missingRoutes.length
   || missingFeatureRoutes.length || missingFeatureSources.length
   || duplicateFeatureIds.length || invalidStatuses.length
-  || referenceErrors.length
+  || referenceErrors.length || featureReferenceErrors.length
 ) {
   console.error('Documentation catalogs do not match the current source tree.');
   if (duplicates.length) console.error(`Duplicate catalog entries: ${[...new Set(duplicates)].join(', ')}`);
@@ -130,9 +158,11 @@ if (
   if (duplicateFeatureIds.length) console.error(`Duplicate feature IDs: ${[...new Set(duplicateFeatureIds)].join(', ')}`);
   if (invalidStatuses.length) console.error('Feature catalog contains invalid implementation or publication statuses.');
   referenceErrors.forEach((error) => console.error(error));
+  featureReferenceErrors.forEach((error) => console.error(error));
   process.exitCode = 1;
 } else {
   console.log(`Element catalog covers all ${registeredKinds.length} registered element kinds across ${elementCatalog.length} groups; all ${routes.length} linked pages exist.`);
   console.log(`Feature catalog contains ${featureCatalog.length} entries; all linked pages and ${featureCatalog.reduce((total, feature) => total + feature.sources.length, 0)} source references exist.`);
-  console.log(`Individual references cover ${elementReferences.length}/${registeredKinds.length} element kinds; all required sections and ${elementReferences.reduce((total, reference) => total + reference.sources.length, 0)} source references exist. Desktop release verification is tracked separately.`);
+  console.log(`Specification sections verified for ${featureCatalog.filter((feature) => feature.reference != null).length} tracked features.`);
+  console.log(`References cover ${referenceKinds.size}/${registeredKinds.length} element kinds across ${referencePages.size} pages; all destination sections and ${elementReferences.reduce((total, reference) => total + reference.sources.length, 0)} source references exist. Desktop release verification is tracked separately.`);
 }

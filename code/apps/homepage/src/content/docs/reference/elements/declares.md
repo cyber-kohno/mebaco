@@ -1,21 +1,29 @@
 ---
 title: Declares
-description: Projectの共通領域やAppで宣言要素をまとめるコンテナ。
+description: 複数の画面やAppで使う定数、型、処理、画面部品をまとめる場所。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-`declares`は定数、型、Function、Component、Styleなどの宣言をまとめるコンテナです。ProjectのCommonと各Appに配置されます。RetentionやFunction Procedureなどに置くローカル宣言は、このDeclaresコンテナとは別の仕組みです。
+Declaresは、画面や式から名前で呼び出す定義をまとめる場所です。例えば、注文画面と確認画面で同じ送料無料の基準を使うなら、両方の画面から読めるよう、AppのDeclaresで基準額を一か所に定義します。複数のAppで共通に使う定義は、ProjectのCommonに置きます。
 
 ## 配置場所と操作
 
-CommonとAppでは標準ツリーとして初期配置されます。Declares自体には追加・削除メニューはありません。ComponentのRetentionなどには別途、ローカル宣言を直接置けます。
+開発ツリーで `Common / Declares` または `App / Declares` を展開し、作りたい定義に応じて次の一覧を開きます。
+
+![StudioでCommonのDeclaresを展開し、Constants、Styles、Types、Functions、Componentsの位置を確認している](/images/reference-common-tree.png)
 
 ## 子要素
 
-標準の子はConstants、Styles、Types、Functions、Componentsです。利用できる範囲は配置先とElement Registryの親子制約に従います。
+| 用意したいもの | 開く一覧 |
+| --- | --- |
+| 送料無料の基準額など、各画面から読む値 | [Constants](/reference/elements/constant/#constants) |
+| ボタンの色や余白など、共通で使う見た目 | [Styles](/reference/elements/style/#styles) |
+| 注文の状態など、値に使う型 | [Types](/reference/types/#types) |
+| 金額の計算など、式から呼ぶ処理 | [Functions](/reference/elements/function/#functions) |
+| 繰り返し配置する画面部品 | [Components](/reference/elements/component/#components) |
 
 ## 設定項目
 
@@ -31,7 +39,7 @@ Declaresは実行単位ではなく、Runtimeが式・型・画面構成を解�
 
 ## 最小例
 
-Common > Declares > Typesに複数Appで使うObject Typeを作成し、App側のValue Typeから参照します。
+注文を編集するAppと参照するAppの両方でユーザー情報を扱うなら、`Common / Declares / Types` にObject Type `UserProfile` を作ります。それぞれのAppのStateでこの型を選ぶと、同じプロパティを使って値を扱えます。[Object TypeをStateの型に使う手順](/guides/object-type-state/)
 
 ## 制約と注意点
 
@@ -42,7 +50,7 @@ Common > Declares > Typesに複数Appで使うObject Typeを作成し、App側�
 ## 関連項目
 
 - [Common](/reference/elements/common/)、[App](/reference/elements/app/)
-- [Constants](/reference/elements/constants/)、[Types](/reference/elements/types/)、[Functions](/reference/elements/functions/)、[Components](/reference/elements/components/)
+- [Constants](/reference/elements/constant/#constants)、[Types](/reference/types/#types)、[Functions](/reference/elements/function/#functions)、[Components](/reference/elements/component/#components)
 
 ## 実装照合・バージョン
 

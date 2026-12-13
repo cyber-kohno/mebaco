@@ -16,6 +16,27 @@ description: 固定値と式の違い、式の評価、スコープ、Actionと�
 
 文字列欄の引用符もモードに依存します。PropsやStateの固定値欄へ `hello` と入力する場合、通常は引用符を付けません。式欄で文字列リテラルを書くときは `$props.title + '!'` のように引用符が必要です。
 
+## 同じ入力欄で固定値と式を切り替える
+
+切り替えボタンがある入力欄では、固定値と式を選べます。Counterの表示用Textでは、固定値に `0` を入れると常に「0」を表示します。式に `String($state.count)` を入れると、現在のStateの値を文字列にして表示します。
+
+<div class="expression-mode-comparison">
+  <figure>
+    <img src="/images/counter-text-literal-mode.png" width="720" height="230" alt="CounterのUpdate Text画面。左の切り替えボタンに続く固定値欄に0が入っている。" />
+    <figcaption>固定値モード <code>0</code></figcaption>
+  </figure>
+  <figure>
+    <img src="/images/counter-text-formula-mode.png" width="720" height="230" alt="同じTextのUpdate Text画面。切り替えボタンが強調表示され、式欄にString($state.count)が入っている。" />
+    <figcaption>式モード <code>String($state.count)</code></figcaption>
+  </figure>
+</div>
+
+1. Counterの表示用Textを右クリックし、`Modify` を選びます。
+2. 固定値から式に切り替えるには、入力欄の左にある `Use formula` を押します。式欄をクリックして `String($state.count)` を入力し、式エディターを閉じて `Update` を押します。
+3. 固定値に戻すには、同じTextの編集画面で、式欄の左にある `Use literal value` を押します。空になった入力欄に表示したい値を入力し、`Update` を押します。
+
+**どちらの方向でも、切り替えた時点で編集中の入力内容がクリアされます。** 元のモードに切り替え直しても以前の入力は復元されないため、再利用したい値や式は切り替える前に控えてください。
+
 ## 式の書き方
 
 式は値を返すTypeScript式です。演算、条件演算子、配列・Objectの生成、テンプレート文字列、参照値の呼び出しなどを使用できます。
@@ -50,12 +71,16 @@ $state.items.filter((item) => item.active).length
 | `$param` | Style Parameter | Styleの適用先で解決されたStyle Parameter |
 | `$local` | Style内のVariable | Styleのルール・条件などから参照するローカルVariable |
 | `$resource` / `$storage` | 外部データ機能 | Action / Codeの文脈やAppのImport設定などに依存 |
+| `$asset` | Projectに同梱したファイル | AppがImportしたFile AssetのURLやテキスト内容を取得 |
+| `$httpServer` | ローカルHTTPサーバ | 対応するデスクトップ実行環境でActionまたはAsync Functionから利用 |
 | `$event` | UIイベント | イベントActionでイベント値を参照 |
 | `$transition` | App遷移 | 対応するActionで、Import済みAppへの遷移を要求 |
 | `$system` | Runtimeの操作 | Ref取得など。利用できるメソッドは場所により異なる |
 | `$log` / `$effect` | ログ / Effectの中断通知 | 利用可能な処理や型は置き場所・実行文脈に依存 |
 
 Loop内ではItemとIndexのVariable、PromiseのThenでは解決値が `$var` に追加されます。RetentionのVariableは宣言後の要素へ順に見えるようになります。見える名前はStudioの式エディターで確認してください。
+
+ファイル、SQLite、Storageなどのメソッドは[スクリプトAPIの索引](/reference/script-apis/)から調べられます。
 
 AppのTransitionsでImportした別Appへは、対応するActionコードから`$transition.<appAccessor>(launchArguments)`を呼び出します。App Idが`settings`ならAccessorは`settings`、`user-profile`なら`userProfile`です。たとえば`$transition.settings({ userId: $state.userId })`です。別経路としてFunction ProcedureやRetentionにはTransition Elementを配置できます。NamespaceとElementは混同しないでください。
 

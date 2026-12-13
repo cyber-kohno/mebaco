@@ -72,6 +72,8 @@ Project
 
 4. 「作成（Create）」を押します。
 
+![Create State画面。Idはcount、Value Typeはnumber、InitialはSet Valueで固定値0を入力している](/images/first-project-create-state.png)
+
 `Initial` は `Value Type` を選んでから設定してください。型を変更すると初期値の設定がリセットされます。今回は式モードに切り替えず、数値の入力欄に `0` を入れます。
 
 :::note[どちらのStoreに置く？]
@@ -95,6 +97,8 @@ String($state.count)
 ```
 
 6. 小さな式エディターの閉じるボタンを押し、`Create Text` に戻って「作成（Create）」を押します。
+
+![Create Textから開いた式エディター。TypeScript Expression欄にString($state.count)が入力されている](/images/first-project-text-formula.png)
 
 `$state.count` は現在のStateを読む記述です。Textの式は文字列を返すので、number型の値を `String(...)` で文字列に変換します。式全体を引用符で囲んだり、`return` を付けたりする必要はありません。
 
@@ -120,6 +124,8 @@ $state.count += 1;
 ```
 
 7. 「作成（Create）」を押してTagを確定します。
+
+![Create TagのAttributeタブ。イベント名clickのTypeScript Action欄に$state.count += 1;が入力されている](/images/first-project-click-action.png)
 
 Actionはイベントが起きたときに実行する処理です。このコードは「countの現在値に1を足して書き戻す」という意味です。ボタンの子にAction要素を追加するのではなく、Tagのイベント欄にコードを書きます。
 

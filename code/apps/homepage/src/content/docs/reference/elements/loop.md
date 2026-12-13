@@ -1,5 +1,5 @@
 ---
-title: Loop（表示）
+title: Loop
 description: Countまたは配列に応じて表示内容を繰り返す要素。
 ---
 
@@ -7,15 +7,15 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-`loop` はCount回または配列の各要素について内容を繰り返し表示します。Function Procedureの処理フローで使う制御ループではありません。
+Loopは、一覧の項目数に合わせて同じ表示の形を繰り返すときに使います。例えば、検索に一致した果物を1件につき1行表示すると、検索結果が増減しても行数が自動で合います。件数だけを指定して繰り返す場合にはCountを使えます。
 
 ## 配置場所と操作
 
-Contentを追加できる場所に作成します。ModifyでModeをCountまたはFor Eachに変更し、任意のRetentionに繰り返す表示要素を追加します。Loopは無効化できます。
+表示先を右クリックして `Add directive → Loop` を選びます。配列を一覧にする場合は `For Each` を選び、`Collection` に配列を返す式を入れます。Loopの下に、1件分のTagやTextを追加します。
 
 ## 子要素
 
-Loopは要素ツリー上に直接の子を持たず、任意のRetentionが表示内容を保持します。各反復でRetentionが評価・表示されます。
+1件分のTagやTextはLoopの子として置けます。Loopで `Use retention` を使った場合は、そのLoopのElementsに表示要素を置きます。
 
 ## 設定項目
 
@@ -38,19 +38,14 @@ Count式は0以上の有限整数である必要があります。For Each式は
 
 ## 最小例
 
-Count式:
+入力に一致した果物の配列をRetentionのVariable `matches` に用意します。Loopの `Mode` を `For Each`、`Collection` の式を `$var.matches`、`Item Variable` を `fruit`、`Index Variable` を `index` にします。
 
-```ts
-$state.pageCount
-```
+![StudioのUpdate Loop画面。For Eachで$var.matchesを繰り返し、1件をfruitとして扱う設定](/images/searchable-list-loop.png)
 
-またはFor Each式:
+一覧の `ul` の下にLoopを置き、Loopの下に1件分の `li` を置きます。その子のTextで `$var.fruit` を読むと、「りんご」で検索した結果の「りんご」「青りんご」が1行ずつ表示されます。[検索付き一覧の手順とPreview](/recipes/searchable-list/)
 
-```ts
-$state.todos
-```
+![一覧の開発ツリー。ulの子にFor EachのLoopがあり、その下に1件分のliと、$var.fruitを表示するTextがある。](/images/control-elements-loop-tree.png)
 
-For EachではItem Variableを `todo` とし、Retention内から `todo.title` などを参照します。
 
 ## 制約と注意点
 

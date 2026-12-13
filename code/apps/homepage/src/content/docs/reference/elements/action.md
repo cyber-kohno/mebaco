@@ -7,11 +7,15 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-Action（kind: `action`）は、値を返す式ではなく、処理を記述するコード欄です。イベントに応答してStateを更新するほか、Function ProcedureやRetentionなどで実行されます。
+Actionは、クリックや入力をきっかけに値を更新したり、処理の途中でログを残したりするときに使います。例えば、Counterのボタンに「回数を1増やす」処理を設定できます。Function Procedureでは、複数の処理を順に組み立てる中の一手順としてActionを置けます。
 
 ## 配置場所と操作
 
-Tagのイベント設定、Retention、Function Procedureなど、Actionを置ける位置から追加します。既存Actionは右クリックの `Modify` / `Delete` で編集します。Retentionでは `Add statement → Action` を選びます。
+Tagに操作を設定する場合は、Tagを右クリックして `Modify` を選び、`Attribute` タブの `Add Event` を使います。イベント名を入力し、`TypeScript Action` にそのときの処理を書きます。
+
+RetentionやFunctionの `Procedure` では、右クリックして `Add statement → Action` を選びます。例えば画面を開く手順の前にActionを置き、`$log.info('設定を開く');` で操作を記録できます。[Runtimeログを確認する手順](/guides/debug/#runtimeログを確認する)
+
+![StudioのCreate Action画面。設定を開く操作を記録するコードを入力している](/images/values-actions-action.png)
 
 ## 子要素
 
@@ -36,11 +40,15 @@ TagイベントのActionは非同期処理として実行され、Stateの書き
 
 ## 最小例
 
-buttonのclickイベントにActionを設定し、number型のState `count` を増やします。
+Counterの `button` にイベント名 `click` を追加し、次のコードを `TypeScript Action` に指定します。`count` を表示するTextは、ボタンを押すたびに増えた値を表示します。
 
 ```ts
 $state.count += 1;
 ```
+
+![StudioのTagのAttributeタブ。clickイベントのTypeScript Actionでcountを1増やしている](/images/first-project-click-action.png)
+
+[Stateを作ってボタンで更新する通し手順](/guides/state-and-actions/)
 
 ## 制約と注意点
 
@@ -52,6 +60,7 @@ $state.count += 1;
 
 ## 関連項目
 
+- [ツリー要素の無効化](/reference/disable-elements/)
 - [State](/reference/elements/state/)
 - [Function](/reference/elements/function/)
 - [Retention](/reference/elements/retention/)

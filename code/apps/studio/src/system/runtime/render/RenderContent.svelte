@@ -40,8 +40,9 @@
   })
   const children = $derived(contentNodes ?? ContentHost.getContentChildren(hostNode))
   $effect(() => {
-    setActionError(result.errorNodeId ?? hostNode.id, result.error)
-    return () => setActionError(hostNode.id, null)
+    const errorNodeId = result.errorNodeId ?? hostNode.id
+    setActionError(errorNodeId, result.error)
+    return () => setActionError(errorNodeId, null)
   })
 </script>
 

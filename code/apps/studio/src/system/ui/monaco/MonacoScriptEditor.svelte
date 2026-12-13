@@ -122,17 +122,22 @@ import { appSettingsStore } from '@system/application/settings'
     const userSource = userModel.getValue()
     const expressionIsBlank = mode === 'expression' && userSource.trim().length === 0
 
-    const service = await MonacoFactory.getTypeScriptService(monaco, analysisModel.uri) as {
-      getSyntacticDiagnostics(uri: string): Promise<unknown[]>
-      getSemanticDiagnostics(uri: string): Promise<unknown[]>
-      getSuggestionDiagnostics(uri: string): Promise<unknown[]>
-    }
-
     const uri = analysisModel.uri.toString()
-    const diagnostics = [
-      ...await service.getSyntacticDiagnostics(uri),
-      ...await service.getSemanticDiagnostics(uri),
-    ]
+    let diagnostics: unknown[]
+    try {
+      const service = await MonacoFactory.getTypeScriptService(monaco, analysisModel.uri) as {
+        getSyntacticDiagnostics(uri: string): Promise<unknown[]>
+        getSemanticDiagnostics(uri: string): Promise<unknown[]>
+      }
+      if (destroyed) return
+      const syntax = await service.getSyntacticDiagnostics(uri)
+      if (destroyed) return
+      diagnostics = [...syntax, ...await service.getSemanticDiagnostics(uri)]
+    } catch (error) {
+      if (destroyed) return
+      throw error
+    }
+    if (destroyed) return
 
     const markers = MonacoDiagnostics.createMarkers(
       monaco,

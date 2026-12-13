@@ -1,17 +1,19 @@
 ---
 title: Effects
-description: Stateや式の依存変化に応答するEffectをまとめる一覧。
+description: 画面が開いたときや、値が変わったときに自動で行う処理を登録する場所。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-`effects`はStoreに属するEffect定義のフォルダーです。Effectは依存式の変化に応じてActionを実行する副作用の仕組みです。
+Effectsは、値の変化や画面が開くことをきっかけに、自動実行したい処理を登録する一覧です。例えば検索画面では、カテゴリが切り替わるたびに検索欄を空にするEffectを、検索語を持つAppのStoreに置きます。
 
 ## 配置場所と操作
 
-AppまたはComponentのStore配下にあります。Add effectからEffectを追加します。
+Appの `Store` またはComponentの `Local store` で `Effects` を右クリックし、`Add effect` を選びます。追加したEffectごとに、何を監視するかと、何を実行するかを設定します。
+
+![StudioのAppのStoreでEffectsを右クリックし、Add effectを選んでいる](/images/values-actions-effects-menu.png)
 
 ## 子要素
 
@@ -31,7 +33,7 @@ Runtime Effect RunnerはEffectを監視し、初回mount時にActionを実行し
 
 ## 最小例
 
-Effectを追加し、Dependenciesへ`$state.query`を指定します。Actionで検索結果を更新する非同期処理を実行します。
+検索画面の `Store / Effects` に、カテゴリが変わったら検索欄を空にするEffectを1件追加します。Dependenciesを `$state.category` にすると、入力欄を編集して `query` が変わっても、カテゴリが同じ間はリセットされません。[DependenciesとActionの設定画面](/reference/elements/effect/#最小例)
 
 ## 制約と注意点
 

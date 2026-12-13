@@ -7,11 +7,11 @@ import ElementReferenceEvidence from '../../../../components/ElementReferenceEvi
 
 ## 概要
 
-`transition`は現在のAppから別Appへ移動する処理要素です。遷移先Appと、そのAppのLaunch ArgumentsへのBindingを持ちます。
+Transitionは、処理の流れの中で、今のAppから別のAppを開くために使います。例えばHomeからSettingsを開き、起動引数で最初に表示する設定の項目を指定できます。
 
 ## 配置場所と操作
 
-RetentionやFunction Procedureの`Add statement`から追加し、ModifyでAppとArgumentsを設定します。TagイベントのActionコードにTransition Elementを子として置く仕組みではありません。イベントActionからは別の`$transition` Namespaceを呼び出せます。
+まず、遷移元のAppで `Import / Transitions` を右クリックして `Modify` を選び、遷移先のAppを登録します。次にFunctionの `Procedure` またはRetentionを右クリックし、`Add statement → Transition` を選びます。作成画面の `App` に遷移先を選び、起動引数があれば `Arguments` で値を指定します。
 
 ## 子要素
 
@@ -34,13 +34,13 @@ RetentionやFunction Procedureの`Add statement`から追加し、ModifyでApp�
 
 ## 最小例
 
-Settings AppをTransitionsへImportします。手続きで遷移する場合はRetentionまたはFunction Procedureの`Add statement → Transition`から追加し、SettingsとArgumentsを設定します。ボタンイベントから遷移する場合は、Transition ElementではなくActionコードから次のように呼び出します。
+Settingsに文字列の起動引数 `section` を作り、Mainに式 `'表示セクション: ' + $launch.section` のTextを置きます。Homeの `Import / Transitions` にSettingsを登録したら、HomeにFunction `openSettings` を作り、ImplementationのModeを `Procedure` にします。そのProcedureにTransitionを追加し、`App` に `settings`、`Arguments` の `section` に固定値 `search` を指定します。
 
-```ts
-$transition.settings({ userId: $state.userId })
-```
+![StudioのCreate Transition画面。Appにsettingsを選び、起動引数sectionに固定値searchを指定している](/images/values-actions-transition.png)
 
-ここで`settings`は遷移先AppのIdをcamelCaseにしたAccessor、`userId`はそのAppのLaunch Argument Idです。
+Homeの「設定を開く」ボタンの `click` Actionから `$fn.openSettings();` を実行すると、Settingsが開き、「表示セクション: search」と表示されます。
+
+イベントActionから直接開く場合は、同じ引数を `$transition.settings({ section: 'search' });` で指定できます。[ボタンから別Appを開く手順](/guides/app-transitions/)
 
 ## 制約と注意点
 

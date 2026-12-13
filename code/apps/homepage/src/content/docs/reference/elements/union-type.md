@@ -1,55 +1,50 @@
 ---
 title: Union Type
-description: 固定候補または複数Object形状をまとめる名前付き型。
+description: 注文状態など、値として選べる候補を名前付きの型にまとめる方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Union Type（kind: `union-type`）は複数の候補を1つの型名で表します。候補をstring / numberの値から選ぶLiteral Unionと、Object Typeから選ぶObject Unionがあります。
+Union Typeは、取り得る値がいくつかに決まっているときに使います。例えば注文状態が「下書き」と「確定済み」の2つなら、型に `draft` と `confirmed` を登録して、Stateや引数で同じ候補を使えます。値そのものを候補にする場合はLiteral Union、既存のObject Typeのうちどれかを受け取る場合はObject Unionを選びます。
 
 ## 配置場所と操作
 
-通常は `Common / Declares / Types` または `App / Declares / Types` に置き、Typesを右クリックして `Add union` を選びます。Retentionなどローカルな宣言位置からも追加できます。右クリックの `Modify` で更新します。
-
-## 子要素
-
-子要素はありません。IdとUnion定義は編集欄で設定します。
+[`Types` の追加メニュー](/reference/types/#types)で `Add union` を選びます。既存の定義は、右クリックして `Modify` で編集します。
 
 ## 設定項目
 
 | 項目 | 内容 |
 | --- | --- |
-| Id | 大文字始まりの型名。1〜32文字で、同じ見える範囲に重複できません |
-| Definition | Literal UnionまたはObject Unionを選ぶ |
+| Id | 型の名前。[名前と参照範囲のルール](/reference/types/#定義場所と選べる範囲) |
+| Union Type | `Literal` または `Object` を選ぶ |
 | Literal Union | stringまたはnumberの値候補を1つ以上設定 |
 | Object Union | 既存のObject Typeを1つ以上選択 |
 
 各候補は重複できません。空の候補一覧や、現在のスコープにないObject Typeは無効です。
 
-## 参照とスコープ
+<span id="最小例"></span>
 
-型名の候補はCommon、所属App、囲むローカル宣言から決まります。別AppだけにあるUnion Typeは候補に入りません。Value TypeのNamed Typeとして指定し、式ではそのUnion Typeの値を扱います。
+## Literal Union
 
-## 実行時の動作
+Typesを右クリックして `Add union` を選び、Idを `OrderStatus` にします。`Union Type` を `Literal`、`Value Type` を `string` にします。`Literals` で `draft` と `confirmed` を一件ずつ入力し、`Add Literal` で登録します。
 
-Union Typeは型の定義であり、候補値やObjectを自動生成するUIではありません。Literal Unionを使う値の生成はState、Props、Variableなど各入力欄で行います。Object Unionは、選んだObject Typeのどれかに適合する構造を表します。
+![StudioのCreate Union Type画面。OrderStatusの文字列候補にdraftとconfirmedを登録している](/images/type-definitions-union.png)
 
-## 最小例
+Stateの `Value Type` で `Union` を選ぶと `OrderStatus` を指定できます。最初の候補を初期値に使う場合は `Type default` を選びます。[型の既定値](/reference/types/#type-default) · [Stateの設定項目](/reference/elements/state/#設定項目)
 
-DefinitionをLiteral Unionにし、string候補 `draft` と `published` を登録します。Value TypeでこのUnionを選びます。
+## Object Union
 
-```ts
-const status = 'draft'
-```
+異なる形のデータを同じStateやPropsで受け取る場合は、`Union Type` を `Object` にし、`Objects` に既存のObject Typeを追加します。たとえば `ViewerProfile` に `UserProfile` と `TeamProfile` を登録すると、個人かチームのどちらかのプロフィールを受け取る型として共有できます。
+
+![Create Union Type画面。ViewerProfileのUnion TypeをObjectにし、ObjectsにUserProfileとTeamProfileを選んでいる。](/images/reference-type-object-union.png)
 
 ## 制約と注意点
 
 - Literal Unionはstringまたはnumberです。boolean候補を登録する形式ではありません。
 - Object Unionの候補はObject Typeです。インラインObjectを直接候補として登録するものではありません。
 - Union Typeを変更しても、利用箇所の保存値が常に自動で新しい候補へ変換される保証はありません。
-- 型宣言による検査と各要素のRuntime検査は分けて確認してください。
 - 参照されているUnion Typeは通常の削除メニューが出ない場合があります。
 
 ## 関連項目

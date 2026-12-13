@@ -1,13 +1,13 @@
 ---
 title: Variable
-description: RetentionやFunction内で値を保持するconst / let宣言。
+description: RetentionやFunctionの中で、途中の計算結果に名前を付けて使う方法。
 ---
 
 import ElementReferenceEvidence from '../../../../components/ElementReferenceEvidence.astro';
 
 ## 概要
 
-Variable（kind: `variable`）は、RetentionやFunctionなどの逐次処理範囲で使う名前付きの値です。`const`と`let`を選び、式・Action・後続の子要素から `$var.<Id>` で参照します。
+Variableは、表示の準備や処理の途中で得た結果に名前を付けるために使います。例えば、検索欄へ入力された文字はStateに持ち、前後の空白を除いた検索語をVariableにすると、検索条件の表示や絞り込みで同じ式を使い回せます。
 
 ## 配置場所と操作
 
@@ -42,13 +42,15 @@ Retentionは表示領域を準備するたびVariable式を評価します。描
 
 ## 最小例
 
-Retentionへconst Variableを追加し、Id `captionText`、Initialに次の式を設定します。
+検索欄の入力を文字列のState `query` に反映する画面で、`Main / Retention` を右クリックして `Add declare → Variable` を選びます。Idを `normalizedQuery` にし、`Mutable` と `Specify Value Type` はオフのまま、`Initial` に次の式を入れます。
 
 ```ts
-$props.title + 'の内容'
+$state.query.trim()
 ```
 
-後続するTextやProps割当てから `$var.captionText` を参照します。
+![StudioのCreate Variable画面。normalizedQueryのInitialに$state.query.trim()を設定している](/images/values-actions-variable.png)
+
+MainのTextに `'検索条件: ' + $var.normalizedQuery` を設定します。前後に空白を付けて「ノート」と入力しても、表示は「検索条件: ノート」になります。[検索欄とStateをつなぐ手順](/recipes/searchable-list/)
 
 ## 制約と注意点
 

@@ -8,7 +8,7 @@ Mebacoの編集対象は、App、Component、UI、データ、振る舞い、Sty
 ## 中心となる概念
 
 - [Projectの構造](/concepts/project-model/) — Project、App、Entry、Componentのつながり
-- [ComponentとRetention](/concepts/component/) — 再利用する部品と、その内部の宣言・表示内容
+- [ComponentとRetention](/concepts/component/) — Elementsで画面を組み立て、Retentionで表示に使う値や処理を準備する
 - [式とスコープ](/concepts/expressions-and-scope/) — 式から参照できる値と名前の見える範囲
 
 ## 概念ページの方針

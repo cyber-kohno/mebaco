@@ -25,7 +25,7 @@ return await $httpServer.start(4310, {
 | --- | --- |
 | `port` | 第1引数。必須で、1〜65535の整数。 |
 | `routes` | メソッド、パス、ハンドラー関数を持つルートの配列。パスには `/items/:id` のようにパラメーターを指定できます。 |
-| `staticSource` | AppにImport済みのDirectory Resourceを `resourceId`、Folder Assetを `assetId` で指定します。どちらか一方を選び、`path` に配信する相対フォルダを指定します。`.` は選んだフォルダのルートです。 |
+| `staticSource` | AppにImport済みのDirectory Resourceを `resourceId`、[Folder Asset](/reference/elements/assets/#folder-assetをローカルhttpサーバで使う)を `assetId` で指定します。どちらか一方を選び、`path` に配信する相対フォルダを指定します。`.` は選んだフォルダのルートです。 |
 | `hostLabel` | URLに名前を付けます。`.localhost` はMebacoが付けます。1〜63文字で、小文字ASCII、数字、内側のハイフンを使えます。`xn--` で始まる名前はエラーになります。省略時のURLは `http://127.0.0.1:<port>/` です。 |
 | `auth` | `required` または `none`。既定は `none` です。`required` はAPIと静的ファイルの両方にBearerトークンを要求します。 |
 | `cors.allowedOrigins` | 別オリジンから直接呼ぶ場合に、呼び出し元のオリジンを列挙します。`['*']` で全オリジンを許可できます。省略時は別オリジンへの許可を返しません。 |
