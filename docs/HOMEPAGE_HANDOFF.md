@@ -51,6 +51,14 @@ npm --prefix code/apps/studio run capture:docs -- style
 | `reuse-components` | [Componentを再利用する](../code/apps/homepage/src/content/docs/guides/reuse-components.md) | `reuse-panel-tree.png`、`reuse-panel-preview.png` |
 | `style` | [Styleを適用する](../code/apps/homepage/src/content/docs/guides/style-app.md) | `style-properties.png`、`style-tag-preview.png` |
 
+トップページの機能紹介で使う次の画像は、`npm --prefix code/apps/studio run capture:docs -- <撮影対象>` で `code/apps/homepage/public/images/` に1枚ずつ出力します。
+
+| 撮影対象 | 公開用PNG | 撮影内容 |
+| --- | --- | --- |
+| `home-action-completion` | `home-action-completion.png` | ボタンのclickイベントでStateの `count` を補完するエディター |
+| `home-style-formula` | `home-style-formula.png` | `background-color` の値を式で指定したStyleのProperties |
+| `home-mcp-edit` | `home-mcp-result-tree.png` | 撮影用のMCP通信でStudioの編集処理を呼び出し、「変換結果」を追加した開発ツリー |
+
 ブラウザーが起動できないときは、Edgeまたは指定したブラウザーが実行環境にあることと、環境が子プロセスとローカルのViteサーバーを許可していることを確認します。元のWindows環境ではCodexの通常の隔離実行でEdgeが起動できず、撮影コマンドを隔離の外で実行して確認しました。初回はViteの依存関係準備が終わるまで時間がかかることがあります。
 
 ## 新しい画面を撮る手順

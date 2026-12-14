@@ -25,8 +25,10 @@ const scenes = new Map([
   ['build-ui', () => captureFirstProject('build-ui')],
   ['project-structure', () => captureFirstProject('project-structure')],
   ['expressions-and-scope', () => captureFirstProject('expressions-and-scope')],
+  ['home-action-completion', () => captureFirstProject('home-action-completion')],
   ['properties-editor', capturePropertiesEditor],
   ['mcp', captureMcpGuide],
+  ['home-mcp-edit', () => captureMcpGuide({ editExample: true })],
   ['distribute', captureDistributionGuide],
   ['distribute-revision', () => captureDistributionGuide({ revisionImages: true })],
   ['transfer', captureTransferGuide],
@@ -34,6 +36,7 @@ const scenes = new Map([
   ['reuse-slot-content', () => captureReuseComponentsGuide({ callerSlots: true })],
   ['style', captureStyleGuide],
   ['style-parameters', () => captureStyleGuide({ parameters: true })],
+  ['home-style-formula', () => captureStyleGuide({ parameters: true, homepage: true })],
   ['resources-storage', captureResourcesStorageGuide],
   ['debug-resource', () => captureResourcesStorageGuide({ recovery: true })],
   ['searchable-list', captureSearchableListRecipe],
@@ -142,6 +145,21 @@ async function captureFirstProject(variant = 'first-project') {
     await tag.getByRole('button', { name: 'Add Event', exact: true }).click()
     await tag.locator('.attribute-row .suggest-input input').fill('click')
     await tag.getByText('TypeScript Action', { exact: true }).click()
+    if (variant === 'home-action-completion') {
+      await enterCode(tag, '$state.co', '$state.co')
+      await page.keyboard.press('Control+Space')
+      const suggestions = page.locator('.mebaco-monaco-overflow-layer .suggest-widget.visible')
+      await suggestions.getByText('count', { exact: true }).waitFor()
+      const image = await captureArea(page, [
+        tag.locator('.dialog-tabs'), tag.getByText('TypeScript Action', { exact: true }),
+        tag.locator('.monaco-editor .view-line').first(), suggestions,
+      ], { horizontal: 18, vertical: 10 })
+      assert.deepEqual(errors, [], 'Studio raised an error during event completion capture.')
+      await writeScreenshots(new URL('../../homepage/public/images/', import.meta.url), [
+        ['home-action-completion.png', image],
+      ])
+      return
+    }
     await enterCode(tag, '$state.count += 1;', /\$state\.count\s*\+=\s*1;/)
     const actionImage = await tag.screenshot({ animations: 'disabled' })
     await create(tag)

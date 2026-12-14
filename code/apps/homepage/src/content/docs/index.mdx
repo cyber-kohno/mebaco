@@ -3,8 +3,12 @@ title: Mebacoとは
 description: Mebacoは、画面の組み立てからTypeScriptによる実装、プレビュー、Windows実行ファイルの出力までを一つの環境で行える、無料のローカルアプリ開発ツールです。
 template: splash
 hero:
-  title: アプリの開発からWindows実行ファイルの出力まで
-  tagline: 画面を組み立て、内蔵のTypeScriptエディタで処理を書き、プレビューで動作を確認。Windows向けの実行ファイルに書き出すまで、ひとつのアプリで完結します。
+  title: 画面をツリーで組み立て、TypeScriptで動かす
+  tagline: >-
+    Mebacoは、日々の作業に合わせたローカルアプリを作れる開発環境です。
+    画面をツリーで組み立て、表示やボタンの動きを書き、その場でプレビューできます。
+    ファイルを読み書きするツールや、ローカルHTTPサーバーを備えたアプリも作れます。
+    MCPでAIエージェントと開発を進め、できあがったアプリはWindowsの実行ファイル（<code>.exe</code>）として配布できます。
   image:
     html: |
       <div class="hero-screenshots">
@@ -28,91 +32,152 @@ hero:
 
 <section class="home-section">
 
-## 開発から実行ファイル出力までの流れ
+## Mebacoでアプリを作る
 
-<ol class="home-exe-demo" role="list">
-  <li>
-    <div>
-      <h3>1. 画面を組み立てる</h3>
-      <p>入力欄やボタンなどの要素を開発ツリーに並べ、画面の構成と扱うデータを設定します。</p>
+<div class="home-features">
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>ツリーで画面を組み立てる</h3>
+      <p>入力欄やボタンを開発ツリーに並べて、画面を組み立てます。<br />
+        見出し、入力欄、結果欄のまとまりが、ツリーの親子関係として見えます。<br />
+        要素を選ぶと、その場所の表示や設定を確認できます。<br />
+        繰り返し使うまとまりは、Componentにして別の画面にも配置できます。</p>
     </div>
-    <a href="/images/home-exe-development-tree.jpg">
-      <img src="/images/home-exe-development-tree.jpg" width="1282" height="832" loading="lazy" alt="変換ツールの開発ツリーに、入力と出力のデータ、画面の要素、変換ボタンが並んでいる" />
-    </a>
-  </li>
-  <li>
-    <div>
-      <h3>2. アプリの処理を記述する</h3>
-      <p>ボタンのクリックなどのイベントに応じて実行する処理を、TypeScriptで記述できます。</p>
-    </div>
-    <a href="/images/home-exe-click-action.jpg">
-      <img src="/images/home-exe-click-action.jpg" width="1282" height="832" loading="lazy" alt="変換ツールのボタンで、クリック時に実行するTypeScriptを編集している" />
-    </a>
-  </li>
-  <li>
-    <div>
-      <h3>3. プレビューで動作を確認する</h3>
-      <p>開発画面からプレビューを開き、入力やボタン操作を試して動作を確認します。</p>
-    </div>
-    <a href="/images/home-exe-preview-workspace.jpg">
-      <img src="/images/home-exe-preview-workspace.jpg" width="1282" height="832" loading="lazy" alt="開発ツリーの手前に変換ツールのプレビューが開き、右欄に処理結果が表示されている" />
-    </a>
-  </li>
-  <li>
-    <div>
-      <h3>4. 実行ファイルに書き出す</h3>
-      <p>動作を確認したアプリを、開発環境からWindows向けの実行ファイルに書き出します。</p>
-    </div>
-    <a href="/images/home-exe-studio-export.jpg">
-      <img src="/images/home-exe-studio-export.jpg" width="1282" height="832" loading="lazy" alt="開発画面でWindows実行ファイルの出力が完了した状態" />
-    </a>
-  </li>
-  <li>
-    <div>
-      <h3>5. 出力したファイルから起動する</h3>
-      <p>書き出したファイルをWindowsで開くと、アプリが単体で起動します。</p>
-    </div>
-    <a href="/images/home-exe-standalone.jpg">
-      <img src="/images/home-exe-standalone.jpg" width="1102" height="792" loading="lazy" alt="書き出した実行ファイルから、変換ツールが単独のウィンドウで起動している" />
-    </a>
-  </li>
-</ol>
-
-[Windows実行ファイルの出力手順](/guides/distribute/#windows実行ファイルを出力する)
-
-</section>
-
-<section class="home-section">
-
-## アプリに組み込める機能
-
-TypeScriptの処理から、Mebacoが用意するAPIを呼び出せます。
-
-<div class="home-grid">
-  <article class="home-card">
-    <h3>ファイルを読み書きする</h3>
-    <p>テキストファイルからデータを読み込み、処理した結果を書き出せます。</p>
-    <p><a href="/guides/resources-storage/">ファイルを扱う手順</a></p>
+    <figure class="home-feature-media">
+      <a href="/images/home-exe-development-tree.jpg">
+        <img src="/images/home-exe-development-tree.jpg" width="1282" height="832" loading="lazy" alt="変換ツールの開発ツリー。入力欄と結果欄の要素、変換ボタンが画面の構造に沿って並んでいる" />
+      </a>
+    </figure>
   </article>
-  <article class="home-card">
-    <h3>SQLiteでデータを扱う</h3>
-    <p>SQLiteデータベースに保存したデータを検索し、アプリから更新できます。</p>
-    <p><a href="/reference/elements/resources/#sqlite-resource">SQLiteの使い方</a></p>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>変数を、使う場所の近くに置く</h3>
+      <p>注文欄の小計のように、その部分で使う値は画面の枝に沿って定義できます。<br />
+        ひとつの小計を、金額の表示と送料無料の判定で使い回せます。<br />
+        アプリ全体で共有するStateや、Componentの中だけで使うStateも、それぞれの範囲に置けます。<br />
+        ツリーをたどると、どこで値を用意し、どの表示から使っているかが分かります。</p>
+    </div>
+    <figure class="home-feature-media">
+      <a href="/images/order-summary-after-retention.png">
+        <img src="/images/order-summary-after-retention.png" width="608" height="404" loading="lazy" alt="注文欄のツリー。Retentionに小計の変数があり、隣のElementsに金額表示と条件分岐がある" />
+      </a>
+    </figure>
   </article>
-  <article class="home-card">
-    <h3>ローカルHTTPサーバを起動する</h3>
-    <p>アプリにHTTPの窓口を設け、同じPC上の別のツールから処理を呼び出せます。</p>
-    <p><a href="/reference/http-server/">HTTPサーバの使い方</a></p>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>タグのイベントを、型補完つきのTypeScriptで書く</h3>
+      <p>ボタンのクリックや入力欄の変更に応じて動く処理を、TypeScriptで書けます。<br />
+        タグを選ぶと、その操作で何が起きるかを同じ場所で確認できます。<br />
+        Studioが、編集中の位置から参照できるStateやPropsの型情報をエディターに渡します。<br />
+        補完候補を見ながらコードを書き、名前や型の間違いは診断で確認できます。</p>
+    </div>
+    <figure class="home-feature-media">
+      <a href="/images/home-action-completion.png">
+        <img src="/images/home-action-completion.png" width="702" height="286" loading="lazy" alt="ボタンのclickイベントを編集中のStudio。TypeScript Actionのエディターで、Stateのcountが補完候補に出ている" />
+      </a>
+    </figure>
+  </article>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>CSSの値を式で決める</h3>
+      <p>背景色や余白など、CSSのプロパティ値に式を書けます。<br />
+        たとえば、Styleが受け取った色を <code>background-color</code> の値に使えます。<br />
+        同じStyleを使い回しながら、「保存する」は青、「公開する」は緑にできます。<br />
+        画面の要素を見ながら、見た目がどの値で決まるかを追えます。</p>
+    </div>
+    <figure class="home-feature-media">
+      <a href="/images/home-style-formula.png">
+        <img src="/images/home-style-formula.png" width="1032" height="529" loading="lazy" alt="StyleのPropertiesで、background-colorの値に式 $param.surface を指定している" />
+      </a>
+      <a href="/images/style-color-parameter-preview.png">
+        <img src="/images/style-color-parameter-preview.png" width="560" height="230" loading="lazy" alt="同じStyleを使った青い「保存する」ボタンと緑の「公開する」ボタン" />
+      </a>
+    </figure>
+  </article>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>作りながら、その場で動かす</h3>
+      <p>開発中のアプリは、Studioの中でそのまま動かせます。<br />
+        入力欄に文字を入れたり、ボタンを押したりして、使い心地を試せます。<br />
+        変換ツールなら、入力した値がどんな結果になるかまで確認できます。<br />
+        気づいたところをツリーやコードで直し、もう一度動かして確かめられます。</p>
+    </div>
+    <figure class="home-feature-media">
+      <a href="/images/home-exe-preview-workspace.jpg">
+        <img src="/images/home-exe-preview-workspace.jpg" width="1282" height="832" loading="lazy" alt="Studioの開発ツリーの前に変換ツールのPreviewが開き、入力と変換後の結果が並んでいる" />
+      </a>
+    </figure>
+  </article>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>内蔵ターミナルから <code>.exe</code> を書き出す</h3>
+      <p>Studioの内蔵ターミナルから、Windows向けの実行ファイルを書き出せます。<br />
+        配布したいLauncherを選び、必要なAppや依存関係をBundleにまとめます。<br />
+        書き出した <code>.exe</code> は、配布先のWindowsで開いて起動できます。<br />
+        自分用の小さなツールも、同僚に渡して使ってもらうアプリも、同じ環境で作れます。</p>
+      <a href="/guides/distribute/#windows実行ファイルを出力する">Windows実行ファイルの出力手順</a>
+    </div>
+    <figure class="home-feature-media">
+      <a href="/images/home-exe-studio-export.jpg">
+        <img src="/images/home-exe-studio-export.jpg" width="1282" height="832" loading="lazy" alt="Studioのターミナルで、Windows実行ファイルの出力が完了している" />
+      </a>
+      <a class="home-feature-secondary" href="/images/home-exe-standalone.jpg">
+        <img src="/images/home-exe-standalone.jpg" width="1102" height="792" loading="lazy" alt="書き出した実行ファイルから、変換ツールが単独のウィンドウで開いている" />
+      </a>
+    </figure>
+  </article>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>ファイル操作やHTTPサーバーをアプリに組み込む</h3>
+      <p>TypeScriptから、Mebacoが用意するファイルやデータのAPIを呼び出せます。<br />
+        指定したファイルを読み込み、加工した結果を別のファイルに書き出せます。<br />
+        SQLiteに保存したデータを、画面から検索・更新するツールも作れます。<br />
+        ローカルHTTPサーバーを起動すれば、同じPC上のブラウザーや別のツールからも処理を呼び出せます。</p>
+      <div class="home-feature-links">
+        <a href="/guides/resources-storage/">ResourceとStorage</a>
+        <a href="/reference/http-server/">ローカルHTTPサーバー</a>
+      </div>
+    </div>
+    <figure class="home-feature-media">
+      <div class="home-api-flow" role="img" aria-label="MebacoアプリがローカルファイルとSQLiteを読み書きし、同じPC上のブラウザーや別ツールからHTTPで呼び出される構成">
+        <span>ファイル・SQLite</span>
+        <span class="home-api-arrow" aria-hidden="true">↔</span>
+        <strong>Mebacoアプリ</strong>
+        <span class="home-api-arrow" aria-hidden="true">↔</span>
+        <span>同じPC上の<br />ブラウザー・ツール</span>
+      </div>
+      <a href="/images/resource-text-preview.png">
+        <img src="/images/resource-text-preview.png" width="640" height="230" loading="lazy" alt="ローカルのテキストファイルを読み込み、営業時間のメッセージを表示するPreview" />
+      </a>
+    </figure>
+  </article>
+
+  <article class="home-feature">
+    <div class="home-feature-copy">
+      <h3>MCPで、AIエージェントとチャットしながら開発する</h3>
+      <p>MCP対応のAIクライアントから、Studioで開いているProjectを参照できます。<br />
+        「結果欄を追加したい」とチャットで伝えると、エージェントが今のツリーを確認して編集できます。<br />
+        どこに何が加わったかは、Studioの開発ツリーで自分でも確認できます。<br />
+        細かい調整はStudioで続け、アプリを動かしながら一緒に作り込めます。</p>
+      <a href="/mcp/">MCPの接続手順</a>
+    </div>
+    <figure class="home-feature-media">
+      <div class="home-chat-example">
+        <span>チャットでの依頼例</span>
+        <p>入力欄と変換ボタンの下に、変換結果を表示する欄を追加して。</p>
+      </div>
+      <a href="/images/home-mcp-result-tree.png">
+        <img src="/images/home-mcp-result-tree.png" width="1080" height="314" loading="lazy" alt="MCP経由の編集を反映したStudioのツリー。入力欄と変換ボタンの後に「変換結果」の要素が追加されている" />
+      </a>
+    </figure>
   </article>
 </div>
-
-</section>
-
-<section class="home-section">
-
-## AIツールと開発を進める
-
-MCPに対応したAIクライアントから、開発中のProjectの構造を調べたり、画面や処理を編集したりできます。[MCPの接続手順](/mcp/)
 
 </section>
 

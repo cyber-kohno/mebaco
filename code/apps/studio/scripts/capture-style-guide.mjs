@@ -12,7 +12,7 @@ const declarations = [
   ['border-radius', '8px'],
 ]
 
-export async function captureStyleGuide({ parameters = false } = {}) {
+export async function captureStyleGuide({ parameters = false, homepage = false } = {}) {
   const route = '/__docs-style'
   const server = await createStudioBrowserServer(route, '/tests/docs-browser/style.ts')
   let browser
@@ -61,7 +61,7 @@ export async function captureStyleGuide({ parameters = false } = {}) {
     const tag = await openTagStyle(page, row(ids.buttonId))
     await applyPrimaryButton(page, tag)
     await confirm(tag, '更新')
-    const parameterImages = parameters ? await setButtonColors(page, tree, row, ids) : []
+    const parameterImages = parameters ? await setButtonColors(page, tree, row, ids, homepage) : []
 
     await page.setViewportSize({ width: 850, height: 550 })
     const preview = await openCommandPreview(page)
@@ -76,7 +76,7 @@ export async function captureStyleGuide({ parameters = false } = {}) {
 
     const output = new URL('../../homepage/public/images/', import.meta.url)
     await mkdir(output, { recursive: true })
-    const screenshots = parameters ? [...parameterImages, ['style-color-parameter-preview.png', previewImage]] : [
+    const screenshots = homepage ? parameterImages : parameters ? [...parameterImages, ['style-color-parameter-preview.png', previewImage]] : [
       ['style-properties.png', propertiesImage],
       ['style-tag-preview.png', previewImage],
     ]
@@ -115,7 +115,7 @@ async function applyPrimaryButton(page, tag) {
     .getByRole('option', { name: /primary-button/ }).click()
 }
 
-async function setButtonColors(page, tree, row, ids) {
+async function setButtonColors(page, tree, row, ids, homepage) {
   const styleName = tree.locator('.style-name').filter({ hasText: /^primary-button$/ })
   const menu = page.getByRole('menu')
   await styleName.click({ button: 'right' })
@@ -147,6 +147,7 @@ async function setButtonColors(page, tree, row, ids) {
   await properties.getByRole('button', { name: 'background-color formula', exact: true })
     .and(page.locator('[data-formula-status="verified"]')).waitFor()
   await formula.getByRole('button', { name: 'Close background-color formula editor' }).click()
+  const formulaImage = homepage ? await captureEditorSection(page, style, properties.locator('.prop-table')) : null
   await confirm(style, '更新')
 
   const save = await openTagStyle(page, row(ids.buttonId))
@@ -158,6 +159,7 @@ async function setButtonColors(page, tree, row, ids) {
   const bindingImage = await captureEditorSection(page, publish, publish.locator('.parameter-list'))
   await confirm(publish, '更新')
 
+  if (formulaImage != null) return [['home-style-formula.png', formulaImage]]
   return [
     ['style-color-parameter-definition.png', definitionImage],
     ['style-color-parameter-binding.png', bindingImage],
