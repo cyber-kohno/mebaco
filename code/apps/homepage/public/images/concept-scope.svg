@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-labelledby="title desc">
+  <title id="title">ToDoボードのスコープ</title>
+  <desc id="desc">AppのStateはTodoBoardとTaskRowで使えます。TodoBoardのRetentionの変数はそのElementsから参照します。TaskRowにはPropsでtaskを渡します。</desc>
+  <rect x="1" y="1" width="758" height="348" rx="16" fill="#f5f8f7" stroke="#bacfc8"/>
+  <rect x="18" y="18" width="724" height="314" rx="12" fill="#e0eee8" stroke="#78a493"/>
+  <g font-family="system-ui, 'Yu Gothic', sans-serif" fill="#23483d" font-size="15">
+    <text x="36" y="46" font-size="19" font-weight="700">App: team-todo</text>
+    <rect x="36" y="65" width="688" height="45" rx="8" fill="#fff" stroke="#78a493"/>
+    <text x="52" y="93" font-weight="600">Store / States</text>
+    <text x="252" y="93">tasks · draft · filter</text>
+    <rect x="36" y="128" width="438" height="184" rx="10" fill="#e5edf7" stroke="#83a3c6"/>
+    <text x="52" y="155" fill="#294b70" font-size="18" font-weight="700">Component: TodoBoard</text>
+    <rect x="52" y="169" width="406" height="46" rx="7" fill="#fff" stroke="#83a3c6"/>
+    <text x="66" y="198" fill="#294b70">Retention / visibleTasks</text>
+    <rect x="52" y="252" width="406" height="43" rx="7" fill="#fff" stroke="#83a3c6"/>
+    <text x="66" y="279" fill="#294b70">Elements / Loop</text>
+    <path d="M255 215v32m-5-6 5 6 5-6" fill="none" stroke="#426c9b" stroke-width="2"/>
+    <rect x="492" y="128" width="232" height="184" rx="10" fill="#f6e9d8" stroke="#c4a071"/>
+    <text x="506" y="155" fill="#765322" font-size="17" font-weight="700">Component: TaskRow</text>
+    <rect x="506" y="169" width="204" height="46" rx="7" fill="#fff" stroke="#c4a071"/>
+    <text x="520" y="198" fill="#765322">Props / task</text>
+    <text x="520" y="278" fill="#765322">Elements</text>
+    <path d="M458 273h23V192h21m-6-5 6 5-6 5" fill="none" stroke="#946323" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+---
+title: ダウンロード
+description: Mebaco StudioとMCPのバージョン別ダウンロード一覧。
+---
+
+import { downloadReleases } from '../../../data/download-releases.mjs'
+
+Mebaco StudioとMCPの配布ファイルを、バージョンごとに確認できます。
+利用するStudioとMCPは、同じ行から選んでください。
+
+## リリース一覧
+
+<div class="download-table">
+  <table>
+    <thead>
+      <tr>
+        <th>Version</th>
+        <th>API Gen</th>
+        <th>Schema Gen</th>
+        <th>Bridge Gen</th>
+        <th>Studio</th>
+        <th>MCP</th>
+      </tr>
+    </thead>
+    <tbody>
+      {downloadReleases.map((release) => (
+        <tr>
+          <th scope="row">v{release.version}</th>
+          <td>{release.apiGen}</td>
+          <td>{release.schemaGen}</td>
+          <td>{release.bridgeProtocolGen}</td>
+          <td><a href={release.studioUrl}>Studio</a></td>
+          <td><a href={release.mcpUrl}>MCP</a></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+現在のダウンロードリンクは仮のURLです。配布先が決まり次第、実際のファイルへのリンクに差し替えます。
+
+## 世代番号について
+
+- **API Gen** は、アプリのAPI互換性を確認するための世代番号です。
+- **Schema Gen** は、Projectの保存形式の世代番号です。
+- **Bridge Gen** は、StudioとMCP間の通信プロトコルの世代番号です。接続には両者のBridge Genの一致が必要です。
+
+Studioの利用開始については[インストール](/start/install/)を、MCPの設定については[MCP・AI連携](/mcp/)を参照してください。

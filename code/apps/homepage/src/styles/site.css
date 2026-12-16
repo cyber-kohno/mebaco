@@ -11,6 +11,9 @@
   --sl-color-accent-high: #d7f1e5;
 }
 
+.download-table { overflow-x: auto; }
+.download-table table { width: 100%; }
+
 .hero .hero-html video {
   width: 100%;
   border: 1px solid var(--sl-color-gray-5);

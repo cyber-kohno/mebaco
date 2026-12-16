@@ -15,6 +15,10 @@ import { captureAppTransitionsGuide } from './capture-app-transitions-guide.mjs'
 import { captureObjectTypeStateGuide } from './capture-object-type-state-guide.mjs'
 import { captureBasicElementsReference } from './capture-basic-elements-reference.mjs'
 import { captureOrderSummaryRetention } from './capture-order-summary-retention.mjs'
+import { captureStudioNavigation } from './capture-studio-navigation.mjs'
+import { captureFirstProjectStages } from './capture-first-project-stages.mjs'
+import { captureBuildUi } from './capture-build-ui.mjs'
+import { captureTodoBoard } from './capture-todo-board.mjs'
 import { captureTypeDefinitionsReference } from './capture-type-definitions-reference.mjs'
 import { captureValuesAndActionsReference } from './capture-values-and-actions-reference.mjs'
 import { captureControlStructuresReference } from './capture-control-structures-reference.mjs'
@@ -22,10 +26,13 @@ import { captureControlStructuresReference } from './capture-control-structures-
 const scene = process.argv[2] ?? 'first-project'
 const scenes = new Map([
   ['first-project', captureFirstProject],
-  ['build-ui', () => captureFirstProject('build-ui')],
+  ['first-project-stages', captureFirstProjectStages],
+  ['build-ui', captureBuildUi],
   ['project-structure', () => captureFirstProject('project-structure')],
   ['expressions-and-scope', () => captureFirstProject('expressions-and-scope')],
   ['home-action-completion', () => captureFirstProject('home-action-completion')],
+  ['studio-navigation', captureStudioNavigation],
+  ['todo-board', captureTodoBoard],
   ['properties-editor', capturePropertiesEditor],
   ['mcp', captureMcpGuide],
   ['home-mcp-edit', () => captureMcpGuide({ editExample: true })],
@@ -68,7 +75,6 @@ async function captureArea(page, locators, { horizontal = 0, vertical = horizont
 }
 
 async function captureFirstProject(variant = 'first-project') {
-  const uiGuide = variant === 'build-ui'
   const route = '/__docs-first-project'
   const server = await createStudioBrowserServer(route, '/tests/docs-browser/first-project.ts')
   let browser
@@ -77,7 +83,7 @@ async function captureFirstProject(variant = 'first-project') {
     console.log('Starting the headless Studio browser…')
     browser = await launchStudioBrowser()
     const page = await browser.newPage({
-      viewport: { width: uiGuide ? 1240 : 1100, height: 1160 },
+      viewport: { width: 1100, height: 1160 },
       deviceScaleFactor: 1,
       locale: 'ja-JP',
       colorScheme: 'light',
@@ -180,11 +186,6 @@ async function captureFirstProject(variant = 'first-project') {
     await menuItem('Add view').hover()
     const addText = menuItem('Text content')
     await addText.hover()
-    const frames = page.getByRole('menu').locator('.frame')
-    const addMenuImage = await captureArea(page, [buttonKind, frames.nth(0), frames.nth(1)], {
-      horizontal: 18,
-      vertical: 5,
-    })
     await addText.click()
     await text.getByRole('textbox', { name: 'Text', exact: true }).fill('+1')
     await create(text)
@@ -197,13 +198,6 @@ async function captureFirstProject(variant = 'first-project') {
     await page.evaluate(() => document.fonts.ready)
     await row(ids.labelId).locator('.text-value').filter({ hasText: '+1' }).waitFor()
     await page.mouse.move(0, 0)
-    const buttonTreeImage = await captureArea(page, [
-      row(setup.elementsId).getByText('Elements', { exact: true }),
-      row(setup.paragraphId).locator('.tag-label'),
-      row(ids.valueId).locator('.text-label'),
-      buttonLabel,
-      row(ids.labelId).locator('.text-label'),
-    ], { horizontal: 22, vertical: 4 })
     await tree.evaluate((element) => { element.scrollTop = 0 })
     const treeBounds = await tree.boundingBox()
     for (const id of Object.values(ids)) {
@@ -228,12 +222,7 @@ async function captureFirstProject(variant = 'first-project') {
     await preview.locator('p').filter({ hasText: /^0$/ }).waitFor()
     await increment.click()
     await preview.locator('p').filter({ hasText: /^1$/ }).waitFor()
-    if (uiGuide) {
-      await preview.getByRole('button', { name: 'Maximize preview' }).click()
-      await page.setViewportSize({ width: 540, height: 185 })
-    }
     await page.mouse.move(0, 0)
-    const uiPreviewImage = await preview.screenshot({ animations: 'disabled' })
     for (const count of [2, 3]) {
       await increment.click()
       await preview.locator('p').filter({ hasText: new RegExp(`^${count}$`) }).waitFor()
@@ -245,12 +234,6 @@ async function captureFirstProject(variant = 'first-project') {
     const images = new URL('../../homepage/public/images/', import.meta.url)
     if (guideImages != null) {
       await writeScreenshots(images, guideImages)
-    } else if (uiGuide) {
-      await writeScreenshots(images, [
-        ['build-ui-add-text-menu.png', addMenuImage],
-        ['build-ui-button-tree.png', buttonTreeImage],
-        ['build-ui-counter-preview.png', uiPreviewImage],
-      ])
     } else {
       const output = new URL('../target/docs-screenshots/first-project/', import.meta.url)
       await writeScreenshots(output, [['project-tree.png', project], ['counter-preview.png', counter]])

@@ -3,11 +3,25 @@ title: アプリを配布する
 description: Bundleを作成し、Client用のパッケージやWindows実行ファイルとして配布します。
 ---
 
-Bundleには配布対象のLauncherと、その起動に必要なApp・Common・Resourceなどをまとめます。Buildで検証してRevisionを作成し、Client用の `.mbcapp` またはWindows x64用の `.exe` として書き出せます。
+Mebacoでは、アプリケーションをBundle単位で配布します。配布するBundleをBuildしてRevisionを作成し、Client用の `.mbcapp` またはWindows x64用の `.exe` として書き出します。
+
+## App・Launcher・Bundleの関係
+
+[App](/reference/elements/app/) は、画面や処理を持つ実行単位です。最初に表示する画面や、起動時に受け取る値を定義します。
+[Launcher](/reference/elements/launcher/) は、起動するAppと、そこへ渡す起動引数の値を組み合わせた設定です。同じAppに複数のLauncherを用意すると、起動時の設定を切り替えられます。
+[Bundle](/reference/elements/bundle/) は、配布するLauncherを選ぶ設定です。選んだLauncherの対象Appと、その依存関係から、CommonやResourceなどを含む配布範囲が決まります。
+
+```text
+Bundle（配布対象を選ぶ）
+ ├─ Launcher A（Appと起動引数）─→ App A
+ └─ Launcher B（Appと起動引数）─→ App B
+```
+
+例えば在庫一覧のAppをテスト用と本番用で起動する場合、同じAppを参照するLauncherを2つ作れます。両方を配布するなら、BundleのTargetsでその2つを選びます。Project内での各設定の位置は[Projectの構造](/reference/elements/project/)を参照してください。
 
 ## 1. Launcherを準備する
 
-Projectに配布したいAppとLauncherを用意します。Launcherの対象Appと起動引数を確認し、配布に必要な遷移先やResourceがImportに登録されているかを確認します。[Bundleに含まれる範囲](/reference/elements/bundle/#参照とスコープ)
+Projectに配布したいAppとLauncherを用意します。Launcherの対象Appと起動引数を確認し、配布に必要な遷移先やResourceがImportに登録されているかを確認します。[Launcherの設定項目](/reference/elements/launcher/#設定項目) · [Bundleに含まれる範囲](/reference/elements/bundle/#参照とスコープ)
 
 ## 2. Bundleを作成する
 

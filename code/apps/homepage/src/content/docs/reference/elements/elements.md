@@ -11,7 +11,7 @@ Mebacoでは、画面をTagの親子関係で組み立てます。Component直�
 
 ## 配置場所と操作
 
-Componentを作るとElementsが用意されます。画面直下にTagを置くには、Elementsを右クリックして `Add view → Tag` を選びます。[TagやTextを追加する操作](/guides/build-ui/#tagとtextの役割)
+Componentを作るとElementsが用意されます。画面直下にTagを置くには、Elementsを右クリックして `Add view → Tag` を選びます。[TagやTextを追加する操作](/guides/build-ui/#親子関係を作る)
 
 子を持てるTagで `Use retention` を選ぶと、そのTagの中にもElementsが作られます。元のTagやTextは、そのElementsの下に移ります。[同じTagの操作前後を見比べる](/concepts/component/#tagの表示内容とretentionを分ける)
 

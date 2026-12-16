@@ -1,73 +1,89 @@
 ---
 title: UIを組み立てる
-description: ComponentのElementsにTagとTextを配置し、固定の文字とStateに応じた表示を作ります。
+description: ComponentのElementsにTagとTextを配置し、親子関係、属性、Styleを使って画面を構成します。
 ---
 
-画面の入口はComponentの `Elements` です。ここにTagやTextを追加して、表示する内容と親子関係を作ります。最初から一連の操作を試す場合は、[Counterチュートリアル](/start/first-project/)を参照してください。
+画面はComponentの `Elements` から始まるツリーで組み立てます。ここでは「作業依頼」の入力画面を例に、要素の配置とPreviewでの確認を説明します。登録処理は [StateとAction](/guides/state-and-actions/) を参照してください。
 
-## TagとTextの役割
+ProjectとAppを初めて作る場合は [最初のProject](/start/first-project/) でAppとEntryの関係を確認できます。既存のAppを使う場合は、Entryが参照するComponentの `Elements` を開いてください。
 
-TagはHTMLの要素に対応し、`Tag name` で `div`、`p`、`button` などを選びます。Textは画面に表示する文字です。ボタンを作るには、buttonのTagと、その子のTextを組み合わせます。
+## UIツリーの基本
+
+Tagは `div`、`h2`、`input` などのHTML要素を表します。TextはTagの中に表示する文字や式です。同じ親の下に並ぶ要素は兄弟になり、Tagの子に置いた要素はそのTagの内側に表示されます。
+
+今回の画面は次の構造です。
 
 ```text
 Component / Elements
-├─ Tag: p
-│  └─ Text: String($state.count)（式）
-└─ Tag: button
-   └─ Text: +1（固定値）
+└─ Tag: div（画面の枠）
+   ├─ Tag: h2
+   │  └─ Text: 作業依頼
+   ├─ Tag: div（入力欄のまとまり）
+   │  ├─ Tag: label
+   │  │  └─ Text: 作業内容
+   │  └─ Tag: input
+   └─ Tag: button
+      └─ Text: 登録
 ```
 
-親にしたい要素を右クリックし、`Add view → Tag` または `Add view → Text content` を選びます。Elementsを右クリックすれば画面直下、Tagを右クリックすればそのTagの中に追加します。Tag nameによっては子を持てないため、使える追加操作は対象によって変わります。
+![作業依頼のElementsツリー。divの下に見出し、入力欄のまとまり、ボタンがある](/images/ui-guide-tree.png)
 
-## 固定の文字を表示する
+## 親子関係を作る
 
-Counterの `Main / Elements` に `button` のTagがある状態から、ボタンのラベルを追加します。
+1. Componentの `Elements` を右クリックし、`Add view → Tag` を選びます。Create TagのTag nameを `div` にして作成します。これが画面の枠になります。
+2. 作った `div` を右クリックし、同じ操作で `h2` を追加します。続いて `h2` の子にTextを追加し、`作業依頼` と入力します。
+3. 外側の `div` に戻り、子としてもう一つ `div` を追加します。その内側に `label` と `input` を順に追加します。labelの子にはText `作業内容` を置きます。
+4. 外側の `div` の子に `button` を追加し、その子にText `登録` を置きます。
 
-1. ツリーの `Tag <button>` を右クリックし、`Add view → Text content` を選びます。
+追加先は右クリックした要素で決まります。例えばlabelとinputを同じ階層に並べるには、両方とも内側のdivに追加します。子を持てないTagでは、追加できる項目が異なります。
 
-   ![StudioでTag <button>を右クリックし、Add viewのサブメニューでText contentを選んでいる](/images/build-ui-add-text-menu.png)
+## Textを配置する
 
-2. `Create Text` の `Text` 欄を固定値モードのままにして、`+1` と入力します。引用符は付けません。
-3. 「作成（Create）」を押します。
+Tagを右クリックして `Add view → Text content` を選び、Create TextのText欄に文字を入力して作成します。ボタンのラベルはbuttonの子に置きます。
 
-ツリーで `Text` が `Tag <button>` より一段深く表示されていれば、ボタンのラベルとして配置できています。
+![labelの右クリックメニューでAdd viewからText contentを選ぶ](/images/ui-guide-add-text-menu.png)
 
-![StudioのElementsツリー。pの子に数値表示用のTextがあり、buttonの子に固定値「+1」のTextがある](/images/build-ui-button-tree.png)
+実行中の値を表示するときは `Use formula` に切り替えます。例えばnumber型の `count` がスコープにある場合、`String($state.count)` は数値を文字列に変換します。Stateの宣言と更新は [StateとAction](/guides/state-and-actions/) を参照してください。
 
-## Stateに応じて文字を変える
+## 入力欄の属性を設定する
 
-Textの式切替ボタン（`Use formula`）で式モードに切り替え、式の表示欄をクリックしてエディターを開きます。number型のState `count` を表示する例は次のとおりです。
+1. `input` を右クリックし、`Modify` を選びます。
+2. `Attribute` タブの `Add Attribute` で属性を追加し、名前を `id`、固定値を `task` にします。もう一つ `placeholder` を追加し、`作業内容を入力` を指定します。
+3. 更新後、labelのAttributeにも `for` を追加し、固定値を `task` にします。これでラベルと入力欄を対応づけます。
+4. buttonには `type` を固定値 `button` として設定します。クリック時の処理を付ける場合はAttributeの `Add Event` を使います。
 
-```ts
-String($state.count)
-```
+![inputのUpdate Tag画面。Attributeタブにidとplaceholderがある](/images/ui-guide-input-attributes.png)
 
-Textの式は文字列を返す必要があります。数値を表示するときは `String(...)` を使います。式エディターを閉じた後、要素ダイアログの「作成（Create）」または「更新（Update）」で確定してください。
+属性名と値の対応や利用できる属性は [Tagの仕様](/reference/elements/tag/) を参照してください。
 
-Stateの作り方と更新方法は[StateとAction](/guides/state-and-actions/)で説明します。
+## Styleで配置と見た目を整える
 
-## 属性とイベントを設定する
+TagのStyleタブからStyleを適用します。以下は画像の例で使ったStyleと主な設定です。作成と適用の操作は [Styleを適用する](/guides/style-app/) を参照してください。
 
-Tagの作成・変更ダイアログにある `Attribute` タブで設定します。
+| 適用先 | Style | 主な設定 |
+| --- | --- | --- |
+| 外側のdiv | `request-panel` | display: flex、flex-direction: column、gap: 12px、padding: 24px、width: 360px、背景色と角丸 |
+| h2 | `request-title` | font-size: 24px、color: #174d40 |
+| 内側のdiv | `request-field-group` | display: flex、flex-direction: column、gap: 6px |
+| label | `request-text` | font-size: 16px、color: #174d40 |
+| input | `request-field` | font-size: 16px、padding: 10px、枠線と角丸 |
+| button | `request-button` | font-size: 16px、padding: 10px、背景色と文字色 |
 
-- `Add Attribute` — 属性名と値を指定する
-- `Add Event` — `click` などのイベント名とActionを指定する
+Styleを追加する前でもツリーの構造は作れます。文字が見えにくい場合は、Tagに適用したStyleの `font-size` を確認してください。
 
-表示する文字はText、見た目は `Style` タブ、クリック時の処理はイベントのActionというように、設定場所を分けて考えると整理しやすくなります。
+## Previewで構造を確認する
 
-## 配置を確認する
+Appを選び、ツリーにフォーカスがある状態で `T → run → Enter` を実行します。Previewで見出し、入力欄、ボタンの順に表示されることを確認します。入力欄にはplaceholderが表示されます。この例の登録ボタンには処理を設定していません。
 
-ツリーで `counter` Appを選択し、`T → run → Enter` でPreviewを開きます。ボタンに「+1」と表示されることを確認します。Counterのclick Actionも設定してあれば、1回押すと上の数値が `0` から `1` に変わります。
+![Studioの開発ツリーと作業依頼画面のPreview。見出し、入力欄、登録ボタンが表示されている](/images/ui-guide-preview.png)
 
-![StudioのCounter Preview。「+1」ボタンを1回押すと、ボタンの上に1が表示される](/images/build-ui-counter-preview.png)
+## 画面の一部を再利用する
 
-追加した内容が見えない場合は、実行するAppのEntryがそのComponentを参照しているかも確認してください。
+同じ入力欄や画面のまとまりを複数箇所で使う場合は、Componentとして定義し、必要な場所にComponent Useを配置できます。値や差し込み内容の渡し方は [Componentを再利用する](/guides/reuse-components/) を参照してください。
 
 ## 関連項目
 
-- [Tagの仕様](/reference/elements/tag/) — 対応タグ、属性、イベントと制約
-- [Textの仕様](/reference/elements/text/) — 入力モード、型、実行時の表示
-- [Projectの構造](/concepts/project-model/) — 定義したComponentと実行の入口
-- [Componentを再利用する](/guides/reuse-components/) — 別のComponentを画面に組み込む
-- [Styleを適用する](/guides/style-app/) — 見た目の設定
+- [Tag](/reference/elements/tag/)・[Text](/reference/elements/text/) — 設定項目と仕様
+- [ComponentとRetention](/concepts/component/) — 表示ツリーと値のスコープ
+- [StateとAction](/guides/state-and-actions/) — 入力やクリックに応じて値を変える
 - [要素一覧と仕様台帳](/reference/elements/) — Viewと制御要素の一覧

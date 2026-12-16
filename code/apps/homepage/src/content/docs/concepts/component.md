@@ -24,7 +24,7 @@ Component: Main
          └─ Conditional（送料無料の案内）
 ```
 
-StudioでTagやTextを追加する操作は、[UIを組み立てる](/guides/build-ui/#tagとtextの役割)にあります。
+StudioでTagやTextを追加する操作は、[UIを組み立てる](/guides/build-ui/#親子関係を作る)にあります。
 
 ## Tagの表示内容とRetentionを分ける
 

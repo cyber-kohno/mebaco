@@ -5,17 +5,15 @@ description: MCPサーバーを設定し、Studioの開発セッションを公�
 
 MCPを使うと、AIクライアントからMebaco Studioで開いているProjectを参照できます。ここではWindows上のCodex CLIを例に、同じPC上のStudioへ接続し、Projectの概要を読み取ります。
 
-## 1. MCPサーバーを用意する
+## 1. StudioとMCPサーバーをダウンロードする
+
+[ダウンロードページ](/download/)で、同じバージョンの **Studio** と **MCP** を取得します。MCPの実行ファイルは、AIクライアントから起動できるフォルダーに保存し、絶対パスを控えてください。
+
+現在のダウンロードリンクは仮のURLです。配布リンクの公開後に実行ファイルを取得できます。
 
 Studioの開始画面で `MCP Gen` を確認します。StudioとMCPサーバーは通信世代が完全に一致する組み合わせを使います。たとえば、Mebaco `0.2.2` の通信世代は `2` です。
 
-`mebaco-mcp.exe` が手元にある場合は、その実行ファイルを使えます。ソースから用意する場合は、RustとWindows向けのビルド環境を用意し、リポジトリのルートでPowerShellから実行します。
-
-```powershell
-cargo build --release --locked --manifest-path code/apps/mcp/Cargo.toml
-```
-
-Cargoの既定の出力先は `code/apps/mcp/target/release/mebaco-mcp.exe` です。以降の例では `C:\path\to\mebaco-mcp.exe` を手元の実行ファイルの絶対パスに置き換えてください。
+以降の例では `C:\path\to\mebaco-mcp.exe` をダウンロードした実行ファイルの絶対パスに置き換えてください。PowerShellでバージョンを確認します。
 
 ```powershell
 & 'C:\path\to\mebaco-mcp.exe' --version

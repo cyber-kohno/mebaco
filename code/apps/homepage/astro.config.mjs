@@ -25,6 +25,7 @@ export default defineConfig({
           { slug: 'concepts/expressions-and-scope', label: '式とスコープ' },
         ] },
         { label: 'はじめる', items: [
+          { slug: 'download', label: 'ダウンロード' },
           { slug: 'start', label: 'はじめ方' },
           { slug: 'start/install', label: 'インストール' },
           { slug: 'start/first-project', label: '最初のProject' },
@@ -46,6 +47,7 @@ export default defineConfig({
         { label: 'リファレンス', items: [
           { slug: 'reference', label: 'リファレンス概要' },
           { slug: 'reference/keyboard-shortcuts', label: 'キーボードショートカット' },
+          { slug: 'reference/studio-navigation', label: 'Studioの画面操作' },
           { slug: 'reference/disable-elements', label: 'ツリー要素の無効化' },
           { slug: 'reference/script-apis', label: 'スクリプトAPI' },
           { slug: 'reference/command-console', label: 'Command Console' },

@@ -10,6 +10,7 @@ import TreeNode from '@system/model/tree/tree-node'
 import Style from '@system/model/view/style/style'
 import Tag from '@system/model/view/tag'
 import TreeStore from '@system/workspace/tree/state'
+import ReferenceGraphController from '@system/workspace/reference/reference-graph-controller'
 
 const child = (parentId: number, kind: TreeNode.Node['element']['kind']) => {
   const parent = TreeNode.findNode(get(TreeStore.rootNode), parentId)
@@ -101,4 +102,17 @@ mockIPC((command) => {
 document.documentElement.lang = 'ja'
 setLanguagePreview('ja')
 mount(AppRoot, { target: document.getElementById('app')! })
-Object.assign(window, { populateCounter, prepareCounterButton, getCounterRows })
+const getTutorialNodes = () => {
+  const nodes: { id: number; kind: TreeNode.Node['element']['kind']; parent: number | null }[] = []
+  const collect = (node: TreeNode.Node, parent: number | null) => {
+    nodes.push({ id: node.id, kind: node.element.kind, parent })
+    node.children.forEach((child) => collect(child, node.id))
+  }
+  collect(get(TreeStore.rootNode), null)
+  return nodes
+}
+
+Object.assign(window, {
+  populateCounter, prepareCounterButton, getCounterRows, getTutorialNodes,
+  closeReferenceGraph: ReferenceGraphController.close,
+})
