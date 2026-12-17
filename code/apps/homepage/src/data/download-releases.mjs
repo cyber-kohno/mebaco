@@ -8,12 +8,11 @@ const generation = (name) => {
 }
 const version = release.releaseVersion
 
-// Replace the placeholder URLs when the release artifacts are published.
 export const downloadReleases = [{
   version,
   apiGen: generation('API_GEN'),
   schemaGen: generation('SCHEMA_GEN'),
   bridgeProtocolGen: release.bridgeProtocolGen,
-  studioUrl: `https://example.com/mebaco/v${version}/studio`,
-  mcpUrl: `https://example.com/mebaco/v${version}/mcp`,
+  studioUrl: `https://github.com/cyber-kohno/mebaco/releases/download/${version}/mebaco-studio.exe`,
+  mcpUrl: `https://github.com/cyber-kohno/mebaco/releases/download/${version}/mebaco-mcp.exe`,
 }]
