@@ -27,7 +27,7 @@ export default defineConfig({
         { label: 'はじめる', items: [
           { slug: 'download', label: 'ダウンロード' },
           { slug: 'start', label: 'はじめ方' },
-          { slug: 'start/install', label: 'インストール' },
+          { slug: 'start/launch-studio', label: 'Studioの起動' },
           { slug: 'start/first-project', label: '最初のProject' },
         ] },
         { label: '使い方ガイド', items: [

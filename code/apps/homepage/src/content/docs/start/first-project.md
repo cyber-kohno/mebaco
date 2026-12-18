@@ -18,7 +18,7 @@ ProjectはAppや共通定義などをまとめる編集単位です。Appは実�
 
 ## 始める前に
 
-[Mebaco Studioを起動](/start/install/)してください。保存と開き直しにはデスクトップ版Studioを使います。ツリーの左の `+` で子を展開し、項目を右クリックすると操作メニューが開きます。以下の `Main / Elements` はMainの下のElementsを指します。
+[Mebaco Studioを起動](/start/launch-studio/)してください。保存と開き直しにはデスクトップ版Studioを使います。ツリーの左の `+` で子を展開し、項目を右クリックすると操作メニューが開きます。以下の `Main / Elements` はMainの下のElementsを指します。
 
 ## 1. 開発トップ画面からProjectを開く
 

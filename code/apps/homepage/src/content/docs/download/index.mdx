@@ -29,8 +29,8 @@ Mebaco StudioとMCPの配布ファイルを、バージョンごとに確認で�
           <td>{release.apiGen}</td>
           <td>{release.schemaGen}</td>
           <td>{release.bridgeProtocolGen}</td>
-          <td><a href={release.studioUrl}>Studio</a></td>
-          <td><a href={release.mcpUrl}>MCP</a></td>
+          <td><a href={release.studioUrl} aria-label={`Studio v${release.version} Win x64 (.exe)`}>Win x64 (.exe)</a></td>
+          <td><a href={release.mcpUrl} aria-label={`MCP v${release.version} Win x64 (.exe)`}>Win x64 (.exe)</a></td>
         </tr>
       ))}
     </tbody>
@@ -45,4 +45,4 @@ StudioとMCPのリンクから、GitHub ReleasesのWindows実行ファイルを�
 - **Schema Gen** は、Projectの保存形式の世代番号です。
 - **Bridge Gen** は、StudioとMCP間の通信プロトコルの世代番号です。接続には両者のBridge Genの一致が必要です。
 
-Studioの利用開始については[インストール](/start/install/)を、MCPの設定については[MCP・AI連携](/mcp/)を参照してください。
+Studioの利用開始については[Studioの起動](/start/launch-studio/)を、MCPの設定については[MCP・AI連携](/mcp/)を参照してください。
